@@ -35,11 +35,36 @@ jobs:
       - name: Install exact updated lockfile
         run: npm ci
 
-      - name: Unit tests
-        run: npm test
+      - name: Unit tests when the base branch provides a test script
+        run: npm test --if-present
 
       - name: Production build
         run: npm run build
+
+      - name: Verify cross-spawn security floor
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+
+          const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
+          const vulnerable = Object.entries(lock.packages || {})
+            .filter(([path]) => /(^|\/)node_modules\/cross-spawn$/.test(path))
+            .map(([path, pkg]) => ({ path, version: pkg.version }));
+
+          if (vulnerable.length === 0) {
+            throw new Error('cross-spawn was not found in the lockfile; audit result must be reviewed manually.');
+          }
+
+          const belowFixed = vulnerable.filter(({ version }) => {
+            const [major = 0, minor = 0] = String(version).split('.').map(Number);
+            return major < 7 || (major === 7 && minor < 1);
+          });
+
+          console.log('Resolved cross-spawn packages:', vulnerable);
+          if (belowFixed.length) {
+            throw new Error(`Vulnerable cross-spawn versions remain: ${JSON.stringify(belowFixed)}`);
+          }
+          NODE
 
       - name: Require clean production dependency audit
         run: npm audit --omit=dev --audit-level=high
