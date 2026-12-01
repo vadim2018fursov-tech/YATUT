@@ -141,24 +141,28 @@ Deno.serve(async (request: Request) => {
           return json({ error: "Stream cannot be started from its current state" }, 409);
         }
 
-        if (stream.status === "created") {
-          let rooms = await roomService.listRooms([stream.provider_room_name]);
-          if (!rooms.some((room) => room.name === stream.provider_room_name)) {
-            try {
-              await roomService.createRoom({ name: stream.provider_room_name, emptyTimeout: 180 });
-            } catch (createError) {
-              // A retry may race with a previous successful create request.
-              rooms = await roomService.listRooms([stream.provider_room_name]);
-              if (!rooms.some((room) => room.name === stream.provider_room_name)) throw createError;
-            }
+        // Ensure the SFU room exists on every host start/reconnect attempt.
+        // A room can disappear after an SFU restart or its empty-room timeout
+        // while the durable stream row is still live.
+        let rooms = await roomService.listRooms([stream.provider_room_name]);
+        if (!rooms.some((room) => room.name === stream.provider_room_name)) {
+          try {
+            await roomService.createRoom({ name: stream.provider_room_name, emptyTimeout: 180 });
+          } catch (createError) {
+            // A retry may race with another start/reconnect request.
+            rooms = await roomService.listRooms([stream.provider_room_name]);
+            if (!rooms.some((room) => room.name === stream.provider_room_name)) throw createError;
           }
+        }
 
+        if (stream.status === "created") {
+          const startedAt = new Date().toISOString();
           const { data: startedRows, error: updateError } = await admin
             .from("pulse_live_streams")
             .update({
               status: "live",
-              started_at: new Date().toISOString(),
-              last_activity_at: new Date().toISOString(),
+              started_at: startedAt,
+              last_activity_at: startedAt,
             })
             .eq("id", streamId)
             .eq("status", "created")
