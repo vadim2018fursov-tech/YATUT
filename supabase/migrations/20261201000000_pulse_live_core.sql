@@ -16,6 +16,7 @@ create table if not exists public.pulse_live_streams (
   started_at timestamptz,
   ended_at timestamptz,
   last_activity_at timestamptz,
+  host_disconnected_at timestamptz,
   recording_status text not null default 'not_requested'
     check (recording_status in ('not_requested', 'queued', 'recording', 'ready', 'failed')),
   recording_path text,
