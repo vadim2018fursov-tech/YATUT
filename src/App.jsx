@@ -41,53 +41,47 @@ import "./styles/mobile-more-menu.css";
 import "./styles/pulse-final-polish.css";
 import "./styles/final-ui-polish.css";
 import "./styles/dark-theme-v2.css";
+import "./styles/route-loading.css";
 
-import Stories from "./components/Stories";
-import Profile from "./components/Profile";
-import Friends from "./components/Friends";
 import FriendsErrorBoundary from "./components/FriendsErrorBoundary";
-import Search from "./components/Search";
-import Chats from "./components/Chats";
-import Spaces from "./components/Spaces";
-
-import Nearby from "./components/Nearby";
-import Business from "./components/Business";
-import Saved from "./components/Saved";
-import Settings from "./components/Settings";
-import Notifications from "./components/Notifications";
 import MobileMoreMenu from "./components/MobileMoreMenu";
-import AuthPage from "./components/AuthPage";
 import Onboarding from "./components/Onboarding";
 import DevicePermissions from "./components/DevicePermissions";
 import AdminCenter from "./components/AdminCenter";
 import AccountRestriction from "./components/AccountRestriction";
 
-import NowPage from "./pages/NowPage";
-import PulsePage from "./pages/PulsePage";
-import ClipsPage from "./pages/ClipsPage";
-import WatchPage from "./pages/WatchPage";
-import LivePage from "./pages/LivePage";
-import CityPulsePage from "./pages/CityPulsePage";
-import EventsPulsePage from "./pages/EventsPulsePage";
-import CreatorStudioPage from "./pages/CreatorStudioPage";
-import CreatorProfilePage from "./pages/CreatorProfilePage";
-import CreateHubPage from "./pages/CreateHubPage";
-import CreatePostPage from "./pages/CreatePostPage";
-import CreateStoryPage from "./pages/CreateStoryPage";
-import CreateMediaPage from "./pages/CreateMediaPage";
+const Stories = lazy(() => import("./components/Stories"));
+const Profile = lazy(() => import("./components/Profile"));
+const Friends = lazy(() => import("./components/Friends"));
+const Search = lazy(() => import("./components/Search"));
+const Chats = lazy(() => import("./components/Chats"));
+const Spaces = lazy(() => import("./components/Spaces"));
+const Nearby = lazy(() => import("./components/Nearby"));
+const Business = lazy(() => import("./components/Business"));
+const Saved = lazy(() => import("./components/Saved"));
+const Settings = lazy(() => import("./components/Settings"));
+const Notifications = lazy(() => import("./components/Notifications"));
+const AuthPage = lazy(() => import("./components/AuthPage"));
+
+const NowPage = lazy(() => import("./pages/NowPage"));
+const PulsePage = lazy(() => import("./pages/PulsePage"));
+const ClipsPage = lazy(() => import("./pages/ClipsPage"));
+const WatchPage = lazy(() => import("./pages/WatchPage"));
+const LivePage = lazy(() => import("./pages/LivePage"));
+const CityPulsePage = lazy(() => import("./pages/CityPulsePage"));
+const EventsPulsePage = lazy(() => import("./pages/EventsPulsePage"));
+const CreatorStudioPage = lazy(() => import("./pages/CreatorStudioPage"));
+const CreatorProfilePage = lazy(() => import("./pages/CreatorProfilePage"));
+const CreateHubPage = lazy(() => import("./pages/CreateHubPage"));
+const CreatePostPage = lazy(() => import("./pages/CreatePostPage"));
+const CreateStoryPage = lazy(() => import("./pages/CreateStoryPage"));
+const CreateMediaPage = lazy(() => import("./pages/CreateMediaPage"));
 
 import YatutIcon from "./components/YatutIcon";
 import AnimatedPageSwitch from "./components/AnimatedPageSwitch";
 import YatutBootScreen from "./components/YatutBootScreen";
 import YatutMediaViewer from "./components/ui/YatutMediaViewer";
 import useYatutAutoAnimate from "./hooks/useYatutAutoAnimate";
-
-const MobileNav3DGlow = lazy(
-  () =>
-    import(
-      "./components/MobileNav3DGlow"
-    )
-);
 
 import {
   shareYatutItem,
@@ -6425,32 +6419,12 @@ function MobileNavigation({
   onToggleNotifications,
   viewerProfile = null,
 }) {
-  const active3DIndex =
-    MOBILE_NAV.findIndex(
-      (
-        item
-      ) =>
-        item.id ===
-        currentPage
-    );
-
   return (
     <nav
       className="mobile-nav"
       id="yatut-global-mobile-nav"
       aria-label="Головна навігація"
     >
-      <Suspense
-        fallback={
-          null
-        }
-      >
-        <MobileNav3DGlow
-          activeIndex={
-            active3DIndex
-          }
-        />
-      </Suspense>
       {MOBILE_NAV.map(
         (
           item
@@ -9575,9 +9549,20 @@ function App() {
           <AnimatedPageSwitch
             pageKey={`${currentPage}-${routeRevision}`}
           >
-            {
-              renderPage()
-            }
+            <Suspense
+              fallback={
+                <div
+                  className="yatut-route-loading"
+                  role="status"
+                  aria-label="Завантаження сторінки"
+                  aria-busy="true"
+                />
+              }
+            >
+              {
+                renderPage()
+              }
+            </Suspense>
           </AnimatedPageSwitch>
         </main>
 
