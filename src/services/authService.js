@@ -1,3 +1,13 @@
+import {
+  normalizeUsername,
+  isValidUsername,
+} from "../utils/username.js";
+
+export {
+  normalizeUsername,
+  isValidUsername,
+};
+
 const DEFAULT_SUPABASE_URL =
   "https://yqskwqahmkeiconsrhoy.supabase.co";
 
@@ -57,31 +67,6 @@ export function isAuthBackendConfigured() {
   return Boolean(
     SUPABASE_URL &&
       SUPABASE_ANON_KEY
-  );
-}
-
-export function normalizeUsername(
-  value
-) {
-  return String(
-    value ||
-    ""
-  )
-    .trim()
-    .replace(
-      /^@/,
-      ""
-    )
-    .toLowerCase();
-}
-
-export function isValidUsername(
-  value
-) {
-  return /^[a-z0-9._]{3,30}$/.test(
-    normalizeUsername(
-      value
-    )
   );
 }
 
