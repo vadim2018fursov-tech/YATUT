@@ -136,3 +136,53 @@ No paid provider, VM, domain, TURN service, recording pipeline or production dep
 - Do not change the existing `pulse_media.kind` check to add `live`; uploaded files and live sessions have different lifecycles and storage/retention semantics.
 - The existing PULSE likes/comments/views should not be blindly reused as LIVE chat/viewer presence. A stream chat message is not a durable comment on an uploaded media item.
 - No schema changes, Edge Function deployments, SDK dependency upgrades, or production provider activation have been made as part of this architecture decision.
+
+
+## Implemented in the draft branch (not deployed)
+
+The first control-plane slice is now present in this branch:
+
+- `supabase/migrations/20261201000000_pulse_live_core.sql`
+  - Dedicated stream and chat tables, lifecycle constraints and indexes.
+  - One active/created stream per host enforced by a partial unique index.
+  - RLS visibility for public, followers, friends and private streams, including bilateral block checks.
+  - Chat writes only through an authenticated, rate-limited RPC; no direct client table writes.
+  - Realtime publication registration for stream metadata and chat.
+- `supabase/functions/pulse-live-control/index.ts`
+  - Validates the Supabase user JWT.
+  - Creates streams, starts/ends rooms and issues short-lived host/viewer grants.
+  - Enforces host ownership, one active stream and a conservative stream-creation rate limit.
+  - Uses the caller's RLS-scoped read for viewer authorization; the service-role client is not used to decide whether a viewer may join.
+- `supabase/functions/pulse-live-webhook/index.ts`
+  - Verifies LiveKit webhook signatures.
+  - Tracks host disconnect/reconnect and room completion.
+- `supabase/functions/pulse-live-reconcile/index.ts`
+  - Internal-secret-protected cleanup for hosts that fail to reconnect within three minutes and abandoned draft streams.
+  - Must be scheduled only after a secure scheduler/secret is configured.
+- `src/services/pulseLiveService.js` and `subscribePulseLiveRealtime`
+  - Authenticated client calls for stream lifecycle, chat, stream discovery and realtime updates.
+
+### Required server configuration
+
+- Supabase-provided: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
+- LiveKit: `LIVEKIT_API_URL` (HTTPS endpoint for server APIs), `LIVEKIT_WS_URL` (WSS endpoint returned to clients), `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`.
+- Scheduler only: `PULSE_LIVE_CRON_SECRET`.
+
+Function JWT settings:
+- `pulse-live-control`: `verify_jwt = true` (also validates the user with Auth).
+- `pulse-live-webhook`: `verify_jwt = false`; LiveKit signature verification is mandatory in the handler.
+- `pulse-live-reconcile`: `verify_jwt = false`; a dedicated high-entropy bearer secret is mandatory in the handler.
+
+Do not reuse the WSS client URL for `RoomServiceClient`: its server API constructor expects an HTTPS host. The app client receives the WSS URL separately.
+
+### Not yet done
+
+- The migration has not been applied to the production Supabase project.
+- No Edge Function has been deployed and no secrets have been configured.
+- No LiveKit project or VM has been created; no paid plan or infrastructure has been activated.
+- The frontend still needs the actual LiveKit media adapter and creator/viewer UI.
+- The JavaScript SDK must pass physical-device tests in the Capacitor WebView before deciding whether a native iOS/Android bridge is required.
+- A scheduler must be configured for the reconciliation function before relying on automatic stale-session cleanup.
+- Automated SQL, Edge Function and device tests have not yet run; this branch remains a draft.
+
+LiveKit's server SDK documents the HTTPS endpoint requirement for `RoomServiceClient`, while client rooms connect over a WebSocket URL. Self-hosting also requires a public domain, trusted TLS, reachable UDP media ports and optionally TURN/TLS; it is not infrastructure-free. See the official deployment and firewall guides.
