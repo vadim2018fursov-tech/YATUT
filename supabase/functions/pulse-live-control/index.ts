@@ -1,0 +1,151 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { AccessToken, RoomServiceClient } from "npm:livekit-server-sdk@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+function requiredEnv(name: string): string {
+  const value = Deno.env.get(name);
+  if (!value) throw new Error(`Missing server configuration: ${name}`);
+  return value;
+}
+
+Deno.serve(async (request: Request) => {
+  if (request.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
+  try {
+    const authorization = request.headers.get("Authorization") ?? "";
+    const accessToken = authorization.replace(/^Bearer\s+/i, "");
+    if (!accessToken || accessToken === authorization) {
+      return json({ error: "Authentication required" }, 401);
+    }
+
+    const supabaseUrl = requiredEnv("SUPABASE_URL");
+    const anonKey = requiredEnv("SUPABASE_ANON_KEY");
+    const serviceRoleKey = requiredEnv("SUPABASE_SERVICE_ROLE_KEY");
+    const livekitUrl = requiredEnv("LIVEKIT_URL");
+    const livekitApiKey = requiredEnv("LIVEKIT_API_KEY");
+    const livekitApiSecret = requiredEnv("LIVEKIT_API_SECRET");
+
+    const userClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: `Bearer ${accessToken}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: userData, error: userError } = await userClient.auth.getUser(accessToken);
+    if (userError || !userData.user) return json({ error: "Invalid session" }, 401);
+
+    const admin = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const roomService = new RoomServiceClient(livekitUrl, livekitApiKey, livekitApiSecret);
+    const body = await request.json();
+    const action = String(body?.action ?? "");
+    const userId = userData.user.id;
+
+    if (action === "create") {
+      const title = String(body?.title ?? "").trim();
+      const description = String(body?.description ?? "").trim();
+      const visibility = String(body?.visibility ?? "public");
+      if (title.length < 1 || title.length > 120) return json({ error: "Title must contain 1 to 120 characters" }, 400);
+      if (description.length > 2000) return json({ error: "Description is too long" }, 400);
+      if (!["public", "followers", "friends", "private"].includes(visibility)) return json({ error: "Invalid visibility" }, 400);
+
+      const id = crypto.randomUUID();
+      const roomName = `pulse-live-${id}`;
+      const { data, error } = await admin.from("pulse_live_streams").insert({
+        id, host_user_id: userId, title, description, visibility,
+        status: "created", provider: "livekit", provider_room_name: roomName,
+      }).select("id,title,description,visibility,status,created_at").single();
+      if (error) throw error;
+      return json({ stream: data });
+    }
+
+    if (action === "start" || action === "join" || action === "end") {
+      const streamId = String(body?.streamId ?? "");
+      if (!/^[0-9a-f-]{36}$/i.test(streamId)) return json({ error: "Invalid stream id" }, 400);
+
+      if (action === "join") {
+        // This read uses the caller JWT and the stream RLS policy; service-role reads are not used for authorization.
+        const { data: visibleStream, error: visibleError } = await userClient
+          .from("pulse_live_streams")
+          .select("id,host_user_id,title,status,provider_room_name")
+          .eq("id", streamId)
+          .eq("status", "live")
+          .maybeSingle();
+        if (visibleError || !visibleStream) return json({ error: "Stream is unavailable" }, 404);
+
+        const isHost = visibleStream.host_user_id === userId;
+        const token = new AccessToken(livekitApiKey, livekitApiSecret, {
+          identity: userId,
+          name: userData.user.user_metadata?.full_name ?? userData.user.email ?? userId,
+          ttl: "1h",
+        });
+        token.addGrant({
+          roomJoin: true,
+          room: visibleStream.provider_room_name,
+          canSubscribe: true,
+          canPublish: isHost,
+          canPublishData: false,
+        });
+        return json({ url: livekitUrl, token: await token.toJwt(), role: isHost ? "host" : "viewer" });
+      }
+
+      const { data: stream, error: streamError } = await admin
+        .from("pulse_live_streams")
+        .select("id,host_user_id,status,provider_room_name")
+        .eq("id", streamId)
+        .maybeSingle();
+      if (streamError || !stream) return json({ error: "Stream not found" }, 404);
+      if (stream.host_user_id !== userId) return json({ error: "Only the host can manage this stream" }, 403);
+
+      if (action === "start") {
+        if (stream.status !== "created") return json({ error: "Stream cannot be started from its current state" }, 409);
+        await roomService.createRoom({ name: stream.provider_room_name, emptyTimeout: 60, maxParticipants: 500 });
+        const { error: updateError } = await admin.from("pulse_live_streams").update({
+          status: "live", started_at: new Date().toISOString(), last_activity_at: new Date().toISOString(),
+        }).eq("id", streamId).eq("status", "created");
+        if (updateError) {
+          await roomService.deleteRoom(stream.provider_room_name).catch(() => undefined);
+          throw updateError;
+        }
+        const token = new AccessToken(livekitApiKey, livekitApiSecret, {
+          identity: userId,
+          name: userData.user.user_metadata?.full_name ?? userData.user.email ?? userId,
+          ttl: "1h",
+        });
+        token.addGrant({
+          roomJoin: true, room: stream.provider_room_name,
+          canSubscribe: true, canPublish: true, canPublishData: false,
+        });
+        return json({ url: livekitUrl, token: await token.toJwt(), role: "host" });
+      }
+
+      if (stream.status !== "live") return json({ error: "Stream is not live" }, 409);
+      await roomService.deleteRoom(stream.provider_room_name);
+      const { error: endError } = await admin.from("pulse_live_streams").update({
+        status: "ended", ended_at: new Date().toISOString(),
+      }).eq("id", streamId).eq("status", "live");
+      if (endError) throw endError;
+      return json({ ended: true });
+    }
+
+    return json({ error: "Unsupported action" }, 400);
+  } catch (error) {
+    console.error("pulse-live-control:", error);
+    return json({ error: "LIVE service temporarily unavailable" }, 500);
+  }
+});
