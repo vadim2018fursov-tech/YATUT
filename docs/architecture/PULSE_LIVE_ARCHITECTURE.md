@@ -119,3 +119,20 @@ No paid provider, VM, domain, TURN service, recording pipeline or production dep
 - No privileged key is present in client code or build artifacts.
 - The same PULSE stream identity and application service contract work with managed or self-hosted LiveKit.
 - Build, automated tests, security review and physical-device tests pass before merge to main.
+
+
+## Confirmed repository/database findings (2026-12-01)
+
+- The application is React 19 + Vite + Capacitor 8; there is no LiveKit SDK in the current package dependencies.
+- The current Supabase client integration is REST/WebSocket based rather than `@supabase/supabase-js`.
+- The existing `pulse_media.kind` constraint permits only `clip`, `video`, `moment`, and `wave`; it has no LIVE lifecycle. This supports keeping live sessions in a dedicated table and linking their cards into PULSE through a deliberate feed adapter rather than forcing ephemeral streams into uploaded-media rows.
+- Existing related tables include `pulse_reactions`, `pulse_comments`, `pulse_views`, `pulse_share_events`, `pulse_creator_daily_metrics`, `pulse_watch_signals`, and `pulse_feedback`. Reuse their profile/creator identity and analytics conventions where appropriate.
+- The inspected public tables have RLS enabled. New LIVE tables must preserve that standard and receive explicit policies; do not create broad authenticated read/write policies.
+- The existing Android manifest already declares CAMERA and RECORD_AUDIO. The iOS Info.plist already has camera and microphone usage descriptions. Runtime permission prompts and actual WebView media capture still require physical-device validation.
+- Existing LIVE UI is currently a mock presentation: it contains hard-coded demo chat, demo viewer counts and a preview placeholder. The create-media page explicitly disables LIVE publishing. Both surfaces must be replaced by real lifecycle/media state, not cosmetically re-enabled.
+
+## Additional implementation guardrails
+
+- Do not change the existing `pulse_media.kind` check to add `live`; uploaded files and live sessions have different lifecycles and storage/retention semantics.
+- The existing PULSE likes/comments/views should not be blindly reused as LIVE chat/viewer presence. A stream chat message is not a durable comment on an uploaded media item.
+- No schema changes, Edge Function deployments, SDK dependency upgrades, or production provider activation have been made as part of this architecture decision.
