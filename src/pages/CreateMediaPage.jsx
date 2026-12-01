@@ -1848,13 +1848,13 @@ export default function CreateMediaPage({
                 />
 
                 <strong>
-                  LIVE буде окремим модулем
+                  Налаштування прямого ефіру
                 </strong>
 
                 <p>
-                  Для прямого ефіру потрібен окремий live pipeline.
-                  Clips, відео, Моменти та Хвилі вже публікуються
-                  у справжній PULSE.
+                  Вкажи назву, опис і аудиторію ефіру. Запуск камери,
+                  мікрофона та трансляції стане доступним після завершення
+                  інтеграції медіасервера й перевірки на iPhone та Android.
                 </p>
               </div>
             ) : previewUrl ? (
@@ -2194,10 +2194,7 @@ export default function CreateMediaPage({
                 config.defaultTitle
               }
               maxLength={
-                140
-              }
-              disabled={
-                isLive
+                120
               }
             />
           </div>
@@ -2227,10 +2224,7 @@ export default function CreateMediaPage({
               }
               placeholder="Розкажи про це відео..."
               maxLength={
-                3000
-              }
-              disabled={
-                isLive
+                2000
               }
             />
           </div>
@@ -2281,9 +2275,6 @@ export default function CreateMediaPage({
                   "public"
                     ? "is-active"
                     : ""
-                }
-                disabled={
-                  isLive
                 }
                 onClick={() =>
                   setVisibility(
@@ -2475,11 +2466,15 @@ export default function CreateMediaPage({
           </motion.button>
 
           <small className="yatut-media-create__note">
-            {authSession?.user?.id
-              ? file
-                ? "Відео та обкладинка зберігаються у Supabase Storage. Обраний фрагмент використовується у PULSE."
-                : "Оберіть відео, щоб продовжити."
-              : "Увійдіть в акаунт, щоб публікувати у PULSE."}
+            {isLive
+              ? authSession?.user?.id
+                ? "Поля доступні для налаштування, але ефір ще не створюється й не запускається. Спочатку завершуємо інтеграцію та тестування медіапотоку."
+                : "Увійдіть в акаунт, щоб налаштувати майбутній ефір."
+              : authSession?.user?.id
+                ? file
+                  ? "Відео та обкладинка зберігаються у Supabase Storage. Обраний фрагмент використовується у PULSE."
+                  : "Оберіть відео, щоб продовжити."
+                : "Увійдіть в акаунт, щоб публікувати у PULSE."}
           </small>
         </aside>
       </section>
