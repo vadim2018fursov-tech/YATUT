@@ -6,11 +6,13 @@ on:
       - feat/pulse-live-sfu-architecture
     paths:
       - "supabase/functions/**"
+      - ".github/workflows/pulse-live-edge-check.yml"
   pull_request:
     branches:
       - main
     paths:
       - "supabase/functions/**"
+      - ".github/workflows/pulse-live-edge-check.yml"
 
 permissions:
   contents: read
@@ -28,6 +30,6 @@ jobs:
           deno-version: v2.x
       - name: Type-check LIVE Edge Functions
         run: |
-          deno check supabase/functions/pulse-live-control/index.ts
-          deno check supabase/functions/pulse-live-webhook/index.ts
-          deno check supabase/functions/pulse-live-reconcile/index.ts
+          deno check --config supabase/functions/pulse-live-control/deno.json supabase/functions/pulse-live-control/index.ts
+          deno check --config supabase/functions/pulse-live-webhook/deno.json supabase/functions/pulse-live-webhook/index.ts
+          deno check --config supabase/functions/pulse-live-reconcile/deno.json supabase/functions/pulse-live-reconcile/index.ts
