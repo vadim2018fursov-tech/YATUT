@@ -90,6 +90,9 @@ Deno.serve(async (request: Request) => {
         id, host_user_id: userId, title, description, visibility,
         status: "created", provider: "livekit", provider_room_name: roomName,
       }).select("id,title,description,visibility,status,created_at").single();
+      if (error?.code === "23505") {
+        return json({ error: "У вас уже є активний або не завершений ефір." }, 409);
+      }
       if (error) throw error;
       return json({ stream: data });
     }
