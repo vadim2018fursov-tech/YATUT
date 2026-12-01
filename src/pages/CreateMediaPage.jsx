@@ -2297,11 +2297,12 @@ export default function CreateMediaPage({
                 </span>
               </button>
 
-              <button
-                type="button"
-                className={
-                  visibility ===
-                  "followers"
+              {isLive && (
+                <button
+                  type="button"
+                  className={
+                    visibility ===
+                    "followers"
                     ? "is-active"
                     : ""
                 }
@@ -2323,8 +2324,9 @@ export default function CreateMediaPage({
                   <small>
                     Тільки підписники
                   </small>
-                </span>
-              </button>
+                  </span>
+                </button>
+              )}
 
               <button
                 type="button"
