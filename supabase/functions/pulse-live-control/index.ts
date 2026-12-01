@@ -137,15 +137,45 @@ Deno.serve(async (request: Request) => {
       if (stream.host_user_id !== userId) return json({ error: "Only the host can manage this stream" }, 403);
 
       if (action === "start") {
-        if (stream.status !== "created") return json({ error: "Stream cannot be started from its current state" }, 409);
-        await roomService.createRoom({ name: stream.provider_room_name, emptyTimeout: 180 });
-        const { error: updateError } = await admin.from("pulse_live_streams").update({
-          status: "live", started_at: new Date().toISOString(), last_activity_at: new Date().toISOString(),
-        }).eq("id", streamId).eq("status", "created");
-        if (updateError) {
-          await roomService.deleteRoom(stream.provider_room_name).catch(() => undefined);
-          throw updateError;
+        if (!["created", "live"].includes(stream.status)) {
+          return json({ error: "Stream cannot be started from its current state" }, 409);
         }
+
+        if (stream.status === "created") {
+          let rooms = await roomService.listRooms([stream.provider_room_name]);
+          if (!rooms.some((room) => room.name === stream.provider_room_name)) {
+            try {
+              await roomService.createRoom({ name: stream.provider_room_name, emptyTimeout: 180 });
+            } catch (createError) {
+              // A retry may race with a previous successful create request.
+              rooms = await roomService.listRooms([stream.provider_room_name]);
+              if (!rooms.some((room) => room.name === stream.provider_room_name)) throw createError;
+            }
+          }
+
+          const { data: startedRows, error: updateError } = await admin
+            .from("pulse_live_streams")
+            .update({
+              status: "live",
+              started_at: new Date().toISOString(),
+              last_activity_at: new Date().toISOString(),
+            })
+            .eq("id", streamId)
+            .eq("status", "created")
+            .select("id");
+
+          if (updateError) throw updateError;
+          if (!startedRows?.length) {
+            const { data: latest, error: latestError } = await admin
+              .from("pulse_live_streams")
+              .select("status")
+              .eq("id", streamId)
+              .single();
+            if (latestError) throw latestError;
+            if (latest.status !== "live") return json({ error: "Stream could not be started" }, 409);
+          }
+        }
+
         const token = new AccessToken(livekitApiKey, livekitApiSecret, {
           identity: userId,
           name: userData.user.user_metadata?.full_name ?? userData.user.email ?? userId,
