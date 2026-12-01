@@ -114,7 +114,7 @@ Deno.serve(async (request: Request) => {
 
       if (action === "start") {
         if (stream.status !== "created") return json({ error: "Stream cannot be started from its current state" }, 409);
-        await roomService.createRoom({ name: stream.provider_room_name, emptyTimeout: 60, maxParticipants: 500 });
+        await roomService.createRoom({ name: stream.provider_room_name, emptyTimeout: 60 });
         const { error: updateError } = await admin.from("pulse_live_streams").update({
           status: "live", started_at: new Date().toISOString(), last_activity_at: new Date().toISOString(),
         }).eq("id", streamId).eq("status", "created");
