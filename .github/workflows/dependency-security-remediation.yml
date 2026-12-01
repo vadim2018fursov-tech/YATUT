@@ -29,7 +29,10 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Update lockfile with compatible security fixes only
+      - name: Update cross-spawn within existing semver ranges
+        run: npm update cross-spawn --package-lock-only --ignore-scripts
+
+      - name: Apply remaining compatible security fixes only
         run: npm audit fix --package-lock-only --ignore-scripts
 
       - name: Install exact updated lockfile
