@@ -58,7 +58,7 @@ Deno.serve(async (request: Request) => {
 
     if (event.event === "participant_left" && event.participant?.identity === stream.host_user_id) {
       const livekit = new RoomServiceClient(
-        requiredEnv("LIVEKIT_URL"),
+        requiredEnv("LIVEKIT_API_URL"),
         apiKey,
         apiSecret,
       );
