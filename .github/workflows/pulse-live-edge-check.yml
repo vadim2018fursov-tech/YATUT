@@ -1,0 +1,33 @@
+name: PULSE LIVE Edge Check
+
+on:
+  push:
+    branches:
+      - feat/pulse-live-sfu-architecture
+    paths:
+      - "supabase/functions/**"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "supabase/functions/**"
+
+permissions:
+  contents: read
+
+jobs:
+  edge-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check LIVE Edge Functions
+        run: |
+          deno check supabase/functions/pulse-live-control/index.ts
+          deno check supabase/functions/pulse-live-webhook/index.ts
+          deno check supabase/functions/pulse-live-reconcile/index.ts
