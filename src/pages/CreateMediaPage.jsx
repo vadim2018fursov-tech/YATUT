@@ -2173,7 +2173,7 @@ export default function CreateMediaPage({
               <span>
                 {
                   title.length
-                }/140
+                }/120
               </span>
             </label>
 
@@ -2205,7 +2205,7 @@ export default function CreateMediaPage({
               <span>
                 {
                   description.length
-                }/3000
+                }/2000
               </span>
             </label>
 
@@ -2305,9 +2305,6 @@ export default function CreateMediaPage({
                     ? "is-active"
                     : ""
                 }
-                disabled={
-                  isLive
-                }
                 onClick={() =>
                   setVisibility(
                     "friends"
@@ -2336,9 +2333,6 @@ export default function CreateMediaPage({
                   "private"
                     ? "is-active"
                     : ""
-                }
-                disabled={
-                  isLive
                 }
                 onClick={() =>
                   setVisibility(
@@ -2456,7 +2450,7 @@ export default function CreateMediaPage({
             {publishing
               ? `Публікуємо · ${publishProgress}%`
               : isLive
-              ? "LIVE — наступний модуль"
+              ? "LIVE · медіамодуль готується"
               : selectedFormat ===
                 "clip"
               ? nowMode
