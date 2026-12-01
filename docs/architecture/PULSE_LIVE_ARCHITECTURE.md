@@ -148,6 +148,8 @@ The first control-plane slice is now present in this branch:
   - RLS visibility for public, followers, friends and private streams, including bilateral block checks.
   - Chat writes only through an authenticated, rate-limited RPC; no direct client table writes.
   - Realtime publication registration for stream metadata and chat.
+- `supabase/config.toml` explicitly sets gateway JWT verification: user JWT for control, provider-signature-only for webhook, and cron-secret-only for reconciliation.
+- `supabase/migrations/20261201000000_pulse_live_core.sql` also installs a stream `updated_at` trigger so server-side lifecycle updates keep timestamps accurate.
 - `supabase/functions/pulse-live-control/index.ts`
   - Validates the Supabase user JWT.
   - Creates streams, starts/ends rooms and issues short-lived host/viewer grants.
