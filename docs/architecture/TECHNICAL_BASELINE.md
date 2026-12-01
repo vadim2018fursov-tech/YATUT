@@ -87,7 +87,9 @@ Baseline branch: `main`
 7. Incrementally introduce TypeScript and generated database types.
 8. Run accessibility, performance, PWA, and physical-device release checks.
 
-## Dependency audit snapshot (2026-12-01)\n\nThe full npm dependency graph reported 13 advisories: 7 moderate, 5 high, and 1 critical. Reported packages include `cross-spawn` (critical), `vite` (high), `source-map-js` (high), `tar` (high), `zod` (high), plus transitive tooling dependencies. npm marked fixes as available. The production-only audit is now separated in CI; use its output to prioritize runtime exposure. Do not run `npm audit fix --force` or accept major upgrades without a compatibility review. Dependabot is configured to propose weekly patch/minor and GitHub Actions updates; proposals require review.\n\n## Explicit non-goals for this audit
+## Dependency audit snapshot (2026-12-01)\n\nThe production-only audit found one critical advisory: `cross-spawn@7.0.6`, reached through `@react-three/drei > cross-env`. The affected Windows batch-file argument parsing vulnerability is tracked as CVE-2026-137199 / GHSA-ghv9-86vm-4v8m; upstream fixed the 7.x line in 7.1.0. This is a dependency-tree finding, not evidence of exploitation in the browser app. PR #8 runs a lockfile-only compatible remediation, then requires tests, production build, and a clean production audit before committing the lockfile.
+
+The full npm dependency graph reported 13 advisories: 7 moderate, 5 high, and 1 critical. Reported packages include `cross-spawn` (critical), `vite` (high), `source-map-js` (high), `tar` (high), `zod` (high), plus transitive tooling dependencies. npm marked fixes as available. The production-only audit is now separated in CI; use its output to prioritize runtime exposure. Do not run `npm audit fix --force` or accept major upgrades without a compatibility review. Dependabot is configured to propose weekly patch/minor and GitHub Actions updates; proposals require review.\n\n## Explicit non-goals for this audit
 
 - No production database migration was applied.
 - No Edge Function was deployed.
