@@ -30,7 +30,7 @@ Deno.serve(async (request: Request) => {
       { auth: { persistSession: false, autoRefreshToken: false } },
     );
     const livekit = new RoomServiceClient(
-      requiredEnv("LIVEKIT_URL"),
+      requiredEnv("LIVEKIT_API_URL"),
       requiredEnv("LIVEKIT_API_KEY"),
       requiredEnv("LIVEKIT_API_SECRET"),
     );
