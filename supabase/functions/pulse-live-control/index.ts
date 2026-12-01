@@ -64,6 +64,26 @@ Deno.serve(async (request: Request) => {
       if (description.length > 2000) return json({ error: "Description is too long" }, 400);
       if (!["public", "followers", "friends", "private"].includes(visibility)) return json({ error: "Invalid visibility" }, 400);
 
+      const { count: activeCount, error: activeError } = await admin
+        .from("pulse_live_streams")
+        .select("id", { count: "exact", head: true })
+        .eq("host_user_id", userId)
+        .in("status", ["created", "live"]);
+      if (activeError) throw activeError;
+      if ((activeCount ?? 0) > 0) {
+        return json({ error: "У вас уже є активний або не завершений ефір." }, 409);
+      }
+
+      const { count: recentCount, error: recentError } = await admin
+        .from("pulse_live_streams")
+        .select("id", { count: "exact", head: true })
+        .eq("host_user_id", userId)
+        .gte("created_at", new Date(Date.now() - 60 * 60 * 1000).toISOString());
+      if (recentError) throw recentError;
+      if ((recentCount ?? 0) >= 3) {
+        return json({ error: "Досягнуто ліміту створення ефірів. Спробуйте пізніше." }, 429);
+      }
+
       const id = crypto.randomUUID();
       const roomName = `pulse-live-${id}`;
       const { data, error } = await admin.from("pulse_live_streams").insert({
@@ -135,11 +155,19 @@ Deno.serve(async (request: Request) => {
       }
 
       if (stream.status !== "live") return json({ error: "Stream is not live" }, 409);
-      await roomService.deleteRoom(stream.provider_room_name);
-      const { error: endError } = await admin.from("pulse_live_streams").update({
+      const { data: endedRows, error: endError } = await admin.from("pulse_live_streams").update({
         status: "ended", ended_at: new Date().toISOString(),
-      }).eq("id", streamId).eq("status", "live");
+      }).eq("id", streamId).eq("status", "live").select("id");
       if (endError) throw endError;
+      if (!endedRows?.length) return json({ error: "Stream is no longer live" }, 409);
+
+      // The durable state changes first. If provider cleanup fails, a later
+      // reconciliation task can remove the orphaned room without reopening the stream.
+      try {
+        await roomService.deleteRoom(stream.provider_room_name);
+      } catch (cleanupError) {
+        console.error("LiveKit room cleanup pending:", cleanupError);
+      }
       return json({ ended: true });
     }
 
