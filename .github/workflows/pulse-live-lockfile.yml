@@ -1,6 +1,12 @@
 name: Refresh package lock
 
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "package.json"
+      - ".github/workflows/pulse-live-lockfile.yml"
   push:
     branches:
       - feat/pulse-live-sfu-architecture
