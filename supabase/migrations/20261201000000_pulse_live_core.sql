@@ -29,6 +29,23 @@ create table if not exists public.pulse_live_streams (
   )
 );
 
+-- Keep stream metadata timestamps consistent for every server-side state change.
+create or replace function public.set_pulse_live_updated_at()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $
+begin
+  new.updated_at := now();
+  return new;
+end;
+$;
+
+drop trigger if exists pulse_live_streams_set_updated_at on public.pulse_live_streams;
+create trigger pulse_live_streams_set_updated_at
+  before update on public.pulse_live_streams
+  for each row execute function public.set_pulse_live_updated_at();
+
 create index if not exists pulse_live_streams_status_created_idx
   on public.pulse_live_streams (status, created_at desc);
 
