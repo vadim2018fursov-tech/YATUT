@@ -23,7 +23,9 @@ Baseline branch: `main`
 - PULSE LIVE Edge Functions have a dedicated Deno type-check workflow.
 - The current PULSE LIVE PR head was checked on 2026-12-01: Build Check and PULSE LIVE Edge Check both completed successfully.
 - ESLint is configured and `npm run lint` exists, but lint is not yet part of the main CI quality gate.
-- No automated unit/component test runner is declared in the inspected `package.json`.
+- Node.js built-in test runner is now configured (`npm test`) with initial username normalization/validation tests.
+- Full-repository ESLint baseline currently reports 142 errors and 73 warnings; the new CI checks only changed JS/TS files so legacy debt does not block unrelated documentation or UI work. This is a temporary ratchet, not a claim that the full codebase is lint-clean.
+- CI now reports both the full dependency audit and a production-only audit; no automatic dependency upgrades are applied.
 
 ## Findings requiring controlled remediation
 
@@ -62,7 +64,8 @@ Baseline branch: `main`
 
 ### 6. Performance and mobile reliability — medium/high priority
 
-- Measure real bundle/chunk sizes and route loading before changing dependencies.
+- Baseline production build (2026-12-01): CSS 1,630.77 kB (247.57 kB gzip); main JS 1,394.45 kB (379.31 kB gzip); `MobileNav3DGlow` chunk 1,000.02 kB (265.85 kB gzip). Vite warns that chunks exceed 500 kB.
+- Split the large 3D navigation feature and identify heavy imports in the main entry before changing dependencies.
 - Verify image/video sizing, lazy loading, list virtualization where justified, and realtime subscription cleanup.
 - Test PWA cache behavior carefully; avoid caching authenticated API responses or private user content.
 - Verify keyboard, safe-area, camera/microphone, background/foreground, and network-reconnect behavior on physical iOS and Android devices.
@@ -84,7 +87,7 @@ Baseline branch: `main`
 7. Incrementally introduce TypeScript and generated database types.
 8. Run accessibility, performance, PWA, and physical-device release checks.
 
-## Explicit non-goals for this audit
+## Dependency audit snapshot (2026-12-01)\n\nThe full npm dependency graph reported 13 advisories: 7 moderate, 5 high, and 1 critical. Reported packages include `cross-spawn` (critical), `vite` (high), `source-map-js` (high), `tar` (high), `zod` (high), plus transitive tooling dependencies. npm marked fixes as available. The production-only audit is now separated in CI; use its output to prioritize runtime exposure. Do not run `npm audit fix --force` or accept major upgrades without a compatibility review. Dependabot is configured to propose weekly patch/minor and GitHub Actions updates; proposals require review.\n\n## Explicit non-goals for this audit
 
 - No production database migration was applied.
 - No Edge Function was deployed.
