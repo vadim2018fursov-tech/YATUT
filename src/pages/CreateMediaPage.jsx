@@ -2301,6 +2301,35 @@ export default function CreateMediaPage({
                 type="button"
                 className={
                   visibility ===
+                  "followers"
+                    ? "is-active"
+                    : ""
+                }
+                onClick={() =>
+                  setVisibility(
+                    "followers"
+                  )
+                }
+              >
+                <Users
+                  size={16}
+                />
+
+                <span>
+                  <strong>
+                    Підписники
+                  </strong>
+
+                  <small>
+                    Тільки підписники
+                  </small>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className={
+                  visibility ===
                   "friends"
                     ? "is-active"
                     : ""
@@ -2382,6 +2411,9 @@ export default function CreateMediaPage({
                     {visibility ===
                       "public"
                       ? "Для всіх"
+                      : visibility ===
+                        "followers"
+                      ? "Підписники"
                       : visibility ===
                         "friends"
                       ? "Друзі"
