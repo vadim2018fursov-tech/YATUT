@@ -34,12 +34,12 @@ create or replace function public.set_pulse_live_updated_at()
 returns trigger
 language plpgsql
 set search_path = pg_catalog, public
-as $
+as $$
 begin
   new.updated_at := now();
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists pulse_live_streams_set_updated_at on public.pulse_live_streams;
 create trigger pulse_live_streams_set_updated_at
