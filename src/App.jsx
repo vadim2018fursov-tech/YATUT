@@ -83,13 +83,6 @@ import YatutBootScreen from "./components/YatutBootScreen";
 import YatutMediaViewer from "./components/ui/YatutMediaViewer";
 import useYatutAutoAnimate from "./hooks/useYatutAutoAnimate";
 
-const MobileNav3DGlow = lazy(
-  () =>
-    import(
-      "./components/MobileNav3DGlow"
-    )
-);
-
 import {
   shareYatutItem,
 } from "./utils/shareYatutItem";
@@ -6426,32 +6419,12 @@ function MobileNavigation({
   onToggleNotifications,
   viewerProfile = null,
 }) {
-  const active3DIndex =
-    MOBILE_NAV.findIndex(
-      (
-        item
-      ) =>
-        item.id ===
-        currentPage
-    );
-
   return (
     <nav
       className="mobile-nav"
       id="yatut-global-mobile-nav"
       aria-label="Головна навігація"
     >
-      <Suspense
-        fallback={
-          null
-        }
-      >
-        <MobileNav3DGlow
-          activeIndex={
-            active3DIndex
-          }
-        />
-      </Suspense>
       {MOBILE_NAV.map(
         (
           item
