@@ -1,3 +1,4 @@
+import "../styles/pulse-studio.css";
 import {
   Activity,
   ArrowLeft,
