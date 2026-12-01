@@ -1,0 +1,121 @@
+# PULSE LIVE — Architecture Decision Record
+
+Status: Accepted for implementation planning  
+Date: 2026-12-01  
+Branch: feat/pulse-live-sfu-architecture
+
+## Decision
+
+Build PULSE LIVE around an SFU media plane, using LiveKit as the first SFU implementation. Do not ship a peer-to-peer mesh implementation as an intermediate production solution.
+
+LiveKit is selected because its server is open source and the same core APIs are available in managed LiveKit Cloud and self-hosted deployments. The application must not depend on Cloud-only APIs for its core publish/subscribe flow. A provider adapter keeps the media implementation isolated so infrastructure can be moved or replaced without rewriting PULSE product logic.
+
+## Why SFU
+
+A host publishes one encoded audio/video stream to the SFU. The SFU forwards media to viewers and can adapt quality to each viewer's network. This avoids the host uploading a separate stream to every viewer, which makes a mesh topology unsuitable for a public social-network broadcast.
+
+References:
+- https://docs.livekit.io/reference/internals/livekit-sfu/
+- https://docs.livekit.io/intro/about/
+- https://docs.livekit.io/transport/self-hosting/
+
+## Target architecture
+
+1. **PULSE application layer (React + Capacitor)**
+   - Creator flow: title, description, audience/visibility, camera and microphone selection, preview, start/end controls, reconnect state.
+   - Viewer flow: join, adaptive playback, mute/quality controls, live chat, reactions, report/block, leave.
+   - Keep the current PULSE navigation and visual language; replace demo LIVE cards and demo chat with server-backed state.
+   - Keep uploaded clips and videos on the existing media pipeline. LIVE sessions are a separate domain object, optionally surfaced in the same PULSE feed.
+
+2. **Live domain/control plane (Supabase)**
+   - Supabase Auth remains the identity provider.
+   - PostgreSQL stores stream metadata, visibility, lifecycle, host, moderation state, recording metadata and durable chat.
+   - RLS enforces who can discover, view, join, moderate and manage each stream.
+   - Supabase Realtime is for metadata/chat/presence notifications, not for transporting audio/video.
+   - Edge Functions authenticate the caller, authorize the requested action and issue short-lived LiveKit access tokens. No LiveKit API secret or Supabase secret key is shipped to the browser/mobile bundle.
+
+3. **Media plane (LiveKit SFU)**
+   - WebRTC media transport; host publishes tracks; viewers subscribe.
+   - Use simulcast/adaptive stream where supported, with conservative mobile defaults.
+   - Separate room per live stream; room name is generated server-side and is not an authorization secret.
+   - Provider interface owns connect/publish/subscribe/disconnect operations. LiveKit is the first adapter.
+   - Start with one region close to the initial audience; multi-region and distributed self-hosting are later operations decisions, not app-level rewrites.
+
+4. **Trusted lifecycle integration**
+   - Server-authorized create/start/join/end operations.
+   - Signed provider webhooks reconcile room/participant lifecycle and unexpected disconnects.
+   - Idempotent state transitions prevent duplicate starts/ends and stale sessions.
+   - A scheduled cleanup/reconciliation path closes orphaned sessions.
+   - Host disconnect/reconnect grace period; distinguish temporary network loss from an intentional end.
+
+## Data model (to be finalized against the existing schema before migration)
+
+- `pulse_live_streams`: id, host_user_id, title, description, visibility, status, provider, provider_room_name, thumbnail_path, started_at, ended_at, last_activity_at, viewer_count, recording_status, recording_path, created_at, updated_at.
+- `pulse_live_chat_messages`: id, stream_id, author_user_id, body, created_at, moderation_state.
+- `pulse_live_moderation_events`: id, stream_id, actor_user_id, target_user_id, action, reason, created_at.
+- Participant presence should be ephemeral/short-lived and reconciled from provider events; do not treat a client-written viewer counter as authoritative.
+
+Before adding tables, inspect current PULSE tables, constraints, RLS conventions, Storage buckets and migrations. Reuse existing relationships where appropriate; do not duplicate profile, follow, block or notification systems.
+
+## Authorization and security invariants
+
+- Every Edge Function validates the Supabase user JWT and performs explicit ownership/role checks.
+- Only the stream host and authorized moderators receive publish permissions. Viewers receive subscribe-only permissions.
+- Private/follower-only streams are authorized server-side against the current relationship graph; never trust client-supplied role, user id, room name or visibility.
+- Tokens are short-lived and scoped to one room and the minimum required grants.
+- API secrets remain in server-side environment secrets. Never commit secrets or put them in VITE_* variables.
+- Webhook signatures are verified before processing. Webhook handlers are idempotent.
+- RLS is enabled for every exposed table. Updates require ownership checks in both USING and WITH CHECK. Realtime private-channel authorization must be explicit.
+- Rate-limit stream creation, chat sends, joins and reports; enforce message length and moderation controls server-side.
+
+## Cross-platform plan
+
+The current project is React + Capacitor 8. Android already declares CAMERA and RECORD_AUDIO; iOS Info.plist already includes NSCameraUsageDescription and NSMicrophoneUsageDescription. These declarations do not by themselves prove that getUserMedia works inside the shipped WebViews.
+
+Use the LiveKit JavaScript SDK for the shared web client only after a device spike verifies camera/microphone capture, background/foreground transitions, audio routing, Bluetooth, orientation, reconnect and playback on:
+- Android: Google Pixel 9 Pro (and a lower/mid-tier Android device before broad release).
+- iOS: a physical iPhone, not simulator-only testing.
+
+If Capacitor WebView behavior is insufficient, implement a thin native LiveKit bridge using LiveKit's native iOS and Android SDKs behind the same application-level provider interface. Do not fork the whole LIVE UI per platform.
+
+## Recording and external ingest
+
+Keep recording and external RTMP/WHIP/SRT ingest as planned capabilities, but do not make them blockers for the first reliable live release. Recording/Egress and transcoding can add material infrastructure cost; enable only after storage, retention, consent, abuse handling and cost limits are defined. Persist recording metadata in the domain model so the feature can be added without changing the stream identity model.
+
+## Rollout stages
+
+A. Architecture and compatibility spike
+- Inspect current schema, migrations, auth/session helpers, route props and native permission flow.
+- Verify LiveKit JS SDK on actual Android/iOS devices.
+- Establish provider interface and token service contract.
+- No production database changes and no paid service activation.
+
+B. Secure control plane
+- Finalize schema and RLS against existing PULSE tables.
+- Implement create/start/join/end/token Edge Functions and webhook verification.
+- Add tests for host/viewer/moderator/private-stream authorization.
+
+C. Media and UX
+- Implement creator preview, publish, viewer subscribe, reconnect, audio controls and server-backed LIVE list.
+- Replace all demo chat/viewer counts with persisted/reconciled data.
+- Add moderation, reporting and block integration.
+
+D. Production readiness
+- Test poor networks, app backgrounding, interruptions, device changes, reconnects, duplicate requests, orphan cleanup and load.
+- Add observability, quotas, rate limits, retention rules and cost alerts.
+- Confirm provider/hosting plan and budget before activating production traffic.
+
+## Cost and operational policy
+
+No paid provider, VM, domain, TURN service, recording pipeline or production deployment may be activated without explicit approval. LiveKit Cloud's free Build allowance is a hard cap, not an unlimited free production tier. Self-hosting removes the managed-service bill but still requires paid compute, bandwidth, TLS, monitoring and operational ownership. The architecture keeps both deployment modes open.
+
+## Acceptance criteria
+
+- A user can create and start a real stream from Android and iOS.
+- A viewer can join with subscribe-only permissions and receive live audio/video.
+- Stream visibility is enforced by the backend, including direct-link attempts.
+- Chat, reports, moderation and lifecycle state are server-backed; no demo data appears as live.
+- Network loss and app interruptions have defined recovery behavior.
+- No privileged key is present in client code or build artifacts.
+- The same PULSE stream identity and application service contract work with managed or self-hosted LiveKit.
+- Build, automated tests, security review and physical-device tests pass before merge to main.
