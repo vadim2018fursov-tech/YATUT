@@ -6,6 +6,7 @@ on:
       - feat/pulse-live-sfu-architecture
     paths:
       - "package.json"
+      - ".github/workflows/pulse-live-lockfile.yml"
 
 permissions:
   contents: write
