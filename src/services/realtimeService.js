@@ -1434,3 +1434,39 @@ export function subscribeEventsRealtime({
     onStatus,
   });
 }
+
+
+export function subscribePulseLiveRealtime({
+  session,
+  streamId,
+  onChange,
+  onStatus,
+}) {
+  if (!session?.access_token || !streamId) {
+    return {
+      updateAccessToken: () => {},
+      close: () => {},
+    };
+  }
+
+  return createRealtimeChannel({
+    session,
+    topic: `pulse-live:${streamId}`,
+    changes: [
+      {
+        event: "*",
+        schema: "public",
+        table: "pulse_live_streams",
+        filter: `id=eq.${streamId}`,
+      },
+      {
+        event: "*",
+        schema: "public",
+        table: "pulse_live_chat_messages",
+        filter: `stream_id=eq.${streamId}`,
+      },
+    ],
+    onPostgresChange: onChange,
+    onStatus,
+  });
+}
