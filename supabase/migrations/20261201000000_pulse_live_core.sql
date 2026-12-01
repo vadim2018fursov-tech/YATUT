@@ -30,6 +30,11 @@ create table if not exists public.pulse_live_streams (
 
 create index if not exists pulse_live_streams_status_created_idx
   on public.pulse_live_streams (status, created_at desc);
+
+-- A host can have at most one created/live session, including concurrent create requests.
+create unique index if not exists pulse_live_one_active_per_host_idx
+  on public.pulse_live_streams (host_user_id)
+  where status in ('created', 'live');
 create index if not exists pulse_live_streams_host_created_idx
   on public.pulse_live_streams (host_user_id, created_at desc);
 
