@@ -37,7 +37,8 @@ Deno.serve(async (request: Request) => {
     const supabaseUrl = requiredEnv("SUPABASE_URL");
     const anonKey = requiredEnv("SUPABASE_ANON_KEY");
     const serviceRoleKey = requiredEnv("SUPABASE_SERVICE_ROLE_KEY");
-    const livekitUrl = requiredEnv("LIVEKIT_URL");
+    const livekitApiUrl = requiredEnv("LIVEKIT_API_URL");
+    const livekitWsUrl = requiredEnv("LIVEKIT_WS_URL");
     const livekitApiKey = requiredEnv("LIVEKIT_API_KEY");
     const livekitApiSecret = requiredEnv("LIVEKIT_API_SECRET");
 
@@ -51,7 +52,7 @@ Deno.serve(async (request: Request) => {
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const roomService = new RoomServiceClient(livekitUrl, livekitApiKey, livekitApiSecret);
+    const roomService = new RoomServiceClient(livekitApiUrl, livekitApiKey, livekitApiSecret);
     const body = await request.json();
     const action = String(body?.action ?? "");
     const userId = userData.user.id;
@@ -124,7 +125,7 @@ Deno.serve(async (request: Request) => {
           canPublish: isHost,
           canPublishData: false,
         });
-        return json({ url: livekitUrl, token: await token.toJwt(), role: isHost ? "host" : "viewer" });
+        return json({ url: livekitWsUrl, token: await token.toJwt(), role: isHost ? "host" : "viewer" });
       }
 
       const { data: stream, error: streamError } = await admin
@@ -137,7 +138,7 @@ Deno.serve(async (request: Request) => {
 
       if (action === "start") {
         if (stream.status !== "created") return json({ error: "Stream cannot be started from its current state" }, 409);
-        await roomService.createRoom({ name: stream.provider_room_name, emptyTimeout: 60 });
+        await roomService.createRoom({ name: stream.provider_room_name, emptyTimeout: 180 });
         const { error: updateError } = await admin.from("pulse_live_streams").update({
           status: "live", started_at: new Date().toISOString(), last_activity_at: new Date().toISOString(),
         }).eq("id", streamId).eq("status", "created");
@@ -154,7 +155,7 @@ Deno.serve(async (request: Request) => {
           roomJoin: true, room: stream.provider_room_name,
           canSubscribe: true, canPublish: true, canPublishData: false,
         });
-        return json({ url: livekitUrl, token: await token.toJwt(), role: "host" });
+        return json({ url: livekitWsUrl, token: await token.toJwt(), role: "host" });
       }
 
       if (stream.status !== "live") return json({ error: "Stream is not live" }, 409);
