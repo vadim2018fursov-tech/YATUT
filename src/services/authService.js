@@ -53,7 +53,8 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
   } catch (error) {
     if (error?.name === "AbortError") {
       throw new Error(
-        "Сервер авторизації не відповідає. Перевірте інтернет і спробуйте ще раз."
+        "Сервер авторизації не відповідає. Перевірте інтернет і спробуйте ще раз.",
+        { cause: error }
       );
     }
 
@@ -268,20 +269,15 @@ async function parseResponse(
   const text =
     await response.text();
 
-  let data =
-    null;
-
-  try {
-    data =
-      text
-        ? JSON.parse(
-            text
-          )
+  const data = (() => {
+    try {
+      return text
+        ? JSON.parse(text)
         : null;
-  } catch {
-    data =
-      text;
-  }
+    } catch {
+      return text;
+    }
+  })();
 
   if (
     !response.ok
