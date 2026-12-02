@@ -2110,3 +2110,59 @@ button:disabled {
     transition: none;
   }
 }
+
+/* Real-data states: no fabricated LIVE rooms, viewers or chat. */
+.pulse-live-empty {
+  width: min(760px, calc(100% - 32px));
+  min-height: 320px;
+  margin: clamp(28px, 6vh, 72px) auto;
+  padding: clamp(24px, 5vw, 48px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+  border: 1px solid var(--pulse-border, rgba(255,255,255,.12));
+  border-radius: 28px;
+  background: var(--pulse-surface, rgba(255,255,255,.045));
+  color: var(--pulse-text, inherit);
+}
+.pulse-live-empty > svg { opacity: .72; }
+.pulse-live-empty strong { max-width: 560px; font-size: clamp(18px, 3vw, 24px); }
+.pulse-live-empty p { max-width: 560px; opacity: .72; line-height: 1.6; }
+.pulse-live-empty button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--pulse-border, rgba(255,255,255,.16));
+  border-radius: 14px;
+  background: rgba(255,255,255,.08);
+  color: inherit;
+}
+.pulse-live-player__center p {
+  max-width: 440px;
+  margin: 8px auto 0;
+  opacity: .72;
+  line-height: 1.5;
+}
+.pulse-live-chat__empty,
+.pulse-live-chat__error {
+  padding: 12px 14px;
+  opacity: .72;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.pulse-live-chat__error { color: #ff8c8c; opacity: 1; }
+.pulse-live-chat__messages article small {
+  display: block;
+  margin-top: 4px;
+  opacity: .5;
+  font-size: 10px;
+}
+.pulse-live-author__identity img,
+.pulse-live-chat__avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}

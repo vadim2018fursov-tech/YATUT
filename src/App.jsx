@@ -9019,6 +9019,9 @@ function App() {
             initialVideoId={
               selectedLiveVideoId
             }
+            authSession={
+              authSession
+            }
             onNavigate={
               goToPage
             }
