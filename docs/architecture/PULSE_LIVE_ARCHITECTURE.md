@@ -188,3 +188,12 @@ Do not reuse the WSS client URL for `RoomServiceClient`: its server API construc
 - Automated SQL, Edge Function and device tests have not yet run; this branch remains a draft.
 
 LiveKit's server SDK documents the HTTPS endpoint requirement for `RoomServiceClient`, while client rooms connect over a WebSocket URL. Self-hosting also requires a public domain, trusted TLS, reachable UDP media ports and optionally TURN/TLS; it is not infrastructure-free. See the official deployment and firewall guides.
+
+
+### Security review update (2026-12-02)
+
+- Hardened both SECURITY DEFINER functions in the migration with an explicit `search_path = pg_catalog, public, pg_temp`; the timestamp trigger function already uses `pg_catalog, public`.
+- Confirmed the current Supabase schema contract in a read-only inspection: `friendships(user_id, friend_id)`, `follows(follower_id, following_id)`, and `blocks(blocker_id, blocked_id)` exist with the expected UUID columns. This supports the relationship and bilateral-block predicates in the migration.
+- The read-only inspection did not apply this migration, create tables, change policies, or access user content.
+- Keep explicit function privilege revokes and authenticated-only grants; verify `anon` cannot execute either function after migration in a disposable test database before production approval.
+- Official Supabase RLS guidance was checked during review. New tables remain RLS-enabled and client write privileges remain revoked.
