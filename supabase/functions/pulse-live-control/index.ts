@@ -192,6 +192,14 @@ Deno.serve(async (request: Request) => {
         return json({ url: livekitWsUrl, token: await token.toJwt(), role: "host" });
       }
 
+      if (stream.status === "created") {
+        const { data: cancelledRows, error: cancelError } = await admin.from("pulse_live_streams").update({
+          status: "failed", ended_at: new Date().toISOString(),
+        }).eq("id", streamId).eq("status", "created").select("id");
+        if (cancelError) throw cancelError;
+        if (!cancelledRows?.length) return json({ error: "Stream is no longer available" }, 409);
+        return json({ ended: true, cancelled: true });
+      }
       if (stream.status !== "live") return json({ error: "Stream is not live" }, 409);
       const { data: endedRows, error: endError } = await admin.from("pulse_live_streams").update({
         status: "ended", ended_at: new Date().toISOString(),
