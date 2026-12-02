@@ -123,7 +123,7 @@ export default function PulseLiveStudio({ authSession, onNavigate }) {
         token: credentials?.token,
         role: "host",
         localTracks: tracks,
-        onState: (event) => setConnectionState(event?.state || "connected"),
+        onState: (event) => setConnectionState(event?.state === "audio-playback" ? "publishing" : event?.state || "connected"),
         onError: (mediaError) => setError(mediaError?.message || "Помилка медіапристрою."),
       });
 
