@@ -113,8 +113,12 @@ Deno.serve(async (request: Request) => {
         if (visibleError || !visibleStream) return json({ error: "Stream is unavailable" }, 404);
 
         const isHost = visibleStream.host_user_id === userId;
+        // A stable host identity supports reconnects. Viewers get a per-connection
+        // identity so opening the same LIVE stream on another device does not
+        // evict their existing viewer session from the SFU room.
+        const participantIdentity = isHost ? userId : `${userId}:${crypto.randomUUID()}`;
         const token = new AccessToken(livekitApiKey, livekitApiSecret, {
-          identity: userId,
+          identity: participantIdentity,
           name: userData.user.user_metadata?.full_name ?? userData.user.email ?? userId,
           ttl: "1h",
         });
@@ -195,6 +199,14 @@ Deno.serve(async (request: Request) => {
         return json({ url: livekitWsUrl, token: await token.toJwt(), role: "host" });
       }
 
+      if (stream.status === "created") {
+        const { data: cancelledRows, error: cancelError } = await admin.from("pulse_live_streams").update({
+          status: "failed", ended_at: new Date().toISOString(),
+        }).eq("id", streamId).eq("status", "created").select("id");
+        if (cancelError) throw cancelError;
+        if (!cancelledRows?.length) return json({ error: "Stream is no longer available" }, 409);
+        return json({ ended: true, cancelled: true });
+      }
       if (stream.status !== "live") return json({ error: "Stream is not live" }, 409);
       const { data: endedRows, error: endError } = await admin.from("pulse_live_streams").update({
         status: "ended", ended_at: new Date().toISOString(),

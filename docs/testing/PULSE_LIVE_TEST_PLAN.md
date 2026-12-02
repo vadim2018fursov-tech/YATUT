@@ -1,6 +1,6 @@
 # PULSE LIVE — Verification and Release Test Plan
 
-Status: planned; not yet executed on physical devices
+Status: client integration implemented in draft; physical-device tests not yet executed
 Last updated: 2026-12-02
 
 This document is the acceptance checklist for the first real PULSE LIVE release. A green web build or a successful Deno type-check is not evidence that camera capture, WebRTC media, native permissions, or real-time playback works on mobile.
@@ -51,7 +51,7 @@ If WebView capture or audio routing is unreliable on either platform, stop the r
 - [ ] A host cannot create a second active/draft stream.
 - [ ] Concurrent create requests cannot bypass the one-active-stream constraint.
 - [ ] Creation rate limit is enforced server-side.
-- [ ] Camera and microphone preview can be tested before starting.
+- [ ] Camera and microphone preflight preview is verified before starting.
 - [ ] Host can mute/unmute microphone and enable/disable camera.
 - [ ] Host receives a clear preflight error when permission, device, network or provider configuration is unavailable.
 - [ ] Start is idempotent under double tap, timeout and retry.
@@ -77,7 +77,7 @@ If WebView capture or audio routing is unreliable on either platform, stop the r
 - [ ] A viewer joining after the stream has ended cannot obtain a valid room token.
 - [ ] LIVE page loads streams through the authenticated RLS-filtered query; no fabricated viewer count, demo host, mock chat, sample location or demo LIVE card is displayed as real.
 - [ ] Stream chat history is loaded from Supabase; sending uses the rate-limited RPC and Realtime updates do not duplicate messages.
-- [ ] Empty, loading, unauthenticated and query-error states are distinguishable; the player clearly states when media transport is not connected.
+- [ ] Empty, loading, unauthenticated and query-error states are distinguishable; the player shows connecting, reconnecting, waiting-for-first-track and failure states accurately.
 
 ## 5. Chat and moderation
 
@@ -130,7 +130,7 @@ Record time-to-preview, time-to-live, time-to-first-frame, reconnect duration, a
 - [ ] No direct client insert/update/delete is granted on stream or chat tables.
 - [ ] SECURITY DEFINER functions use a fixed safe search_path and minimal grants.
 - [ ] Verify `anon` cannot execute `can_view_pulse_live_stream(uuid)` or `send_pulse_live_chat_message(uuid,text)`; authenticated execution is granted only where required.
-- [ ] Verify SECURITY DEFINER function search_path starts with `pg_catalog` and includes only required schemas.
+- [ ] Verify every SECURITY DEFINER function search_path starts with `pg_catalog` and includes only required schemas.
 - [ ] User identity is always derived from the validated Supabase JWT, never request JSON.
 - [ ] Host ownership is checked server-side for start/end.
 - [ ] Viewer authorization is checked using the caller's RLS-scoped session.
@@ -143,10 +143,10 @@ Record time-to-preview, time-to-live, time-to-first-frame, reconnect duration, a
 
 ## 9. Cost and operational guardrails
 
-- [ ] Confirm selected LiveKit deployment mode and region.
+- [ ] Confirm selected LiveKit deployment mode and region. For the first isolated smoke test, follow [PULSE LIVE no-cost test environment](./PULSE_LIVE_FREE_TEST_ENVIRONMENT.md).
 - [ ] Estimate expected concurrent streams, viewers, average bitrate, duration and egress.
 - [ ] Configure hard quotas and alert thresholds before production traffic.
-- [ ] Confirm free-tier caps and what happens when limits are reached.
+- [ ] Confirm free-tier caps and what happens when limits are reached. Current LiveKit Cloud Build caps are hard limits; stop before exhausting them and re-check the official quota page.
 - [ ] Disable recording/egress/transcoding by default until storage, retention, consent and cost are approved.
 - [ ] No paid plan, VM, TURN service, domain, production secret or production deployment is activated without explicit owner approval.
 - [ ] Establish an emergency stop/disable switch for new LIVE sessions.
@@ -164,3 +164,22 @@ PULSE LIVE is not ready for production until all are true:
 7. No demo LIVE data is visible in production UI.
 8. Hosting mode, cost limits, moderation and rollback plan are approved.
 9. A preview deployment is tested before any production promotion.
+
+## 10. Client integration status (2026-12-02)
+
+Implemented in the draft client SDK PR; this is code status, not device-test evidence:
+
+- Creator setup is wired to create a durable stream row, request camera/microphone tracks from an explicit user action, obtain a host token, connect to the SFU and publish local tracks.
+- A separate camera/microphone preflight action lets the creator verify local capture before creating the stream.
+- Creator controls expose camera and microphone enable/disable and explicit end-stream behavior.
+- Viewer flow requests a viewer token, joins the room as subscribe-only, attaches incoming audio/video tracks and offers an explicit audio-start action for autoplay-restricted browsers.
+- Connection state, reconnect state, media errors and the waiting-for-first-track state are represented in the UI.
+- If host connection fails after stream creation, the client requests cleanup. The control function can also cancel a stream that is still in the `created` state.
+- The LiveKit SDK remains lazy-loaded and exactly pinned at `2.25.0`.
+
+Still not verified / not enabled for production:
+
+- No LiveKit server or Cloud project has been configured; no API credentials or Edge Function secrets have been added.
+- No real host/viewer session has been started.
+- Physical iPhone and Google Pixel 9 Pro tests are still required. Browser build success cannot validate native WebView media capture, audio routing, interruptions or reconnect behavior.
+- The full acceptance checklist above remains open until the provider is configured in an approved environment and every relevant test is recorded.

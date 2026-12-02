@@ -206,3 +206,32 @@ LiveKit's server SDK documents the HTTPS endpoint requirement for `RoomServiceCl
 - Per-stream Realtime updates refresh the chat and active-stream list. The UI has explicit loading, empty, authentication and error states.
 - Removed hard-coded LIVE demo chat, fake online/viewer/people counts, fake locations, sample authors and fake nearby events from this page.
 - Until the browser media SDK is integrated and tested, the player explicitly reports that the video transport is not connected. It does not pretend to play a stream.
+
+
+### Browser media adapter foundation (2026-12-02)
+
+- Pins `livekit-client@2.25.0` exactly. This release is intentionally selected instead of the newer 2.26 line while the SDK's API transition is reviewed.
+- The SDK is loaded with a dynamic import from the LIVE setup route; it is not imported into the initial application bundle.
+- `src/services/pulseLiveMediaAdapter.js` provides browser capability checks, camera/microphone preflight, host/viewer room connection, host track publishing, remote track callbacks, reconnect/audio state callbacks, audio playback activation, camera/microphone toggles and cleanup.
+- Camera/microphone capture is requested only when `createPulseLiveLocalTracks()` is called from an explicit user action. The LIVE setup page preloads the SDK before that action to reduce permission-prompt timing risk.
+- The adapter is wired to the creator start/stop controls and viewer player in PR #11. No real media session has been started or tested on physical devices.
+
+## Client hardening and no-cost test planning (2026-12-02)
+
+- Fixed the creator screen's unmount cleanup so an access-token refresh does not accidentally disconnect and end an active stream. Cleanup reads the latest session from a ref and runs only when the screen unmounts.
+- Mapped LiveKit's audio-playback status event to the existing connected/publishing UI state so it does not incorrectly display a connection/loading state.
+- Hardened the chat SECURITY DEFINER RPC with an explicit `pg_catalog, public, pg_temp` search path, matching the other LIVE security-definer function.
+- Added `docs/testing/PULSE_LIVE_FREE_TEST_ENVIRONMENT.md` for an isolated LiveKit Cloud Build smoke-test project. No account or project has been created and no credentials have been configured.
+
+## Client implementation progress (2026-12-02)
+
+The draft client branch now wires the creator and viewer journeys to the provider adapter:
+
+- Creator preflight obtains local audio/video tracks only after an explicit camera-check or start action.
+- Creator start calls the authenticated control plane, connects to the assigned LiveKit room and publishes the preflight tracks.
+- Camera and microphone controls call the room's local participant controls; stop disconnects the room and ends the durable stream.
+- Viewer join obtains a caller-scoped token, connects in viewer mode, subscribes to remote tracks and attaches audio/video elements to the player.
+- Audio playback is user-activated where browser autoplay policy requires it.
+- A created-but-not-started stream can be cancelled by its owner; this avoids leaving an active draft when provider startup fails.
+
+This is not yet a production-ready live service. Provider credentials, a reachable LiveKit SFU, deployed Edge Functions, database migration, secrets, real media sessions and physical iOS/Android tests remain outstanding. Do not merge or enable the feature on production until the full test plan is completed.

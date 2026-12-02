@@ -45,6 +45,9 @@ import {
   createPulseMedia,
 } from "../services/pulseBackendService";
 
+import { preloadPulseLiveSdk } from "../services/pulseLiveMediaAdapter";
+import PulseLiveStudio from "./PulseLiveStudio";
+
 import {
   nativeLightHaptic,
   nativeMediumHaptic,
@@ -713,6 +716,28 @@ export default function CreateMediaPage({
     },
     [
       previewUrl,
+    ]
+  );
+
+  useEffect(
+    () => {
+      if (!isLive) {
+        return undefined;
+      }
+
+      let mounted = true;
+      preloadPulseLiveSdk().catch(() => {
+        if (mounted) {
+          setError("Не вдалося підготувати модуль LIVE. Перевірте з'єднання та спробуйте ще раз.");
+        }
+      });
+
+      return () => {
+        mounted = false;
+      };
+    },
+    [
+      isLive,
     ]
   );
 
@@ -1541,6 +1566,10 @@ export default function CreateMediaPage({
           publishedMedia.id,
       }
     );
+  }
+
+  if (isLive) {
+    return <PulseLiveStudio authSession={authSession} onNavigate={onNavigate} />;
   }
 
   if (
