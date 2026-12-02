@@ -214,7 +214,14 @@ LiveKit's server SDK documents the HTTPS endpoint requirement for `RoomServiceCl
 - The SDK is loaded with a dynamic import from the LIVE setup route; it is not imported into the initial application bundle.
 - `src/services/pulseLiveMediaAdapter.js` provides browser capability checks, camera/microphone preflight, host/viewer room connection, host track publishing, remote track callbacks, reconnect/audio state callbacks, audio playback activation, camera/microphone toggles and cleanup.
 - Camera/microphone capture is requested only when `createPulseLiveLocalTracks()` is called from an explicit user action. The LIVE setup page preloads the SDK before that action to reduce permission-prompt timing risk.
-- The adapter is a foundation only: the creator start/stop controls and viewer player are not yet wired to it. No real media session has been started or tested on physical devices.
+- The adapter is wired to the creator start/stop controls and viewer player in PR #11. No real media session has been started or tested on physical devices.
+
+## Client hardening and no-cost test planning (2026-12-02)
+
+- Fixed the creator screen's unmount cleanup so an access-token refresh does not accidentally disconnect and end an active stream. Cleanup reads the latest session from a ref and runs only when the screen unmounts.
+- Mapped LiveKit's audio-playback status event to the existing connected/publishing UI state so it does not incorrectly display a connection/loading state.
+- Hardened the chat SECURITY DEFINER RPC with an explicit `pg_catalog, public, pg_temp` search path, matching the other LIVE security-definer function.
+- Added `docs/testing/PULSE_LIVE_FREE_TEST_ENVIRONMENT.md` for an isolated LiveKit Cloud Build smoke-test project. No account or project has been created and no credentials have been configured.
 
 ## Client implementation progress (2026-12-02)
 
