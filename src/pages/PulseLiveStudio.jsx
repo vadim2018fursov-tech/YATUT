@@ -131,13 +131,22 @@ export default function PulseLiveStudio({ authSession, onNavigate }) {
       stopPulseLiveLocalTracks(tracks);
       tracksRef.current = [];
       setLocalTracks([]);
+      let cleanupPending = false;
       if (createdStreamId) {
-        await endPulseLiveStream(authSession, createdStreamId).catch(() => {});
-        streamRef.current = null;
-        setStreamId(null);
+        try {
+          await endPulseLiveStream(authSession, createdStreamId);
+          streamRef.current = null;
+          setStreamId(null);
+        } catch {
+          cleanupPending = true;
+          streamRef.current = createdStreamId;
+          setStreamId(createdStreamId);
+        }
       }
       setConnectionState("error");
-      setError(startError?.message || "Не вдалося запустити прямий ефір.");
+      setError(cleanupPending
+        ? `${startError?.message || "Не вдалося запустити прямий ефір."} Не вдалося автоматично скасувати сесію — натисніть «Скасувати сесію».`
+        : startError?.message || "Не вдалося запустити прямий ефір.");
     } finally {
       setBusy(false);
     }
@@ -210,7 +219,7 @@ export default function PulseLiveStudio({ authSession, onNavigate }) {
             <div className="pulse-live-studio__placeholder">
               <Radio size={38} />
               <strong>Попередній перегляд камери</strong>
-              <p>Камера та мікрофон активуються лише після натискання «Почати ефір».</p>
+              <p>Камера та мікрофон активуються лише після окремої перевірки або натискання «Почати ефір».</p>
             </div>
           )}
           {live && <span className="pulse-live-studio__live-badge"><i /> LIVE</span>}
@@ -252,22 +261,28 @@ export default function PulseLiveStudio({ authSession, onNavigate }) {
               connectionState === "reconnecting" ? "Відновлюємо з’єднання…" :
               connectionState === "ended" ? "Ефір завершено." :
               connectionState === "error" ? "Потрібна увага." :
-              "Медіапристрої ще не активовані."}
+              connectionState === "preview-ready" ? "Камера й мікрофон готові. Можна починати ефір." : "Медіапристрої ще не активовані."}
           </div>
 
           {error && <p className="pulse-live-studio__error" role="alert">{error}</p>}
 
           {!live ? (
-            <>
-              {!localTracks.length && (
-                <button className="pulse-live-studio__preview-button" type="button" onClick={preparePreview} disabled={busy || !authSession?.user?.id}>
-                  <Camera size={17} /> {busy ? "Перевіряємо пристрої…" : "Перевірити камеру й мікрофон"}
-                </button>
-              )}
-              <button className="pulse-live-studio__start" type="button" onClick={startLive} disabled={busy || !authSession?.user?.id}>
-                <Radio size={18} /> {busy ? "Підключаємо…" : "Почати ефір"}
+            streamId ? (
+              <button className="pulse-live-studio__stop" type="button" onClick={stopLive} disabled={busy}>
+                <Square size={17} /> {busy ? "Скасовуємо…" : "Скасувати сесію"}
               </button>
-            </>
+            ) : (
+              <>
+                {!localTracks.length && (
+                  <button className="pulse-live-studio__preview-button" type="button" onClick={preparePreview} disabled={busy || !authSession?.user?.id}>
+                    <Camera size={17} /> {busy ? "Перевіряємо пристрої…" : "Перевірити камеру й мікрофон"}
+                  </button>
+                )}
+                <button className="pulse-live-studio__start" type="button" onClick={startLive} disabled={busy || !authSession?.user?.id}>
+                  <Radio size={18} /> {busy ? "Підключаємо…" : "Почати ефір"}
+                </button>
+              </>
+            )
           ) : (
             <button className="pulse-live-studio__stop" type="button" onClick={stopLive} disabled={busy}>
               <Square size={17} fill="currentColor" /> {busy ? "Завершуємо…" : "Завершити ефір"}
