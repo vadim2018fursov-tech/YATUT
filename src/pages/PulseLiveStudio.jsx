@@ -206,7 +206,7 @@ export default function PulseLiveStudio({ authSession, onNavigate }) {
       <div className="pulse-live-studio__layout">
         <section className="pulse-live-studio__preview">
           <video ref={videoRef} autoPlay muted playsInline />
-          {!live && (
+          {!localTracks.length && (
             <div className="pulse-live-studio__placeholder">
               <Radio size={38} />
               <strong>Попередній перегляд камери</strong>
@@ -258,9 +258,16 @@ export default function PulseLiveStudio({ authSession, onNavigate }) {
           {error && <p className="pulse-live-studio__error" role="alert">{error}</p>}
 
           {!live ? (
-            <button className="pulse-live-studio__start" type="button" onClick={startLive} disabled={busy || !authSession?.user?.id}>
-              <Radio size={18} /> {busy ? "Підключаємо…" : "Почати ефір"}
-            </button>
+            <>
+              {!localTracks.length && (
+                <button className="pulse-live-studio__preview-button" type="button" onClick={preparePreview} disabled={busy || !authSession?.user?.id}>
+                  <Camera size={17} /> {busy ? "Перевіряємо пристрої…" : "Перевірити камеру й мікрофон"}
+                </button>
+              )}
+              <button className="pulse-live-studio__start" type="button" onClick={startLive} disabled={busy || !authSession?.user?.id}>
+                <Radio size={18} /> {busy ? "Підключаємо…" : "Почати ефір"}
+              </button>
+            </>
           ) : (
             <button className="pulse-live-studio__stop" type="button" onClick={stopLive} disabled={busy}>
               <Square size={17} fill="currentColor" /> {busy ? "Завершуємо…" : "Завершити ефір"}
