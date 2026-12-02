@@ -215,3 +215,16 @@ LiveKit's server SDK documents the HTTPS endpoint requirement for `RoomServiceCl
 - `src/services/pulseLiveMediaAdapter.js` provides browser capability checks, camera/microphone preflight, host/viewer room connection, host track publishing, remote track callbacks, reconnect/audio state callbacks, audio playback activation, camera/microphone toggles and cleanup.
 - Camera/microphone capture is requested only when `createPulseLiveLocalTracks()` is called from an explicit user action. The LIVE setup page preloads the SDK before that action to reduce permission-prompt timing risk.
 - The adapter is a foundation only: the creator start/stop controls and viewer player are not yet wired to it. No real media session has been started or tested on physical devices.
+
+## Client implementation progress (2026-12-02)
+
+The draft client branch now wires the creator and viewer journeys to the provider adapter:
+
+- Creator preflight obtains local audio/video tracks only after an explicit camera-check or start action.
+- Creator start calls the authenticated control plane, connects to the assigned LiveKit room and publishes the preflight tracks.
+- Camera and microphone controls call the room's local participant controls; stop disconnects the room and ends the durable stream.
+- Viewer join obtains a caller-scoped token, connects in viewer mode, subscribes to remote tracks and attaches audio/video elements to the player.
+- Audio playback is user-activated where browser autoplay policy requires it.
+- A created-but-not-started stream can be cancelled by its owner; this avoids leaving an active draft when provider startup fails.
+
+This is not yet a production-ready live service. Provider credentials, a reachable LiveKit SFU, deployed Edge Functions, database migration, secrets, real media sessions and physical iOS/Android tests remain outstanding. Do not merge or enable the feature on production until the full test plan is completed.
