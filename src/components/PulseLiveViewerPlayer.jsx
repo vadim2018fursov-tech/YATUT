@@ -33,7 +33,7 @@ export default function PulseLiveViewerPlayer({ session, stream }) {
             if (!cancelled) setTracks((current) => current.filter((item) => item !== track));
           },
           onState: (event) => {
-            if (!cancelled) setState(event?.state || "connected");
+            if (!cancelled) setState(event?.state === "audio-playback" ? "connected" : event?.state || "connected");
           },
           onError: (mediaError) => {
             if (!cancelled) setError(mediaError?.message || "Помилка медіапотоку.");
