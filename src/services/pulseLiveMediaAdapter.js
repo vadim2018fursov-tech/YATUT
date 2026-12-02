@@ -35,6 +35,10 @@ function validateRoomCredentials(url, token) {
   }
 }
 
+export function preloadPulseLiveSdk() {
+  return loadLiveKitSdk();
+}
+
 export async function getPulseLiveSdkCapabilities() {
   const sdk = await loadLiveKitSdk();
   return {
