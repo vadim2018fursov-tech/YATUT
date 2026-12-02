@@ -37,6 +37,8 @@ export default function PulseLiveStudio({ authSession, onNavigate }) {
   const connectionRef = useRef(null);
   const streamRef = useRef(null);
   const tracksRef = useRef([]);
+  const sessionRef = useRef(authSession);
+  sessionRef.current = authSession;
 
   useEffect(() => {
     const videoTrack = localTracks.find((track) => track.kind === "video");
@@ -55,6 +57,7 @@ export default function PulseLiveStudio({ authSession, onNavigate }) {
       const connection = connectionRef.current;
       const id = streamRef.current;
       const tracks = tracksRef.current;
+      const currentSession = sessionRef.current;
       connectionRef.current = null;
       streamRef.current = null;
       tracksRef.current = [];
@@ -64,12 +67,12 @@ export default function PulseLiveStudio({ authSession, onNavigate }) {
         } else {
           stopPulseLiveLocalTracks(tracks);
         }
-        if (id && authSession?.access_token) {
-          await endPulseLiveStream(authSession, id).catch(() => {});
+        if (id && currentSession?.access_token) {
+          await endPulseLiveStream(currentSession, id).catch(() => {});
         }
       })();
     };
-  }, [authSession?.access_token]);
+  }, []);
 
   async function preparePreview() {
     if (!authSession?.user?.id || busy || live || tracksRef.current.length) return;
