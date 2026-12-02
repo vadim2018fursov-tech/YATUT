@@ -1,0 +1,63 @@
+/* YATUT accessibility foundation
+   Keyboard focus, reduced motion and high-contrast support.
+   Keep this layer after feature styles so the states remain visible.
+*/
+
+:where(
+  button,
+  a[href],
+  input:not([type="hidden"]),
+  textarea,
+  select,
+  [role="button"],
+  [role="link"],
+  [tabindex]:not([tabindex="-1"])
+):focus-visible {
+  outline: 3px solid var(--yat-primary, #635bff) !important;
+  outline-offset: 3px !important;
+}
+
+/* Keep disabled controls visually and behaviorally distinct. */
+:where(
+  button,
+  input,
+  textarea,
+  select,
+  [role="button"]
+):disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+/* Honor the operating system's reduced-motion preference globally. */
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Preserve a visible keyboard indicator in Windows High Contrast mode. */
+@media (forced-colors: active) {
+  :where(
+    button,
+    a[href],
+    input:not([type="hidden"]),
+    textarea,
+    select,
+    [role="button"],
+    [role="link"],
+    [tabindex]:not([tabindex="-1"])
+  ):focus-visible {
+    outline: 2px solid CanvasText !important;
+    outline-offset: 3px !important;
+  }
+}
