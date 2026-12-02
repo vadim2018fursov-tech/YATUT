@@ -160,3 +160,22 @@ PULSE LIVE is not ready for production until all are true:
 7. No demo LIVE data is visible in production UI.
 8. Hosting mode, cost limits, moderation and rollback plan are approved.
 9. A preview deployment is tested before any production promotion.
+
+## 10. Client integration status (2026-12-02)
+
+Implemented in the draft client SDK PR; this is code status, not device-test evidence:
+
+- Creator setup is wired to create a durable stream row, request camera/microphone tracks from an explicit user action, obtain a host token, connect to the SFU and publish local tracks.
+- A separate camera/microphone preflight action lets the creator verify local capture before creating the stream.
+- Creator controls expose camera and microphone enable/disable and explicit end-stream behavior.
+- Viewer flow requests a viewer token, joins the room as subscribe-only, attaches incoming audio/video tracks and offers an explicit audio-start action for autoplay-restricted browsers.
+- Connection state, reconnect state, media errors and the waiting-for-first-track state are represented in the UI.
+- If host connection fails after stream creation, the client requests cleanup. The control function can also cancel a stream that is still in the `created` state.
+- The LiveKit SDK remains lazy-loaded and exactly pinned at `2.25.0`.
+
+Still not verified / not enabled for production:
+
+- No LiveKit server or Cloud project has been configured; no API credentials or Edge Function secrets have been added.
+- No real host/viewer session has been started.
+- Physical iPhone and Google Pixel 9 Pro tests are still required. Browser build success cannot validate native WebView media capture, audio routing, interruptions or reconnect behavior.
+- The full acceptance checklist above remains open until the provider is configured in an approved environment and every relevant test is recorded.
