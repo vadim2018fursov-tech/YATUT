@@ -113,8 +113,12 @@ Deno.serve(async (request: Request) => {
         if (visibleError || !visibleStream) return json({ error: "Stream is unavailable" }, 404);
 
         const isHost = visibleStream.host_user_id === userId;
+        // A stable host identity supports reconnects. Viewers get a per-connection
+        // identity so opening the same LIVE stream on another device does not
+        // evict their existing viewer session from the SFU room.
+        const participantIdentity = isHost ? userId : `${userId}:${crypto.randomUUID()}`;
         const token = new AccessToken(livekitApiKey, livekitApiSecret, {
-          identity: userId,
+          identity: participantIdentity,
           name: userData.user.user_metadata?.full_name ?? userData.user.email ?? userId,
           ttl: "1h",
         });
