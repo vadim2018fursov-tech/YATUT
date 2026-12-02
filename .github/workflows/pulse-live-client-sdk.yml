@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: pulse-live-client-sdk-lockfile
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   install-and-validate-sdk:
@@ -28,6 +28,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
+
+      - name: Sync latest branch head before lockfile generation
+        run: |
+          git fetch origin feat/pulse-live-client-sdk
+          git reset --hard origin/feat/pulse-live-client-sdk
 
       - name: Generate exact npm lockfile
         run: npm install --package-lock-only --ignore-scripts
