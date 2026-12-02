@@ -182,7 +182,7 @@ Do not reuse the WSS client URL for `RoomServiceClient`: its server API construc
 - The migration has not been applied to the production Supabase project.
 - No Edge Function has been deployed and no secrets have been configured.
 - No LiveKit project or VM has been created; no paid plan or infrastructure has been activated.
-- The frontend still needs the actual LiveKit media adapter and creator/viewer UI.
+- The LIVE page now loads the authenticated, RLS-filtered stream list and stream chat from Supabase, subscribes to per-stream Realtime updates, and no longer renders hard-coded demo streams, people, viewer counts or chat. The actual LiveKit media adapter, host publishing and viewer playback are still outstanding.
 - The JavaScript SDK must pass physical-device tests in the Capacitor WebView before deciding whether a native iOS/Android bridge is required.
 - A scheduler must be configured for the reconciliation function before relying on automatic stale-session cleanup.
 - Automated SQL, Edge Function and device tests have not yet run; this branch remains a draft.
@@ -197,3 +197,12 @@ LiveKit's server SDK documents the HTTPS endpoint requirement for `RoomServiceCl
 - The read-only inspection did not apply this migration, create tables, change policies, or access user content.
 - Keep explicit function privilege revokes and authenticated-only grants; verify `anon` cannot execute either function after migration in a disposable test database before production approval.
 - Official Supabase RLS guidance was checked during review. New tables remain RLS-enabled and client write privileges remain revoked.
+
+
+### LIVE page data integration (2026-12-02)
+
+- `LivePage` receives the authenticated session from the app shell and reads only streams visible under the caller's RLS policies.
+- The selected stream's chat history is loaded from `pulse_live_chat_messages`; sending goes through the rate-limited `send_pulse_live_chat_message` RPC.
+- Per-stream Realtime updates refresh the chat and active-stream list. The UI has explicit loading, empty, authentication and error states.
+- Removed hard-coded LIVE demo chat, fake online/viewer/people counts, fake locations, sample authors and fake nearby events from this page.
+- Until the browser media SDK is integrated and tested, the player explicitly reports that the video transport is not connected. It does not pretend to play a stream.
