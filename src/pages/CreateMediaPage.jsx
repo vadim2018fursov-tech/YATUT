@@ -46,6 +46,7 @@ import {
 } from "../services/pulseBackendService";
 
 import { preloadPulseLiveSdk } from "../services/pulseLiveMediaAdapter";
+import PulseLiveStudio from "./PulseLiveStudio";
 
 import {
   nativeLightHaptic,
@@ -1565,6 +1566,10 @@ export default function CreateMediaPage({
           publishedMedia.id,
       }
     );
+  }
+
+  if (isLive) {
+    return <PulseLiveStudio authSession={authSession} onNavigate={onNavigate} />;
   }
 
   if (
