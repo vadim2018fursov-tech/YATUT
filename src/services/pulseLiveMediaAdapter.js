@@ -104,52 +104,53 @@ export async function connectPulseLiveRoom({
   onState,
   onError,
 } = {}) {
-  validateRoomCredentials(url, token);
-
-  if (role !== "host" && role !== "viewer") {
-    throw new Error("Невідома роль учасника LIVE.");
-  }
-  if (role === "host" && localTracks.length === 0) {
-    throw new Error("Спочатку перевірте доступ до камери та мікрофона.");
-  }
-  if (role === "viewer" && localTracks.length > 0) {
-    stopPulseLiveLocalTracks(localTracks);
-    throw new Error("Глядач не може публікувати локальні медіадоріжки.");
-  }
-
-  const sdk = await loadLiveKitSdk();
-  ensureSupportedBrowser(sdk);
-
-  const room = new sdk.Room({
-    adaptiveStream: true,
-    dynacast: true,
-    stopLocalTrackOnUnpublish: true,
-  });
-
-  room
-    .on(sdk.RoomEvent.TrackSubscribed, (track, publication, participant) => {
-      onTrack?.({ track, publication, participant });
-    })
-    .on(sdk.RoomEvent.TrackUnsubscribed, (track, publication, participant) => {
-      track.detach();
-      onTrackRemoved?.({ track, publication, participant });
-    })
-    .on(sdk.RoomEvent.Reconnecting, () => onState?.({ state: "reconnecting" }))
-    .on(sdk.RoomEvent.Reconnected, () => onState?.({ state: "connected" }))
-    .on(sdk.RoomEvent.Disconnected, (reason) => {
-      onState?.({ state: "disconnected", reason });
-    })
-    .on(sdk.RoomEvent.MediaDevicesError, (error) => {
-      onError?.(error);
-    })
-    .on(sdk.RoomEvent.AudioPlaybackStatusChanged, () => {
-      onState?.({
-        state: "audio-playback",
-        canPlaybackAudio: room.canPlaybackAudio,
-      });
-    });
+  let room = null;
 
   try {
+    validateRoomCredentials(url, token);
+
+    if (role !== "host" && role !== "viewer") {
+      throw new Error("Невідома роль учасника LIVE.");
+    }
+    if (role === "host" && localTracks.length === 0) {
+      throw new Error("Спочатку перевірте доступ до камери та мікрофона.");
+    }
+    if (role === "viewer" && localTracks.length > 0) {
+      throw new Error("Глядач не може публікувати локальні медіадоріжки.");
+    }
+
+    const sdk = await loadLiveKitSdk();
+    ensureSupportedBrowser(sdk);
+
+    room = new sdk.Room({
+      adaptiveStream: true,
+      dynacast: true,
+      stopLocalTrackOnUnpublish: true,
+    });
+
+    room
+      .on(sdk.RoomEvent.TrackSubscribed, (track, publication, participant) => {
+        onTrack?.({ track, publication, participant });
+      })
+      .on(sdk.RoomEvent.TrackUnsubscribed, (track, publication, participant) => {
+        track.detach();
+        onTrackRemoved?.({ track, publication, participant });
+      })
+      .on(sdk.RoomEvent.Reconnecting, () => onState?.({ state: "reconnecting" }))
+      .on(sdk.RoomEvent.Reconnected, () => onState?.({ state: "connected" }))
+      .on(sdk.RoomEvent.Disconnected, (reason) => {
+        onState?.({ state: "disconnected", reason });
+      })
+      .on(sdk.RoomEvent.MediaDevicesError, (error) => {
+        onError?.(error);
+      })
+      .on(sdk.RoomEvent.AudioPlaybackStatusChanged, () => {
+        onState?.({
+          state: "audio-playback",
+          canPlaybackAudio: room.canPlaybackAudio,
+        });
+      });
+
     await room.connect(url, token, { autoSubscribe: true });
     onState?.({ state: "connected", role });
 
@@ -180,10 +181,12 @@ export async function connectPulseLiveRoom({
       },
     };
   } catch (error) {
-    try {
-      await room.disconnect();
-    } catch {
-      // Preserve the original connection or publish error.
+    if (room) {
+      try {
+        await room.disconnect();
+      } catch {
+        // Preserve the original connection or publish error.
+      }
     }
     stopPulseLiveLocalTracks(localTracks);
     throw error;
