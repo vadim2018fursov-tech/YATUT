@@ -1,7 +1,7 @@
 # PULSE LIVE — Verification and Release Test Plan
 
-Status: planned; not yet executed on physical devices
-Last updated: 2026-12-01
+Status: client integration implemented in draft; physical-device tests not yet executed
+Last updated: 2026-12-02
 
 This document is the acceptance checklist for the first real PULSE LIVE release. A green web build or a successful Deno type-check is not evidence that camera capture, WebRTC media, native permissions, or real-time playback works on mobile.
 
@@ -51,7 +51,7 @@ If WebView capture or audio routing is unreliable on either platform, stop the r
 - [ ] A host cannot create a second active/draft stream.
 - [ ] Concurrent create requests cannot bypass the one-active-stream constraint.
 - [ ] Creation rate limit is enforced server-side.
-- [ ] Camera and microphone preview can be tested before starting.
+- [ ] Camera and microphone preflight preview is verified before starting.
 - [ ] Host can mute/unmute microphone and enable/disable camera.
 - [ ] Host receives a clear preflight error when permission, device, network or provider configuration is unavailable.
 - [ ] Start is idempotent under double tap, timeout and retry.
@@ -77,7 +77,7 @@ If WebView capture or audio routing is unreliable on either platform, stop the r
 - [ ] A viewer joining after the stream has ended cannot obtain a valid room token.
 - [ ] LIVE page loads streams through the authenticated RLS-filtered query; no fabricated viewer count, demo host, mock chat, sample location or demo LIVE card is displayed as real.
 - [ ] Stream chat history is loaded from Supabase; sending uses the rate-limited RPC and Realtime updates do not duplicate messages.
-- [ ] Empty, loading, unauthenticated and query-error states are distinguishable; the player clearly states when media transport is not connected.
+- [ ] Empty, loading, unauthenticated and query-error states are distinguishable; the player shows connecting, reconnecting, waiting-for-first-track and failure states accurately.
 
 ## 5. Chat and moderation
 
