@@ -41,7 +41,7 @@ Deno.serve(async (request: Request) => {
 
     const { data: disconnected, error: disconnectedError } = await supabase
       .from("pulse_live_streams")
-      .select("id,provider_room_name")
+      .select("id,host_user_id,provider_room_name,host_disconnected_at")
       .eq("status", "live")
       .not("host_disconnected_at", "is", null)
       .lt("host_disconnected_at", reconnectCutoff)
@@ -50,11 +50,33 @@ Deno.serve(async (request: Request) => {
 
     let ended = 0;
     for (const stream of disconnected ?? []) {
+      // Webhook delivery can be delayed or reordered. Check the SFU itself
+      // before ending a stream, so a host that has already reconnected survives.
+      const participants = await livekit.listParticipants(stream.provider_room_name);
+      const hostPresent = participants.some(
+        (participant) => participant.identity === stream.host_user_id,
+      );
+
+      if (hostPresent) {
+        // Compare the timestamp we selected so a newer join/leave event is not overwritten.
+        const { error: reconnectError } = await supabase
+          .from("pulse_live_streams")
+          .update({ host_disconnected_at: null, last_activity_at: new Date().toISOString() })
+          .eq("id", stream.id)
+          .eq("status", "live")
+          .eq("host_disconnected_at", stream.host_disconnected_at);
+        if (reconnectError) throw reconnectError;
+        continue;
+      }
+
+      // Conditional timestamp comparison prevents a delayed cleanup from
+      // ending a stream after a newer webhook has recorded a reconnection.
       const { data: changed, error: updateError } = await supabase
         .from("pulse_live_streams")
         .update({ status: "ended", ended_at: new Date().toISOString(), host_disconnected_at: null })
         .eq("id", stream.id)
         .eq("status", "live")
+        .eq("host_disconnected_at", stream.host_disconnected_at)
         .select("id");
       if (updateError) throw updateError;
       if (changed?.length) {
