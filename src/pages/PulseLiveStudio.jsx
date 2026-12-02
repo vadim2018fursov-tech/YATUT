@@ -69,7 +69,7 @@ export default function PulseLiveStudio({ authSession, onNavigate }) {
         }
       })();
     };
-  }, [authSession]);
+  }, [authSession?.access_token]);
 
   async function startLive() {
     if (!authSession?.access_token || busy || live) return;
@@ -132,13 +132,13 @@ export default function PulseLiveStudio({ authSession, onNavigate }) {
     setError("");
     const connection = connectionRef.current;
     const id = streamRef.current;
-    connectionRef.current = null;
-    streamRef.current = null;
 
     try {
       if (connection) await connection.disconnect();
       else stopPulseLiveLocalTracks(tracksRef.current);
       if (id) await endPulseLiveStream(authSession, id);
+      connectionRef.current = null;
+      streamRef.current = null;
       setConnectionState("ended");
       setLive(false);
       setStreamId(null);
@@ -146,8 +146,8 @@ export default function PulseLiveStudio({ authSession, onNavigate }) {
       tracksRef.current = [];
     } catch (stopError) {
       setError(stopError?.message || "Не вдалося коректно завершити ефір. Спробуйте ще раз.");
-      // The server reconciliation job remains the final safety net if the
-      // client loses connectivity during shutdown.
+      // Keep the session reference so the user can retry shutdown.
+      // Server reconciliation remains the fallback if connectivity is lost.
     } finally {
       setBusy(false);
     }
