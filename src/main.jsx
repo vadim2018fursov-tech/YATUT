@@ -61,6 +61,7 @@ import "./styles/events-reference-v68.css";
 import "./styles/events-final-reference-v69.css";
 import "./styles/events-reference-lock-v70.css";
 import "./styles/events-visual-correction-v70.css";
+import "./styles/accessibility-foundation-v1.css";
 import {
   initNativePlatform,
 } from "./services/nativePlatformService.js";
