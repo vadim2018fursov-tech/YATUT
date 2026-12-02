@@ -75,7 +75,9 @@ If WebView capture or audio routing is unreliable on either platform, stop the r
 - [ ] Playback controls work: mute/unmute, audio output where supported, leave.
 - [ ] Empty, ended, failed, unavailable and permission-denied states are distinct.
 - [ ] A viewer joining after the stream has ended cannot obtain a valid room token.
-- [ ] No fabricated viewer count, demo host, mock chat or sample LIVE card is displayed as real.
+- [ ] LIVE page loads streams through the authenticated RLS-filtered query; no fabricated viewer count, demo host, mock chat, sample location or demo LIVE card is displayed as real.
+- [ ] Stream chat history is loaded from Supabase; sending uses the rate-limited RPC and Realtime updates do not duplicate messages.
+- [ ] Empty, loading, unauthenticated and query-error states are distinguishable; the player clearly states when media transport is not connected.
 
 ## 5. Chat and moderation
 
