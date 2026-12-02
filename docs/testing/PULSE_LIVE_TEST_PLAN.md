@@ -127,7 +127,7 @@ Record time-to-preview, time-to-live, time-to-first-frame, reconnect duration, a
 - [ ] No direct client insert/update/delete is granted on stream or chat tables.
 - [ ] SECURITY DEFINER functions use a fixed safe search_path and minimal grants.
 - [ ] Verify `anon` cannot execute `can_view_pulse_live_stream(uuid)` or `send_pulse_live_chat_message(uuid,text)`; authenticated execution is granted only where required.
-- [ ] Verify SECURITY DEFINER function search_path starts with `pg_catalog` and includes only required schemas.
+- [ ] Verify every SECURITY DEFINER function search_path starts with `pg_catalog` and includes only required schemas.
 - [ ] User identity is always derived from the validated Supabase JWT, never request JSON.
 - [ ] Host ownership is checked server-side for start/end.
 - [ ] Viewer authorization is checked using the caller's RLS-scoped session.
@@ -139,10 +139,10 @@ Record time-to-preview, time-to-live, time-to-first-frame, reconnect duration, a
 
 ## 9. Cost and operational guardrails
 
-- [ ] Confirm selected LiveKit deployment mode and region.
+- [ ] Confirm selected LiveKit deployment mode and region. For the first isolated smoke test, follow [PULSE LIVE no-cost test environment](./PULSE_LIVE_FREE_TEST_ENVIRONMENT.md).
 - [ ] Estimate expected concurrent streams, viewers, average bitrate, duration and egress.
 - [ ] Configure hard quotas and alert thresholds before production traffic.
-- [ ] Confirm free-tier caps and what happens when limits are reached.
+- [ ] Confirm free-tier caps and what happens when limits are reached. Current LiveKit Cloud Build caps are hard limits; stop before exhausting them and re-check the official quota page.
 - [ ] Disable recording/egress/transcoding by default until storage, retention, consent and cost are approved.
 - [ ] No paid plan, VM, TURN service, domain, production secret or production deployment is activated without explicit owner approval.
 - [ ] Establish an emergency stop/disable switch for new LIVE sessions.
