@@ -33,7 +33,19 @@ jobs:
         run: npm update cross-spawn --package-lock-only --ignore-scripts
 
       - name: Apply remaining compatible security fixes only
-        run: npm audit fix --package-lock-only --ignore-scripts
+        shell: bash
+        run: |
+          set +e
+          npm audit fix --package-lock-only --ignore-scripts
+          audit_fix_exit=$?
+          set -e
+
+          if [ "$audit_fix_exit" -eq 1 ]; then
+            echo "npm reported remaining advisories after compatible fixes; continue to verify the production tree and security floor."
+          elif [ "$audit_fix_exit" -ne 0 ]; then
+            echo "npm audit fix failed for an operational reason (exit $audit_fix_exit)."
+            exit "$audit_fix_exit"
+          fi
 
       - name: Install exact updated lockfile
         run: npm ci
