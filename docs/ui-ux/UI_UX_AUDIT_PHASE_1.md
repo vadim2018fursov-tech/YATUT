@@ -1,0 +1,64 @@
+# ЯТУТ — UI/UX audit, phase 1
+
+Date: 2026-12-03
+Scope: source-code review of `main`; no production runtime or physical-device inspection was performed.
+
+## Verified findings
+
+### P0 — protect existing behavior during visual refactoring
+- The frontend has a large legacy stylesheet (`src/App.css`, approximately 406 KB) and a substantial mobile override (`src/mobile-app-hotfix.css`, approximately 88 KB).
+- `src/main.jsx` imports many sequential feature-specific style layers. The cascade is therefore part of the current UI behavior; deleting or consolidating styles without visual regression evidence is unsafe.
+- Action: preserve existing styles while adding isolated, reviewable fixes. Consolidation requires screenshot baselines for all major routes and both themes.
+
+### P1 — keyboard and motion accessibility
+- The base stylesheet resets outlines on controls, so keyboard focus must be restored explicitly at the final cascade layer.
+- Added `src/styles/accessibility-foundation-v1.css` to restore a high-visibility `:focus-visible` indicator, respect `prefers-reduced-motion`, and provide a forced-colors focus treatment.
+- Existing motion and visual foundation files also contain reduced-motion rules. The new layer intentionally provides a final global safeguard rather than removing existing behavior.
+
+### P1 — mobile layout guardrails already present
+- `src/styles/visual-foundation-v5.css` already defines a 44px minimum touch token and applies it to selected high-frequency controls.
+- It also accounts for the bottom safe area and constrains horizontal overflow.
+- `src/mobile-app-hotfix.css` sets 16px form-control text on mobile, which helps avoid iOS Safari input zoom.
+- Action: do not add blanket minimum sizes to every link or button; that could distort dense navigation and inline actions. Audit remaining high-frequency controls by screen capture.
+
+### P2 — design-system governance
+- `src/styles/tokens.css` contains brand, semantic, surface, typography, spacing, radius, motion, layout and z-index tokens.
+- Action: future component changes should consume these tokens instead of introducing new one-off values. Migrate legacy values incrementally, with screenshots and route-level checks.
+
+## Required visual regression matrix
+
+Capture the same viewport and state before/after each visual change:
+
+| Area | Mobile | Desktop | Light | Dark |
+|---|---:|---:|---:|---:|
+| App shell and navigation | Required | Required | Required | Required |
+| Feed and post composer | Required | Required | Required | Required |
+| Profile and friends | Required | Required | Required | Required |
+| Messenger and keyboard | Required | Required | Required | Required |
+| PULSE browse/create | Required | Required | Required | Required |
+| Communities and events | Required | Required | Required | Required |
+| Settings, dialogs and forms | Required | Required | Required | Required |
+
+## Manual accessibility checks
+
+- Keyboard-only: every actionable control can receive focus and the focus indicator is visible.
+- Reduced motion: enable the OS reduced-motion setting and confirm non-essential transitions/animations are suppressed.
+- Contrast: verify text, icon, border and focus-indicator contrast in both themes.
+- Zoom/reflow: verify at 200% zoom and narrow viewport widths without horizontal page scrolling.
+- Touch: verify key actions have usable hit areas and are not crowded by adjacent controls.
+- Forms: verify every input has a programmatic label, errors are announced, and disabled/loading states are distinguishable.
+- Dialogs: verify focus enters the dialog, remains contained while open, and returns to the trigger on close.
+
+## Validation status
+
+- Vercel Preview reported success for PR #12 head `34b8744bc81da9ecdfa512d52fa3dbce5e3977be`.
+- No GitHub Actions run was returned for that exact commit.
+- No screenshot comparison or physical iOS/Android testing has been completed.
+- No production deployment, database migration, merge, or paid service was used.
+
+## Next implementation sequence
+
+1. Obtain visual baselines for app shell, feed, profile, messenger and PULSE in mobile/desktop and light/dark modes.
+2. Fix the highest-impact layout inconsistencies one route at a time.
+3. Audit form labels, error announcements, dialog focus management and touch targets.
+4. Consolidate duplicated CSS only after route-level regression checks pass.
