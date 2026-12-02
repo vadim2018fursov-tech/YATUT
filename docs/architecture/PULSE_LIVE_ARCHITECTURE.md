@@ -206,3 +206,12 @@ LiveKit's server SDK documents the HTTPS endpoint requirement for `RoomServiceCl
 - Per-stream Realtime updates refresh the chat and active-stream list. The UI has explicit loading, empty, authentication and error states.
 - Removed hard-coded LIVE demo chat, fake online/viewer/people counts, fake locations, sample authors and fake nearby events from this page.
 - Until the browser media SDK is integrated and tested, the player explicitly reports that the video transport is not connected. It does not pretend to play a stream.
+
+
+### Browser media adapter foundation (2026-12-02)
+
+- Pins `livekit-client@2.25.0` exactly. This release is intentionally selected instead of the newer 2.26 line while the SDK's API transition is reviewed.
+- The SDK is loaded with a dynamic import from the LIVE setup route; it is not imported into the initial application bundle.
+- `src/services/pulseLiveMediaAdapter.js` provides browser capability checks, camera/microphone preflight, host/viewer room connection, host track publishing, remote track callbacks, reconnect/audio state callbacks, audio playback activation, camera/microphone toggles and cleanup.
+- Camera/microphone capture is requested only when `createPulseLiveLocalTracks()` is called from an explicit user action. The LIVE setup page preloads the SDK before that action to reduce permission-prompt timing risk.
+- The adapter is a foundation only: the creator start/stop controls and viewer player are not yet wired to it. No real media session has been started or tested on physical devices.
