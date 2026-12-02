@@ -143,7 +143,7 @@ create or replace function public.send_pulse_live_chat_message(p_stream_id uuid,
 returns public.pulse_live_chat_messages
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = pg_catalog, public, pg_temp
 as $$
 declare
   v_user_id uuid := auth.uid();
