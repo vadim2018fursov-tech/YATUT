@@ -163,6 +163,9 @@ Deno.serve(async (request: Request) => {
               status: "live",
               started_at: startedAt,
               last_activity_at: startedAt,
+              // Until the host actually joins, treat this as a pending connection.
+              // The reconciler verifies the SFU participant before ending it.
+              host_disconnected_at: startedAt,
             })
             .eq("id", streamId)
             .eq("status", "created")
