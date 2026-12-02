@@ -36,3 +36,6 @@
 .pulse-live-player__audio-state{position:absolute;right:14px;bottom:14px;z-index:5;display:flex;align-items:center;gap:5px;padding:8px 10px;border-radius:9px;background:#111827aa;color:#fff;font-size:10px}
 @media(max-width:760px){.pulse-live-studio__layout{grid-template-columns:1fr}.pulse-live-studio__preview{min-height:220px}.pulse-live-studio__header{grid-template-columns:auto 1fr auto}.pulse-live-studio__header h1{font-size:14px}.pulse-live-studio__header>div{justify-self:center}}
 @media(max-width:420px){.pulse-live-studio__header{padding:10px}.pulse-live-studio__header>button{font-size:0}.pulse-live-studio__header>button svg{width:20px;height:20px}.pulse-live-studio__preview{min-height:190px;border-radius:16px}.pulse-live-studio__settings{padding:13px}}
+
+.pulse-live-studio__preview-button{min-height:42px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #e5b7d0;border-radius:11px;background:#fff7fb;color:#be185d;font-size:12px;font-weight:800}
+.pulse-live-studio__preview-button:disabled{opacity:.55}
