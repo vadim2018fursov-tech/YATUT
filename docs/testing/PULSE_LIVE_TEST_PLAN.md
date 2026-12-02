@@ -101,6 +101,9 @@ If WebView capture or audio routing is unreliable on either platform, stop the r
 - [ ] Duplicate/out-of-order webhook deliveries do not reopen or corrupt lifecycle state.
 - [ ] Reconciliation marks abandoned created streams failed after 30 minutes.
 - [ ] Reconciliation ends streams whose host has not reconnected after the grace period.
+- [ ] A host start with no successful SFU join is treated as a pending connection and expires after the 3-minute grace period.
+- [ ] Before ending a stream with an expired disconnect timestamp, reconciliation checks the current LiveKit participant list and preserves a host that is already connected.
+- [ ] Reconciliation uses a compare-and-set on the observed disconnect timestamp so a newer join/leave webhook is not overwritten by stale cleanup.
 - [ ] Provider room deletion failures are retried/observable and do not reopen ended streams.
 - [ ] Reconciliation scheduler is authenticated with a high-entropy secret and has monitoring.
 - [ ] Token expiry and renewal are tested for streams lasting longer than one hour.
@@ -131,6 +134,7 @@ Record time-to-preview, time-to-live, time-to-first-frame, reconnect duration, a
 - [ ] User identity is always derived from the validated Supabase JWT, never request JSON.
 - [ ] Host ownership is checked server-side for start/end.
 - [ ] Viewer authorization is checked using the caller's RLS-scoped session.
+- [ ] Friend-request acceptance rejects a missing auth context and rejects any caller other than the request recipient.
 - [ ] API secrets remain in Edge Function secrets only.
 - [ ] Webhook signature is verified against the exact raw request body.
 - [ ] Cron endpoint rejects missing/incorrect secrets.
