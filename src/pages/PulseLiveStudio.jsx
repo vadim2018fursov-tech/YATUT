@@ -71,6 +71,23 @@ export default function PulseLiveStudio({ authSession, onNavigate }) {
     };
   }, [authSession?.access_token]);
 
+  async function preparePreview() {
+    if (!authSession?.user?.id || busy || live || tracksRef.current.length) return;
+    setBusy(true);
+    setError("");
+    try {
+      const tracks = await createPulseLiveLocalTracks({ audio: true, video: true });
+      tracksRef.current = tracks;
+      setLocalTracks(tracks);
+      setConnectionState("preview-ready");
+    } catch (previewError) {
+      setConnectionState("error");
+      setError(previewError?.message || "Не вдалося підготувати камеру та мікрофон.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function startLive() {
     if (!authSession?.access_token || busy || live) return;
     if (title.trim().length > 120 || description.trim().length > 2000) return;
@@ -83,7 +100,7 @@ export default function PulseLiveStudio({ authSession, onNavigate }) {
     try {
       // Capture is deliberately initiated by this button press so the browser
       // permission prompt remains attached to an explicit user gesture.
-      tracks = await createPulseLiveLocalTracks({ audio: true, video: true });
+      tracks = tracksRef.current.length ? tracksRef.current : await createPulseLiveLocalTracks({ audio: true, video: true });
       tracksRef.current = tracks;
       setLocalTracks(tracks);
 
