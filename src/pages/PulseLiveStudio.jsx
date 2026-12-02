@@ -162,9 +162,16 @@ export default function PulseLiveStudio({ authSession, onNavigate }) {
     const connection = connectionRef.current;
     const id = streamRef.current;
 
+    let mediaCleanupError = null;
     try {
       if (connection) await connection.disconnect();
       else stopPulseLiveLocalTracks(tracksRef.current);
+    } catch (disconnectError) {
+      mediaCleanupError = disconnectError;
+    }
+
+    try {
+      // End the durable stream even if the local media transport failed to disconnect.
       if (id) await endPulseLiveStream(authSession, id);
       connectionRef.current = null;
       streamRef.current = null;
@@ -173,10 +180,12 @@ export default function PulseLiveStudio({ authSession, onNavigate }) {
       setStreamId(null);
       setLocalTracks([]);
       tracksRef.current = [];
+      if (mediaCleanupError) {
+        setError("Ефір завершено. Медіаз’єднання закрилося з попередженням; перевірте індикатор камери.");
+      }
     } catch (stopError) {
-      setError(stopError?.message || "Не вдалося коректно завершити ефір. Спробуйте ще раз.");
-      // Keep the session reference so the user can retry shutdown.
-      // Server reconciliation remains the fallback if connectivity is lost.
+      setError(stopError?.message || "Не вдалося завершити ефір на сервері. Спробуйте ще раз.");
+      // Keep the durable session reference so the user can retry server shutdown.
     } finally {
       setBusy(false);
     }
