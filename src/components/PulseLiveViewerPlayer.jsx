@@ -107,11 +107,11 @@ export default function PulseLiveViewerPlayer({ session, stream }) {
           {state === "reconnecting" ? "Відновлення…" : state === "connected" ? "Підключено" : "Підключення"}
         </span>
       </div>
-      {state !== "connected" && (
+      {(state !== "connected" || tracks.length === 0) && (
         <div className="pulse-live-player__center">
           <span className="pulse-live-player__pulse"><Wifi size={29} /></span>
           <small>ВІДЕОПОТІК</small>
-          <strong>{state === "error" ? "Не вдалося підключитися" : "Підключаємо відео…"}</strong>
+          <strong>{state === "error" ? "Не вдалося підключитися" : state === "connected" ? "Очікуємо відео автора…" : "Підключаємо відео…"}</strong>
           {error && <p>{error}</p>}
         </div>
       )}
