@@ -1,3 +1,4 @@
+import "../styles/pulse-live-page.css";
 import {
   Activity,
   ArrowLeft,
