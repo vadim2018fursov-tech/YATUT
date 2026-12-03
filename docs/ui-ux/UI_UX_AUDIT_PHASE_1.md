@@ -62,6 +62,14 @@ Capture the same viewport and state before/after each visual change:
 - Follow-up: `TopBar` had no mobile search button even though the responsive CSS reserved and displayed `.mobile-search-action`; the desktop search pill is hidden under 767px. Added the missing accessible search button to the header actions, routing to the existing `search` page. Existing CSS supplies the mobile-only visibility and compact touch target.
 - Source inspection confirms the search page has a dedicated mobile layout and a full-width search field. Device-level fit and tap testing remain outstanding.
 
+
+## Feed composer accessibility pass — 2026-12-03
+
+- Source review found that the post text area and several contextual inputs relied on placeholders without programmatic names.
+- Added explicit accessible names to the post body, location, poll question, each poll option, photo/video file inputs, and media-removal control.
+- Existing visual labels and interaction behavior were preserved; no feed data flow or publishing logic was changed.
+- This is a source-level accessibility improvement. Screen-reader and keyboard verification still need manual testing.
+
 ## Validation status
 
 - Vercel Preview reported success for PR #12 head `96398c50d03ce0ecf16b8b93d9eb51faf1b47d41`.
