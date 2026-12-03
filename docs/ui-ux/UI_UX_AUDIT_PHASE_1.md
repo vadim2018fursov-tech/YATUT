@@ -362,3 +362,14 @@ Capture the same viewport and state before/after each visual change:
 - If the server confirms an already-created message from an earlier attempt, a newly uploaded but unused duplicate media object is removed best-effort rather than left orphaned in chat-media.
 - The service exports its UUID generator for the composer and validates the sender and target conversation on idempotency lookup.
 - Validation is source-level only. Real Storage cleanup permissions, duplicate submission under poor connectivity, and Supabase unique-index/RLS behavior remain unverified without a live test environment.
+
+
+## Per-conversation draft recovery (2026-12-03)
+
+- Added an IndexedDB-backed draft store with a versioned database and a dedicated object store; no new dependency was added because the project already includes `idb`.
+- Authenticated drafts are keyed by account ID and conversation ID, so drafts remain isolated between accounts and chats on the same device.
+- Composer text and a minimal reply-context snapshot are restored when a conversation is reopened or the page is refreshed.
+- Empty drafts are removed after the composer is cleared; successful sends clear the in-memory composer state, which triggers removal of the persisted draft.
+- Pending cloud-send identity now includes the active conversation ID, preventing the same draft fingerprint from reusing an idempotency ID in a different chat.
+- Binary attachments are intentionally not persisted yet. A selected file must be reattached after a page refresh; this avoids silently copying potentially large/private files into local browser storage without an explicit attachment-recovery design.
+- Validation is source-level only. IndexedDB behavior, refresh/reopen recovery, quota/private-browsing failures, account switching, and iOS/Android runtime behavior still require a live Preview and device testing.
