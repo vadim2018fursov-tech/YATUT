@@ -334,3 +334,13 @@ Capture the same viewport and state before/after each visual change:
 - A failed Phoenix channel join now closes the connection and enters the retry path instead of reporting an error while leaving the channel unusable.
 - Connection timeout cleanup is included in the shared timer cleanup path.
 - Validation is source-level only. A live network interruption/recovery test, Supabase Realtime join verification, and browser/device checks remain pending.
+
+
+## Messenger chat-list recovery and unread-state refresh (2026-12-03)
+
+- When the chat-list Realtime channel reconnects, the client now reloads chat summaries from the backend. Changes that occurred while disconnected are reconciled from the server snapshot instead of relying only on events that may have been missed.
+- When the active conversation's Realtime channel reconnects, the client reloads both message history and chat summaries.
+- Updates to conversation_members now refresh the chat summary as well as message/read state, so unread counts and last-read metadata are not left stale by that event path.
+- Chat-summary refreshes use request sequence guards. A slower earlier response cannot overwrite a newer snapshot.
+- Existing 80 ms event coalescing for the chat-list channel is retained.
+- Validation is source-level only. Live Supabase event delivery, unread-count RPC behavior, reconnect under real network loss, browser and device testing remain pending.
