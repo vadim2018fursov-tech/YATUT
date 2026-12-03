@@ -396,3 +396,12 @@ Capture the same viewport and state before/after each visual change:
 - If a retry uploads a new Storage object but the server returns the earlier message row, the unused uploaded object is removed best-effort.
 - The retry identity is cleared only after the message and chat preview update complete; failures retain it for another attempt.
 - Source-level review only. Actual Supabase unique-constraint behavior, Storage RLS/deletion, network interruption, and browser/mobile voice recording still require runtime verification.
+
+
+
+## Voice-message retry recovery (2026-12-03)
+
+- A failed voice send now retains the exact recorded Blob and exposes an explicit retry action in the composer; the user does not have to record the same message again.
+- The retry UI carries the original client_message_id explicitly, so the idempotency key survives switching to another conversation and back, even if the in-memory pending identity ref was reused by another chat.
+- The failed recording can be discarded explicitly. Starting a fresh recording clears the previous failed recording and its pending identity.
+- The retry action remains source-level only. It still requires live verification for upload failures, ambiguous POST timeouts, server-side unique constraints, and Storage permissions on iOS/Android browsers.
