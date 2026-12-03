@@ -373,3 +373,6 @@ Capture the same viewport and state before/after each visual change:
 - Pending cloud-send identity now includes the active conversation ID, preventing the same draft fingerprint from reusing an idempotency ID in a different chat.
 - Binary attachments are intentionally not persisted yet. A selected file must be reattached after a page refresh; this avoids silently copying potentially large/private files into local browser storage without an explicit attachment-recovery design.
 - Validation is source-level only. IndexedDB behavior, refresh/reopen recovery, quota/private-browsing failures, account switching, and iOS/Android runtime behavior still require a live Preview and device testing.
+
+- A follow-up race review removed the message-history loader's old composer reset, which could otherwise erase a restored draft after a slow network response. Draft hydration now clears the previous chat's composer before reading the new key and ignores stale reads after chat switches.
+- If IndexedDB restoration fails, the client does not interpret the empty fallback as an instruction to delete a previously saved draft. New text entered in that session can still be saved.
