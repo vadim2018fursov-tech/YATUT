@@ -22,7 +22,9 @@ import {
 } from "lucide-react";
 
 import {
+  useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -122,6 +124,9 @@ export default function ProfilePage({
     setActiveTab,
   ] = useState("posts");
 
+  const editProfileTriggerRef = useRef(null);
+  const profileDialogRef = useRef(null);
+
   const tabs =
     useMemo(
       () => [
@@ -160,6 +165,51 @@ export default function ProfilePage({
     setDraft(profile);
     setEditing(false);
   }
+
+  useEffect(() => {
+    if (!editing) return undefined;
+
+    const dialog = profileDialogRef.current;
+    const focusableSelector =
+      'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+    const getFocusable = () =>
+      Array.from(dialog?.querySelectorAll(focusableSelector) || [])
+        .filter((element) => element.getAttribute("aria-hidden") !== "true");
+
+    getFocusable()[0]?.focus();
+
+    function handleDialogKeyDown(event) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeEditor();
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+      const focusable = getFocusable();
+      if (!focusable.length) {
+        event.preventDefault();
+        dialog?.focus();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog?.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog?.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    dialog?.addEventListener("keydown", handleDialogKeyDown);
+    return () => {
+      dialog?.removeEventListener("keydown", handleDialogKeyDown);
+      editProfileTriggerRef.current?.focus();
+    };
+  }, [editing]);
 
   function handleStatClick(
     statId
@@ -337,6 +387,7 @@ export default function ProfilePage({
 
         <div className="profile-v2-actions">
           <button
+            ref={editProfileTriggerRef}
             type="button"
             className="is-primary"
             onClick={() =>
@@ -897,6 +948,7 @@ export default function ProfilePage({
       {editing && (
         <div className="profile-v2-modal-backdrop">
           <section
+            ref={profileDialogRef}
             className="profile-v2-modal"
             role="dialog"
             aria-modal="true"
