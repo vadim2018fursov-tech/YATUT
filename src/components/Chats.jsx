@@ -1100,9 +1100,12 @@ function CallModal({
         <div className="call-controls">
 
           <button
+            type="button"
             onClick={
               toggleMic
             }
+            aria-label={muted ? "Увімкнути мікрофон" : "Вимкнути мікрофон"}
+            aria-pressed={!muted}
           >
             {muted
               ? "🔇"
@@ -1112,9 +1115,12 @@ function CallModal({
           {mode ===
             "video" && (
             <button
+              type="button"
               onClick={
                 toggleCamera
               }
+              aria-label={cameraOff ? "Увімкнути камеру" : "Вимкнути камеру"}
+              aria-pressed={!cameraOff}
             >
               {cameraOff
                 ? "🚫"
@@ -1144,10 +1150,12 @@ function CallModal({
           </button>
 
           <button
+            type="button"
             className="call-end"
             onClick={
               onClose
             }
+            aria-label="Завершити дзвінок"
           >
             ☎
           </button>
