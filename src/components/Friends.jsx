@@ -2082,6 +2082,7 @@ export default function Friends({
               )
             }
             placeholder="Пошук людей у ЯТУТ"
+            aria-label="Пошук людей у ЯТУТ"
           />
 
           {search && (
