@@ -1499,6 +1499,7 @@ function PostComposer({
             )
           }
           placeholder="Що у вас нового?"
+          aria-label="Текст допису"
           maxLength={
             4000
           }
@@ -1527,6 +1528,7 @@ function PostComposer({
 
           <button
             type="button"
+            aria-label="Прибрати медіафайл"
             onClick={() => {
               setMedia(
                 null
@@ -1561,6 +1563,7 @@ function PostComposer({
               )
             }
             placeholder="Наприклад: Поділ, Київ"
+            aria-label="Місце до допису"
             autoFocus
           />
 
@@ -1612,6 +1615,7 @@ function PostComposer({
               )
             }
             placeholder="Ваше запитання"
+            aria-label="Запитання опитування"
           />
 
           {pollOptions.map(
@@ -1649,6 +1653,7 @@ function PostComposer({
                     )
                   }
                   placeholder={`Варіант ${index + 1}`}
+                  aria-label={`Варіант опитування ${index + 1}`}
                 />
 
                 {pollOptions.length >
@@ -1929,6 +1934,7 @@ function PostComposer({
         className="hidden-file-input"
         type="file"
         accept="image/*"
+        aria-label="Вибрати фото для допису"
         onChange={(
           event
         ) =>
@@ -1946,6 +1952,7 @@ function PostComposer({
         className="hidden-file-input"
         type="file"
         accept="video/*"
+        aria-label="Вибрати відео для допису"
         onChange={(
           event
         ) =>
