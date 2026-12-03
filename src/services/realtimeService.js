@@ -37,6 +37,9 @@ function createRealtimeChannel({
   let reconnectTimer =
     null;
 
+  let connectionTimer =
+    null;
+
   let ref =
     0;
 
@@ -128,6 +131,17 @@ function createRealtimeChannel({
       );
 
       reconnectTimer =
+        null;
+    }
+
+    if (
+      connectionTimer
+    ) {
+      window.clearTimeout(
+        connectionTimer
+      );
+
+      connectionTimer =
         null;
     }
   }
@@ -250,6 +264,14 @@ function createRealtimeChannel({
             ?.response ||
             null
         );
+
+        if (message.ref === joinRef) {
+          try {
+            socket?.close();
+          } catch {
+            scheduleReconnect();
+          }
+        }
       }
 
       return;
@@ -351,9 +373,33 @@ function createRealtimeChannel({
         REALTIME_URL
       );
 
-    socket.addEventListener(
+    const connectingSocket = socket;
+
+    connectionTimer =
+      window.setTimeout(
+        () => {
+          connectionTimer = null;
+
+          if (
+            !closed &&
+            connectingSocket.readyState ===
+              WebSocket.CONNECTING
+          ) {
+            onStatus?.("timeout");
+            connectingSocket.close();
+          }
+        },
+        15000
+      );
+
+    connectingSocket.addEventListener(
       "open",
       () => {
+        if (connectionTimer) {
+          window.clearTimeout(connectionTimer);
+          connectionTimer = null;
+        }
+
         lastSocketActivityAt =
           Date.now();
 
@@ -439,23 +485,34 @@ function createRealtimeChannel({
       }
     );
 
-    socket.addEventListener(
+    connectingSocket.addEventListener(
       "message",
       handleMessage
     );
 
-    socket.addEventListener(
+    connectingSocket.addEventListener(
       "error",
       () => {
         onStatus?.(
           "error"
         );
+
+        try {
+          connectingSocket.close();
+        } catch {
+          scheduleReconnect();
+        }
       }
     );
 
-    socket.addEventListener(
+    connectingSocket.addEventListener(
       "close",
       () => {
+        if (connectionTimer) {
+          window.clearTimeout(connectionTimer);
+          connectionTimer = null;
+        }
+
         if (
           heartbeat
         ) {
