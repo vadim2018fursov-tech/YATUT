@@ -380,3 +380,10 @@ Capture the same viewport and state before/after each visual change:
 - Draft records now also attempt to persist the selected attachment `File` and its media kind in IndexedDB. On restore, the preview URL is recreated from the stored file; switching conversations releases the previous preview.
 - If the browser rejects the attachment write (for example, due to storage quota), the service retries with text/reply data only. Attachment-only drafts are retained when storage succeeds; failed attachment persistence does not block the message text from being saved.
 - Attachment restoration is still unverified on Safari/iOS and Android. Browser storage eviction, quota behavior, and file structured-clone compatibility require live device testing.
+
+
+## Messenger message identity correction
+
+- Removed the 3-second content-fingerprint suppression from the message-list deduplication helper. It incorrectly discarded legitimate consecutive messages when the same sender sent identical text or media within that window.
+- The helper now removes only repeated records with the same persisted message ID; distinct IDs remain distinct messages.
+- This is a source-level correction. Repeated rapid sends, optimistic/server reconciliation, realtime refresh, browser build, and mobile-device behavior still require runtime verification.
