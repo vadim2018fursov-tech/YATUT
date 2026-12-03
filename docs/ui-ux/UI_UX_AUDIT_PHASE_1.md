@@ -154,3 +154,4 @@ Capture the same viewport and state before/after each visual change:
 - Filter navigation has an accessible landmark name, and each filter exposes its selected state with `aria-pressed`.
 - Preserved notification card layout and mobile title sizing.
 - Source-level review only; keyboard traversal, screen-reader announcements, focus visibility, and mobile visual regression remain pending Preview/device verification.
+- Notification overflow controls now expose their expanded/collapsed state; empty notification results are announced as a polite status.
