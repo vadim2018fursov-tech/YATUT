@@ -61,3 +61,21 @@
     outline-offset: 3px !important;
   }
 }
+
+/* Inline creation errors stay visible in both event and community dialogs. */
+.event-create-error,
+.community-create-error {
+  margin: 0 20px 12px;
+  padding: 10px 12px;
+  border: 1px solid #d94b58;
+  border-radius: 12px;
+  color: var(--yat-text, #242424);
+  background: color-mix(in srgb, #d94b58 10%, transparent);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.event-create-error:focus,
+.community-create-error:focus {
+  outline: none;
+}
