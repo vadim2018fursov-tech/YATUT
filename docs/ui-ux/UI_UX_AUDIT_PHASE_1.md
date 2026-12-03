@@ -371,7 +371,7 @@ Capture the same viewport and state before/after each visual change:
 - Composer text and a minimal reply-context snapshot are restored when a conversation is reopened or the page is refreshed.
 - Empty drafts are removed after the composer is cleared; successful sends clear the in-memory composer state, which triggers removal of the persisted draft.
 - Pending cloud-send identity now includes the active conversation ID, preventing the same draft fingerprint from reusing an idempotency ID in a different chat.
-- Binary attachments are intentionally not persisted yet. A selected file must be reattached after a page refresh; this avoids silently copying potentially large/private files into local browser storage without an explicit attachment-recovery design.
+- Binary attachment recovery is implemented as a best-effort IndexedDB feature; see the follow-up notes below. If browser quota or file structured-clone support rejects the attachment, the text/reply draft is retained and the file must be reattached.
 - Validation is source-level only. IndexedDB behavior, refresh/reopen recovery, quota/private-browsing failures, account switching, and iOS/Android runtime behavior still require a live Preview and device testing.
 
 - A follow-up race review removed the message-history loader's old composer reset, which could otherwise erase a restored draft after a slow network response. Draft hydration now clears the previous chat's composer before reading the new key and ignores stale reads after chat switches.
