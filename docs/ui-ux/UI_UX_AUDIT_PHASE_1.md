@@ -58,6 +58,10 @@ Capture the same viewport and state before/after each visual change:
 - Added `src/styles/navigation-ux-v1.css` as the final navigation override: active state is color-only; no per-item pill, background, shadow, transform or icon filter. The wet-glass outer container and safe-area placement remain intact.
 - This is source-level verification only. A successful Vercel Preview build does not substitute for visual QA on real devices.
 
+
+- Follow-up: `TopBar` had no mobile search button even though the responsive CSS reserved and displayed `.mobile-search-action`; the desktop search pill is hidden under 767px. Added the missing accessible search button to the header actions, routing to the existing `search` page. Existing CSS supplies the mobile-only visibility and compact touch target.
+- Source inspection confirms the search page has a dedicated mobile layout and a full-width search field. Device-level fit and tap testing remain outstanding.
+
 ## Validation status
 
 - Vercel Preview reported success for PR #12 head `96398c50d03ce0ecf16b8b93d9eb51faf1b47d41`.
