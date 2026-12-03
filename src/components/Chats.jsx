@@ -3465,7 +3465,10 @@ function Chats({
   ] = useState(null);
 
   const attachmentRef = useRef(null);
-  attachmentRef.current = attachment;
+
+  useEffect(() => {
+    attachmentRef.current = attachment;
+  }, [attachment]);
 
   const [
     emojiOpen,
