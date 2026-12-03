@@ -531,7 +531,7 @@ function CreateCommunityModal({
     function handleKeyDown(event) {
       if (event.key === "Escape") {
         event.preventDefault();
-        if (!submitting) onClose();
+        if (!submittingRef.current) onClose();
         return;
       }
       if (event.key !== "Tab") return;
@@ -594,6 +594,8 @@ function CreateCommunityModal({
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const submittingRef = useRef(false);
+  submittingRef.current = submitting;
 
   const [
     avatar,
@@ -644,9 +646,9 @@ function CreateCommunityModal({
   return (
     <div
       className="community-modal-backdrop"
-      onClick={
-        onClose
-      }
+      onClick={() => {
+        if (!submittingRef.current) onClose();
+      }}
     >
       <section
         className="community-create-modal"
