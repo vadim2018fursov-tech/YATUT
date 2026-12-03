@@ -387,3 +387,12 @@ Capture the same viewport and state before/after each visual change:
 - Removed the 3-second content-fingerprint suppression from the message-list deduplication helper. It incorrectly discarded legitimate consecutive messages when the same sender sent identical text or media within that window.
 - The helper now removes only repeated records with the same persisted message ID; distinct IDs remain distinct messages.
 - This is a source-level correction. Repeated rapid sends, optimistic/server reconciliation, realtime refresh, browser build, and mobile-device behavior still require runtime verification.
+
+
+## Voice-message retry idempotency
+
+- Backend voice sends now retain a client message UUID for retries of the same recorded Blob in the same chat, including retries after an uncertain network response.
+- The stable UUID is sent with the message insert so a retry cannot create a second message row when the first insert already committed.
+- If a retry uploads a new Storage object but the server returns the earlier message row, the unused uploaded object is removed best-effort.
+- The retry identity is cleared only after the message and chat preview update complete; failures retain it for another attempt.
+- Source-level review only. Actual Supabase unique-constraint behavior, Storage RLS/deletion, network interruption, and browser/mobile voice recording still require runtime verification.
