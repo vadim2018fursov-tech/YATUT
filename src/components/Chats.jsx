@@ -8451,10 +8451,22 @@ function Chats({
               )
           );
 
-          await updatePreview(
-            activeChat,
-            "🎙 Голосове"
-          );
+          try {
+            await updatePreview(
+              activeChat,
+              "🎙 Голосове"
+            );
+          } catch (previewError) {
+            // The message itself is already confirmed/saved. A local
+            // preview-cache failure must not turn it into a retryable send.
+            console.warn(
+              "VOICE CHAT PREVIEW UPDATE ERROR:",
+              previewError
+            );
+            showChatToast(
+              "Голосове надіслано, але список чатів не вдалося оновити"
+            );
+          }
           pendingVoiceIdentityRef.current = null;
         } else {
           const message = {
@@ -8507,10 +8519,22 @@ function Chats({
               )
           );
 
-          await updatePreview(
-            activeChat,
-            "🎙 Голосове"
-          );
+          try {
+            await updatePreview(
+              activeChat,
+              "🎙 Голосове"
+            );
+          } catch (previewError) {
+            // The message itself is already confirmed/saved. A local
+            // preview-cache failure must not turn it into a retryable send.
+            console.warn(
+              "VOICE CHAT PREVIEW UPDATE ERROR:",
+              previewError
+            );
+            showChatToast(
+              "Голосове надіслано, але список чатів не вдалося оновити"
+            );
+          }
         }
 
         pendingVoiceIdentityRef.current = null;
