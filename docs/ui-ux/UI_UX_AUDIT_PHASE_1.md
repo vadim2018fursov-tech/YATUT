@@ -251,3 +251,11 @@ Capture the same viewport and state before/after each visual change:
 - Moved these attributes into the JSX opening tag. The close control now exposes its intended accessible name and is disabled while submission is in progress; the stray attribute text is no longer rendered as button content.
 - Compared the corresponding community dialog close control and found its attributes correctly placed.
 - Source inspection only; a runtime render/build check is still required.
+
+
+## Event and community dialog focus containment hardening (2026-12-03)
+- Event and community creation dialogs now recover focus if it moves outside the active modal, matching the profile editor's focus-containment behavior.
+- Focusable-element discovery now excludes descendants of `aria-hidden` and `inert` containers and elements with no rendered client rects, avoiding focus targets hidden by CSS or ancestor state.
+- Initial focus is selected from the filtered, actually rendered controls; focus return to the previously active element remains in place on close.
+- Existing Tab/Shift+Tab wrapping, Escape handling, submission guards, dialog semantics, and form behavior are preserved.
+- Source-level change only. Browser keyboard, screen-reader, build, and physical iOS/Android verification remain outstanding.
