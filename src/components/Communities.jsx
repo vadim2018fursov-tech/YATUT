@@ -523,10 +523,10 @@ function CreateCommunityModal({
   useEffect(() => {
     const dialog = communityDialogRef.current;
     const previousFocus = document.activeElement;
-    const selector = 'button:not([disabled]), input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+    const selector = 'button:not([disabled]), input:not([type="hidden"]):not([disabled]):not([hidden]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
     const getFocusable = () => Array.from(dialog?.querySelectorAll(selector) || [])
       .filter((element) => element.getAttribute("aria-hidden") !== "true");
-    const firstInput = dialog?.querySelector('input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled])');
+    const firstInput = dialog?.querySelector('input:not([type="hidden"]):not([disabled]):not([hidden]), textarea:not([disabled]), select:not([disabled])');
     (firstInput || getFocusable()[0] || dialog)?.focus();
     function handleKeyDown(event) {
       if (event.key === "Escape") {
