@@ -259,3 +259,12 @@ Capture the same viewport and state before/after each visual change:
 - Initial focus is selected from the filtered, actually rendered controls; focus return to the previously active element remains in place on close.
 - Existing Tab/Shift+Tab wrapping, Escape handling, submission guards, dialog semantics, and form behavior are preserved.
 - Source-level change only. Browser keyboard, screen-reader, build, and physical iOS/Android verification remain outstanding.
+
+
+## Messenger group and forward dialogs accessibility pass (2026-12-03)
+- The new-group and forward-message overlays now expose modal dialog semantics and programmatic title associations.
+- Added a shared focus-management hook for both dialogs: initial focus honors the existing autofocus field, Tab/Shift+Tab remain inside the dialog, Escape closes it, focus is recovered if moved outside, and closing restores focus to the opener.
+- Focus discovery excludes hidden, aria-hidden, inert, and non-rendered elements.
+- Added accessible names to icon-only close actions and the forward search field; forward actions identify the destination chat.
+- Group member selection exposes its selected state with `aria-pressed`; modal action buttons explicitly use `type="button"`.
+- Existing chat creation and message-forwarding handlers were preserved. Source-level verification only; build, keyboard, screen-reader, and iOS/Android runtime checks remain pending.
