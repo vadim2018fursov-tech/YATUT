@@ -1361,6 +1361,17 @@ function VoiceRecorder({
 
           recorder.onerror =
             () => {
+              try {
+                if (
+                  recorder.state !==
+                  "inactive"
+                ) {
+                  recorder.stop();
+                }
+              } catch {
+                // The recorder may already be stopping after an encoder error.
+              }
+
               stopTracks();
 
               if (
@@ -1399,6 +1410,11 @@ function VoiceRecorder({
           );
 
           stopTracks();
+
+          if (!mounted) {
+            return;
+          }
+
           setReady(false);
 
           setError(
@@ -10262,9 +10278,11 @@ function Chats({
                   </div>
 
                   <button
+                    type="button"
                     onClick={
                       removeAttachment
                     }
+                    aria-label="Видалити вкладення"
                   >
                     ×
                   </button>
