@@ -24,6 +24,51 @@ import {
   revokeMediaPreview,
 } from "../services/mediaPickerService";
 
+import {
+  deleteChat,
+  deleteMessage,
+  getChat,
+  getChats,
+  getMessages,
+  saveChat,
+  saveMessage,
+} from "../storage/database";
+
+import {
+  createBackendGroupChat,
+  deleteBackendMessage,
+  editBackendMessage,
+  getBackendOtherReadAt,
+  listBackendChats,
+  loadBackendMessages,
+  markBackendChatRead,
+  openBackendDirectChat,
+  sendBackendMessage,
+} from "../services/chatBackendService";
+
+import {
+  subscribeChatListRealtime,
+  subscribeChatRealtime,
+} from "../services/realtimeService";
+
+import {
+  deleteStorageObject,
+  uploadChatMedia,
+} from "../services/storageService";
+
+import {
+  loadBackendSettings,
+} from "../services/settingsBackendService";
+
+import {
+  getBackendFriendPeople,
+} from "../services/socialBackendService";
+
+import {
+  getBackendRelationships,
+  setBackendBlocked,
+} from "../services/socialBackendService";
+
 function useChatModalFocus(dialogRef, onClose) {
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -79,51 +124,6 @@ function useChatModalFocus(dialogRef, onClose) {
     };
   }, [dialogRef]);
 }
-
-import {
-  deleteChat,
-  deleteMessage,
-  getChat,
-  getChats,
-  getMessages,
-  saveChat,
-  saveMessage,
-} from "../storage/database";
-
-import {
-  createBackendGroupChat,
-  deleteBackendMessage,
-  editBackendMessage,
-  getBackendOtherReadAt,
-  listBackendChats,
-  loadBackendMessages,
-  markBackendChatRead,
-  openBackendDirectChat,
-  sendBackendMessage,
-} from "../services/chatBackendService";
-
-import {
-  subscribeChatListRealtime,
-  subscribeChatRealtime,
-} from "../services/realtimeService";
-
-import {
-  deleteStorageObject,
-  uploadChatMedia,
-} from "../services/storageService";
-
-import {
-  loadBackendSettings,
-} from "../services/settingsBackendService";
-
-import {
-  getBackendFriendPeople,
-} from "../services/socialBackendService";
-
-import {
-  getBackendRelationships,
-  setBackendBlocked,
-} from "../services/socialBackendService";
 
 /* =========================================================
    PEOPLE
