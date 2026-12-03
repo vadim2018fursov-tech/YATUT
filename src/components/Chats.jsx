@@ -8071,6 +8071,22 @@ function Chats({
           if (
             backendMessage
           ) {
+            if (
+              uploaded?.path &&
+              backendMessage.mediaPath !== uploaded.path
+            ) {
+              deleteStorageObject(
+                authSession,
+                "chat-media",
+                uploaded.path
+              ).catch((cleanupError) => {
+                console.warn(
+                  "UNUSED CHAT MEDIA CLEANUP ERROR:",
+                  cleanupError
+                );
+              });
+            }
+
             setMessages(
               (
                 previous
