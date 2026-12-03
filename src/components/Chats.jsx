@@ -39,7 +39,7 @@ function useChatModalFocus(dialogRef, onClose) {
         element.getClientRects().length > 0
       );
 
-    (getFocusable()[0] || dialog)?.focus();
+    (dialog?.querySelector("[autofocus]") || getFocusable()[0] || dialog)?.focus();
 
     function keepFocusInside(event) {
       if (dialog?.contains(event.target)) return;
@@ -1876,9 +1876,9 @@ function ForwardModal({
           </div>
 
           <button
-            onClick={
-              onClose
-            }
+            type="button"
+            aria-label="Закрити пересилання"
+            onClick={onClose}
           >
             ×
           </button>
