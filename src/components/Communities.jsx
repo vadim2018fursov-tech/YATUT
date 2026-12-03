@@ -2541,11 +2541,13 @@ function Communities({
         community
       );
 
+      let communityChatReady = true;
       try {
         await ensureCommunityChat(
           community
         );
       } catch (error) {
+        communityChatReady = false;
         console.warn(
           "COMMUNITY CHAT SETUP ERROR:",
           error
@@ -2571,7 +2573,9 @@ function Communities({
       setOpenedId(id);
 
       showToast(
-        "Спільноту створено ✨"
+        communityChatReady
+          ? "Спільноту створено ✨"
+          : "Спільноту створено, але чат не вдалося підготувати. Оновіть сторінку."
       );
     };
 
