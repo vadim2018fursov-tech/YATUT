@@ -4054,7 +4054,7 @@ function Chats({
 
     const savedText = draft.trim() ? draft : "";
 
-    if (draftLoadFailedRef.current && !savedText && !replyTo) {
+    if (draftLoadFailedRef.current && !savedText && !replyTo && !attachment?.file) {
       return;
     }
     const savedReply = replyTo
@@ -4067,7 +4067,7 @@ function Chats({
         }
       : null;
 
-    if (!savedText && !savedReply) {
+    if (!savedText && !savedReply && !attachment?.file) {
       deleteChatDraft(draftStorageKey).catch((error) => {
         console.warn("CHAT DRAFT CLEAR ERROR:", error);
       });
