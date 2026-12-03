@@ -102,3 +102,8 @@ Capture the same viewport and state before/after each visual change:
 - The call-end control now has an explicit accessible name.
 - Existing icons, visual layout, and call handlers were preserved. No call signaling or media behavior was changed.
 - Source-level verification only; keyboard and screen-reader testing on iOS/Android remain outstanding.
+
+## Friends search accessibility pass (2026-12-03)
+- Added an explicit accessible name to the people-search field in the Friends toolbar; it no longer relies on placeholder text as its only programmatic name.
+- Preserved the existing visual layout, search state, and filtering behavior.
+- Source-level review only; keyboard, screen-reader, and physical-device verification remain pending.
