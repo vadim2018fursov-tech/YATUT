@@ -5222,6 +5222,8 @@ function Chats({
   ======================================================= */
 
   useEffect(() => {
+    let active = true;
+
     const load =
       async () => {
         if (
@@ -5264,6 +5266,8 @@ function Chats({
                 ),
               ]);
 
+            if (!active) return;
+
             setOtherReadAt(
               readAt
             );
@@ -5292,6 +5296,8 @@ function Chats({
               await getMessages(
                 activeChatId
               );
+
+            if (!active) return;
 
             setOtherReadAt(
               null
@@ -5333,6 +5339,8 @@ function Chats({
             )
           );
         } catch (error) {
+          if (!active) return;
+
           console.error(
             "MESSAGE LOAD ERROR:",
             error
@@ -5343,6 +5351,8 @@ function Chats({
             "Не вдалося завантажити повідомлення. Перевір з’єднання та спробуй ще раз."
           );
         }
+
+        if (!active) return;
 
         setReplyTo(null);
         setEditing(null);
@@ -5357,6 +5367,10 @@ function Chats({
       };
 
     load();
+
+    return () => {
+      active = false;
+    };
   }, [
     activeChatId,
     activeChat?.backend,
@@ -5810,6 +5824,7 @@ function Chats({
 
     let active =
       true;
+    let latestMessageRefresh = 0;
 
     async function refreshMessages(
       {
@@ -5817,6 +5832,8 @@ function Chats({
           false,
       } = {}
     ) {
+      const requestId = ++latestMessageRefresh;
+
       try {
         const [
           latest,
@@ -5834,7 +5851,8 @@ function Chats({
           ]);
 
         if (
-          active
+          active &&
+          requestId === latestMessageRefresh
         ) {
           setOtherReadAt(
             readAt
@@ -5917,6 +5935,8 @@ function Chats({
         }
 
         if (
+          active &&
+          requestId === latestMessageRefresh &&
           markRead &&
           document.visibilityState ===
             "visible" &&
