@@ -301,3 +301,11 @@ Capture the same viewport and state before/after each visual change:
 - Message action popovers are exposed as labelled groups; quick reactions have accessible names.
 - Source review also confirmed cloud-chat reactions and pinning currently show an explicit “next module” notice rather than persisting; this is a known feature gap, not silently represented as working.
 - Verification remains source-level; keyboard, screen-reader, browser and device checks are pending.
+
+
+## Messenger cloud-forwarding guard
+
+- Prevented the local-only forwarding path from running when either the source message or destination chat is Supabase-backed.
+- The UI now reports that forwarding involving cloud chats is not yet available instead of creating a local-only message that could be mistaken for a persisted cloud send.
+- This is a correctness guard, not implementation of cloud forwarding. Cloud-to-cloud forwarding (including media/storage handling and forwarded-message metadata) remains outstanding.
+- Validation is source-level only; browser, multi-account, and device verification remain pending.
