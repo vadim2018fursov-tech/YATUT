@@ -998,6 +998,7 @@ export default function Notifications({
                 )
               }
               aria-label="Меню сповіщень"
+              aria-expanded={headerMenuOpen}
             >
               <YatutIcon
                 name="more"
@@ -1552,6 +1553,7 @@ function NotificationItem({
             onToggleMenu
           }
           aria-label="Меню сповіщення"
+          aria-expanded={menuOpen}
         >
           <YatutIcon
             name="more"
@@ -1607,7 +1609,11 @@ function EmptyNotifications({
     "unread";
 
   return (
-    <div className="notifications-empty">
+    <div
+      className="notifications-empty"
+      role="status"
+      aria-live="polite"
+    >
       <div className="notifications-empty-icon">
         <YatutIcon
           name="bell"
