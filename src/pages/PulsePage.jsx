@@ -20,54 +20,12 @@ import PulseMobileTabs from "../components/pulse/PulseMobileTabs";
 import PulseMobileImmersive from "../components/pulse/PulseMobileImmersive";
 
 import {
-  pulseRecommendations,
-} from "../data/pulseMockData";
-
-import {
   loadRankedPulseFeeds,
 } from "../services/pulseFeedService";
 
 import {
   subscribePulseRealtime,
 } from "../services/realtimeService";
-
-function ensureVideos(
-  preferred,
-  fallback,
-  count = 5
-) {
-  const primary =
-    Array.isArray(
-      preferred
-    )
-      ? preferred
-      : [];
-
-  const secondary =
-    Array.isArray(
-      fallback
-    )
-      ? fallback
-      : [];
-
-  const merged = [
-    ...primary,
-
-    ...secondary.filter(
-      (candidate) =>
-        !primary.some(
-          (item) =>
-            item.id ===
-            candidate.id
-        )
-    ),
-  ];
-
-  return merged.slice(
-    0,
-    count
-  );
-}
 
 export default function PulsePage({
   onNavigate,
@@ -411,13 +369,9 @@ export default function PulsePage({
   function continueWave() {
     const firstWaveVideo =
       backendVideos.find(
-        (
-          video
-        ) =>
-          video.pulseKind ===
-          "wave"
-      ) ||
-      pulseRecommendations.wave?.[0];
+        (video) =>
+          video.pulseKind === "wave"
+      );
 
     if (
       firstWaveVideo
