@@ -1097,7 +1097,7 @@ export default function Notifications({
           FILTERS
       =================================================== */}
 
-      <nav className="notifications-filters">
+      <nav className="notifications-filters" aria-label="Фільтри сповіщень">
         {FILTERS.map(
           (
             filter
@@ -1133,6 +1133,7 @@ export default function Notifications({
                     : ""
                 }
                 type="button"
+                aria-pressed={activeFilter === filter.id}
                 onClick={() =>
                   setActiveFilter(
                     filter.id
@@ -1365,11 +1366,20 @@ function NotificationItem({
 
       <div className="notification-content">
         <div className="notification-top-row">
-          <strong>
+          <button
+            className="notification-open-button"
+            type="button"
+            aria-label={`Відкрити сповіщення: ${notification.title || "Сповіщення"}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onOpen();
+            }}
+          >
             {
-              notification.title
+              notification.title ||
+              "Сповіщення"
             }
-          </strong>
+          </button>
 
           {!notification.read && (
             <span className="notification-unread-dot" />
