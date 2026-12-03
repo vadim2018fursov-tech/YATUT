@@ -2032,6 +2032,7 @@ function CommentItem({
                   comment.id
                 )
               }
+              aria-pressed={Boolean(comment.liked)}
             >
               Подобається
               {Number(
@@ -2060,7 +2061,7 @@ function CommentItem({
           ) &&
             comment.replies.length >
               0 && (
-              <div className="comment-replies">
+              <div className="comment-replies" aria-label={`Відповіді до коментаря ${comment.authorName || "користувача"}`}>
                 {comment.replies.map(
                   (
                     reply
@@ -2120,6 +2121,7 @@ function CommentItem({
                                 reply.id
                               )
                             }
+                            aria-pressed={Boolean(reply.liked)}
                           >
                             Подобається
                             {Number(
