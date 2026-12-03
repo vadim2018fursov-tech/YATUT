@@ -381,7 +381,7 @@ export default function ProfilePage({
 
       <div className="profile-v2-layout">
         <main className="profile-v2-main">
-          <nav className="profile-v2-tabs">
+          <nav className="profile-v2-tabs" aria-label="Розділи профілю">
             {tabs.map(
               (tab) => (
                 <button
@@ -393,6 +393,7 @@ export default function ProfilePage({
                       ? "is-active"
                       : ""
                   }
+                  aria-pressed={activeTab === tab.id}
                   onClick={() =>
                     setActiveTab(
                       tab.id
