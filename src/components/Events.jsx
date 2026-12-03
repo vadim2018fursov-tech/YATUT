@@ -662,7 +662,7 @@ function CreateEventModal({
     function handleKeyDown(event) {
       if (event.key === "Escape") {
         event.preventDefault();
-        if (!submitting) onClose();
+        if (!submittingRef.current) onClose();
         return;
       }
       if (event.key !== "Tab") return;
@@ -752,6 +752,8 @@ function CreateEventModal({
   ] = useState(false);
 
   const [submitError, setSubmitError] = useState("");
+  const submittingRef = useRef(false);
+  submittingRef.current = submitting;
 
   const selectedCategory =
     CATEGORIES.find(
@@ -917,15 +919,16 @@ function CreateEventModal({
   return (
     <div
       className="event-modal-backdrop"
-      onMouseDown={
-        onClose
-      }
+      onMouseDown={() => {
+        if (!submittingRef.current) onClose();
+      }}
     >
       <section
         className="event-create-modal"
         ref={eventDialogRef}
         tabIndex={-1}
         role="dialog"
+        aria-busy={submitting}
         aria-modal="true"
         aria-labelledby="event-create-title"
         onMouseDown={(
