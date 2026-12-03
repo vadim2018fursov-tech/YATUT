@@ -36,6 +36,7 @@ import {
 
 import {
   createBackendGroupChat,
+  createChatClientMessageId,
   deleteBackendMessage,
   editBackendMessage,
   getBackendOtherReadAt,
@@ -3816,6 +3817,9 @@ function Chats({
 
   const sendInFlightRef =
     useRef(false);
+
+  const pendingSendIdentityRef =
+    useRef(null);
 
   const typingSendTimerRef =
     useRef(null);
@@ -7999,6 +8003,33 @@ function Chats({
         activeChat.backend &&
         authSession?.user?.id
       ) {
+        const replyToId =
+          replyTo?.backend
+            ? replyTo.id
+            : null;
+
+        const pendingIdentity =
+          pendingSendIdentityRef.current;
+
+        if (
+          !pendingIdentity ||
+          pendingIdentity.text !== text ||
+          pendingIdentity.replyToId !== replyToId ||
+          pendingIdentity.file !== (attachment?.file || null) ||
+          pendingIdentity.kind !== (attachment?.type || "text")
+        ) {
+          pendingSendIdentityRef.current = {
+            text,
+            replyToId,
+            file: attachment?.file || null,
+            kind: attachment?.type || "text",
+            clientMessageId: createChatClientMessageId(),
+          };
+        }
+
+        const clientMessageId =
+          pendingSendIdentityRef.current.clientMessageId;
+
         try {
           let uploaded =
             null;
@@ -8023,10 +8054,8 @@ function Chats({
                 kind:
                   attachment?.type ||
                   "text",
-                replyToId:
-                  replyTo?.backend
-                    ? replyTo.id
-                    : null,
+                replyToId,
+                clientMessageId,
                 mediaPath:
                   uploaded?.path ||
                   null,
@@ -8060,6 +8089,7 @@ function Chats({
             );
           }
 
+          pendingSendIdentityRef.current = null;
           setDraft("");
           setReplyTo(null);
           setEmojiOpen(false);
