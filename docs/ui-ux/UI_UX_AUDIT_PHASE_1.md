@@ -405,3 +405,4 @@ Capture the same viewport and state before/after each visual change:
 - The retry UI carries the original client_message_id explicitly, so the idempotency key survives switching to another conversation and back, even if the in-memory pending identity ref was reused by another chat.
 - The failed recording can be discarded explicitly. Starting a fresh recording clears the previous failed recording and its pending identity.
 - The retry action remains source-level only. It still requires live verification for upload failures, ambiguous POST timeouts, server-side unique constraints, and Storage permissions on iOS/Android browsers.
+- A local chat-preview cache failure after the message row is confirmed no longer reports the voice send as failed. The message remains visible and the composer clears its retry identity; a separate toast reports that only the chat-list preview could not refresh.
