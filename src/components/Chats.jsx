@@ -4988,8 +4988,11 @@ function Chats({
 
     let refreshTimer =
       null;
+    let latestListRefresh = 0;
 
     async function refreshBackendChatList() {
+      const requestId = ++latestListRefresh;
+
       try {
         const backendChats =
           await listBackendChats(
@@ -4997,7 +5000,8 @@ function Chats({
           );
 
         if (
-          !active
+          !active ||
+          requestId !== latestListRefresh
         ) {
           return;
         }
@@ -5046,6 +5050,21 @@ function Chats({
             status
           ) => {
             if (
+              status ===
+              "connected"
+            ) {
+              if (refreshTimer) {
+                window.clearTimeout(refreshTimer);
+              }
+
+              refreshTimer = window.setTimeout(
+                () => {
+                  refreshTimer = null;
+                  refreshBackendChatList();
+                },
+                80
+              );
+            } else if (
               status ===
               "error"
             ) {
@@ -5825,6 +5844,7 @@ function Chats({
     let active =
       true;
     let latestMessageRefresh = 0;
+    let latestChatListRefresh = 0;
 
     async function refreshMessages(
       {
@@ -5958,6 +5978,8 @@ function Chats({
     }
 
     async function refreshChatList() {
+      const requestId = ++latestChatListRefresh;
+
       try {
         const backendChats =
           await listBackendChats(
@@ -5965,7 +5987,8 @@ function Chats({
           );
 
         if (
-          !active
+          !active ||
+          requestId !== latestChatListRefresh
         ) {
           return;
         }
@@ -6009,6 +6032,8 @@ function Chats({
                 markRead:
                   false,
               });
+
+              refreshChatList();
 
               return;
             }
@@ -6124,6 +6149,14 @@ function Chats({
               setRealtimeStatus(
                 status
               );
+
+              if (status === "connected") {
+                refreshMessages({
+                  markRead: false,
+                });
+
+                refreshChatList();
+              }
             }
           },
       });
