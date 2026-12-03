@@ -286,3 +286,10 @@ Capture the same viewport and state before/after each visual change:
 - Recording status and error text are announced politely to assistive technology.
 - Existing Safari-compatible stop/requestData handling and cancel behavior were retained.
 - Source-level review only; real microphone permission, recording, playback and upload flows still require browser/device testing.
+
+
+### Messenger voice recorder hardening
+- Voice recorder encoder errors now attempt to stop an active MediaRecorder before releasing microphone tracks, preventing a recorder from being left active after an error.
+- The microphone permission/startup catch now avoids updating component state after unmount.
+- The remove-attachment control now declares `type="button"` and an accessible Ukrainian label.
+- Verification remains source-level only; browser/device microphone tests and screen-reader checks are pending.
