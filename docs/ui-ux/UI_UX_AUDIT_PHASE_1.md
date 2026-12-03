@@ -235,3 +235,11 @@ Capture the same viewport and state before/after each visual change:
 - Added an explicit retry action that calls the existing feed refresh routine; a failed refresh does not clear previously loaded videos.
 - This improves diagnosis during user testing without adding demo data or changing feed ranking/backend behavior.
 - Source-level change only. Automated build and browser/device verification remain outstanding.
+
+
+## PULSE feed error-state consistency fix (2026-12-03)
+
+- When a feed refresh failed and the active category had no previously loaded videos, the page displayed both the retryable error and the normal empty-feed message.
+- The normal empty-feed message is now suppressed while the feed error is active. Previously loaded videos remain visible alongside the retry action when available.
+- This prevents a network/backend failure from being misrepresented as a genuinely empty feed.
+- Source-level verification only; runtime failure/recovery and device checks remain pending.
