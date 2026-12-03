@@ -8104,6 +8104,16 @@ function Chats({
       removeAttachment();
 
       setEmojiOpen(false);
+      } catch (error) {
+        console.warn(
+          "CHAT MESSAGE ACTION ERROR:",
+          error
+        );
+
+        showChatToast(
+          error?.message ||
+          "Не вдалося виконати дію з повідомленням"
+        );
       } finally {
         sendInFlightRef.current =
           false;
@@ -8328,38 +8338,52 @@ function Chats({
 
   const removeMessage =
     async (message) => {
-      if (
-        activeChat?.backend &&
-        authSession?.user?.id &&
-        message.backend
-      ) {
-        await deleteBackendMessage(
-          authSession,
-          message.id
-        );
-
+      try {
         if (
-          message.mediaPath
+          activeChat?.backend &&
+          authSession?.user?.id &&
+          message.backend
         ) {
-          deleteStorageObject(
+          await deleteBackendMessage(
             authSession,
-            "chat-media",
+            message.id
+          );
+
+          if (
             message.mediaPath
-          ).catch(
-            (
-              error
-            ) => {
-              console.warn(
-                "CHAT MEDIA DELETE ERROR:",
+          ) {
+            deleteStorageObject(
+              authSession,
+              "chat-media",
+              message.mediaPath
+            ).catch(
+              (
                 error
-              );
-            }
+              ) => {
+                console.warn(
+                  "CHAT MEDIA DELETE ERROR:",
+                  error
+                );
+              }
+            );
+          }
+        } else {
+          await deleteMessage(
+            message.id
           );
         }
-      } else {
-        await deleteMessage(
-          message.id
+      } catch (error) {
+        console.warn(
+          "CHAT MESSAGE DELETE ERROR:",
+          error
         );
+
+        showChatToast(
+          error?.message ||
+          "Не вдалося видалити повідомлення"
+        );
+
+        return;
       }
 
       if (
