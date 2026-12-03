@@ -24,6 +24,62 @@ import {
   revokeMediaPreview,
 } from "../services/mediaPickerService";
 
+function useChatModalFocus(dialogRef, onClose) {
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    const previousFocus = document.activeElement;
+    const selector = 'button:not([disabled]), input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+    const getFocusable = () => Array.from(dialog?.querySelectorAll(selector) || [])
+      .filter((element) =>
+        element.getAttribute("aria-hidden") !== "true" &&
+        !element.closest('[aria-hidden="true"], [inert]') &&
+        element.getClientRects().length > 0
+      );
+
+    (getFocusable()[0] || dialog)?.focus();
+
+    function keepFocusInside(event) {
+      if (dialog?.contains(event.target)) return;
+      (getFocusable()[0] || dialog)?.focus();
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onCloseRef.current?.();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = getFocusable();
+      if (!items.length) {
+        event.preventDefault();
+        dialog?.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog?.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog?.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    dialog?.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("focusin", keepFocusInside);
+    return () => {
+      dialog?.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("focusin", keepFocusInside);
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
+    };
+  }, [dialogRef]);
+}
+
 import {
   deleteChat,
   deleteMessage,
@@ -1570,6 +1626,9 @@ function GroupModal({
   onCreate,
   people = [],
 }) {
+  const dialogRef = useRef(null);
+  useChatModalFocus(dialogRef, onClose);
+
   const [
     title,
     setTitle,
@@ -1602,9 +1661,13 @@ function GroupModal({
       className="chat-modal-backdrop"
       onClick={onClose}
     >
-
       <section
+        ref={dialogRef}
         className="group-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="group-modal-title"
+        tabIndex={-1}
         onClick={(event) =>
           event.stopPropagation()
         }
@@ -1617,15 +1680,15 @@ function GroupModal({
               ЯТУТ
             </span>
 
-            <strong>
+            <strong id="group-modal-title">
               Нова група
             </strong>
           </div>
 
           <button
-            onClick={
-              onClose
-            }
+            type="button"
+            aria-label="Закрити діалог"
+            onClick={onClose}
           >
             ×
           </button>
@@ -1642,6 +1705,7 @@ function GroupModal({
 
             <input
               autoFocus
+              aria-label="Назва групи"
               value={title}
               onChange={(event) =>
                 setTitle(
@@ -1665,9 +1729,11 @@ function GroupModal({
 
                 return (
                   <button
+                    type="button"
                     key={
                       person.id
                     }
+                    aria-pressed={active}
                     className={
                       active
                         ? "selected"
@@ -1723,6 +1789,7 @@ function GroupModal({
           </span>
 
           <button
+            type="button"
             disabled={
               !title.trim() ||
               selected.length <
@@ -1760,6 +1827,9 @@ function ForwardModal({
   onClose,
   onForward,
 }) {
+  const dialogRef = useRef(null);
+  useChatModalFocus(dialogRef, onClose);
+
   const [
     search,
     setSearch,
@@ -1781,9 +1851,13 @@ function ForwardModal({
       className="chat-modal-backdrop"
       onClick={onClose}
     >
-
       <section
+        ref={dialogRef}
         className="forward-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="forward-modal-title"
+        tabIndex={-1}
         onClick={(event) =>
           event.stopPropagation()
         }
@@ -1796,7 +1870,7 @@ function ForwardModal({
               ЯТУТ
             </span>
 
-            <strong>
+            <strong id="forward-modal-title">
               Переслати
             </strong>
           </div>
@@ -1819,6 +1893,7 @@ function ForwardModal({
 
           <input
             autoFocus
+            aria-label="Знайти чат для пересилання"
             value={search}
             onChange={(event) =>
               setSearch(
@@ -1880,6 +1955,8 @@ function ForwardModal({
                 </div>
 
                 <button
+                  type="button"
+                  aria-label={`Переслати повідомлення до чату ${chatTitle(chat)}`}
                   onClick={() =>
                     onForward(
                       chat
