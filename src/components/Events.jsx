@@ -1051,6 +1051,7 @@ function CreateEventModal({
                 imageInputRef
               }
               type="file"
+              aria-label="Файл обкладинки події"
               accept="image/*"
               hidden
               onChange={
@@ -1065,6 +1066,8 @@ function CreateEventModal({
             </span>
 
             <input
+              required
+              aria-required="true"
               value={
                 title
               }
@@ -1173,6 +1176,8 @@ function CreateEventModal({
 
               <input
                 type="date"
+                required
+                aria-required="true"
                 value={
                   date
                 }
