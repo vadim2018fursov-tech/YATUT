@@ -293,3 +293,11 @@ Capture the same viewport and state before/after each visual change:
 - The microphone permission/startup catch now avoids updating component state after unmount.
 - The remove-attachment control now declares `type="button"` and an accessible Ukrainian label.
 - Verification remains source-level only; browser/device microphone tests and screen-reader checks are pending.
+
+
+### Messenger message-action accessibility pass
+- Message action and reaction triggers now declare button types, accessible Ukrainian names, and expanded/collapsed state.
+- Reply, forward, pin/unpin, edit, delete, and quick-reaction controls explicitly declare `type="button"` to prevent accidental form submission.
+- Message action popovers are exposed as labelled groups; quick reactions have accessible names.
+- Source review also confirmed cloud-chat reactions and pinning currently show an explicit “next module” notice rather than persisting; this is a known feature gap, not silently represented as working.
+- Verification remains source-level; keyboard, screen-reader, browser and device checks are pending.
