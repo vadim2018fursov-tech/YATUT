@@ -141,3 +141,9 @@ Capture the same viewport and state before/after each visual change:
 - Previous conversation messages are cleared as soon as a different thread begins loading, preventing stale content from remaining visible during the transition.
 - Existing message ordering, de-duplication, read receipts, and Realtime refresh logic were not intentionally changed.
 - Source-level review only. Build, simulated backend failure/recovery, multi-account/thread switching, screen-reader, and device tests remain outstanding.
+
+## Messenger conversation loading and empty states (2026-12-03)
+- Added a polite, screen-reader-announced loading state while message history is being fetched.
+- Added an explicit first-message empty state after a successful request returns no messages; it is not shown during loading or on a failed request.
+- Existing error/retry state takes precedence, and the message list is rendered only after a successful load.
+- Source-level review only; build, loading transition, empty-thread, and device verification remain pending.
