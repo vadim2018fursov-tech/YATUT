@@ -191,3 +191,12 @@ Capture the same viewport and state before/after each visual change:
 - Community submission is guarded against repeated clicks and shows a localized inline error with a submitting label/state.
 - A community that has been persisted is not created a second time if its separate chat setup fails. The UI reports that partial outcome instead of inviting a duplicate retry.
 - These are source-level changes. Build/CI, visual regression, keyboard/screen-reader behavior, and real iOS/Android interaction remain to be verified.
+
+
+## Event and community dialog keyboard interaction (2026-12-03)
+- Both create dialogs now receive focus on their first usable form control when mounted.
+- Tab and Shift+Tab are contained within each dialog; focus is recovered to the first/last control if it escapes the dialog.
+- Escape closes the dialog and unmount cleanup restores focus to the element that opened it.
+- While a create request is in progress, Escape and backdrop dismissal are suppressed and the close control is disabled, avoiding an unintentional unmount during persistence.
+- Event dialog exposes its submitting state with `aria-busy`; the community dialog already exposes the same state.
+- This is source-level implementation only. Automated build, keyboard testing in a browser, screen-reader checks, and real iOS/Android behavior are still pending.
