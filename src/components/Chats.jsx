@@ -3789,6 +3789,9 @@ function Chats({
   const pendingSendIdentityRef =
     useRef(null);
 
+  const pendingVoiceIdentityRef =
+    useRef(null);
+
   const typingSendTimerRef =
     useRef(null);
 
@@ -8331,6 +8334,29 @@ function Chats({
             blob.type ||
             "audio/webm";
 
+          const voiceChatId = activeChat.id;
+          const voiceDurationMs = Math.round(
+            Number(duration || 0) * 1000
+          );
+          const pendingVoiceIdentity = pendingVoiceIdentityRef.current;
+
+          if (
+            !pendingVoiceIdentity ||
+            pendingVoiceIdentity.chatId !== voiceChatId ||
+            pendingVoiceIdentity.blob !== blob ||
+            pendingVoiceIdentity.durationMs !== voiceDurationMs
+          ) {
+            pendingVoiceIdentityRef.current = {
+              chatId: voiceChatId,
+              blob,
+              durationMs: voiceDurationMs,
+              clientMessageId: createChatClientMessageId(),
+            };
+          }
+
+          const clientMessageId =
+            pendingVoiceIdentityRef.current.clientMessageId;
+
           const voiceFile =
             new File(
               [
@@ -8381,14 +8407,8 @@ function Chats({
                 mimeType:
                   uploaded.mimeType ||
                   voiceFile.type,
-                durationMs:
-                  Math.round(
-                    Number(
-                      duration ||
-                      0
-                    ) *
-                      1000
-                  ),
+                durationMs: voiceDurationMs,
+                clientMessageId,
               }
             );
 
@@ -8398,6 +8418,21 @@ function Chats({
             throw new Error(
               "Не вдалося створити голосове повідомлення"
             );
+          }
+
+          if (
+            backendMessage.mediaPath !== uploaded.path
+          ) {
+            deleteStorageObject(
+              authSession,
+              "chat-media",
+              uploaded.path
+            ).catch((cleanupError) => {
+              console.warn(
+                "UNUSED VOICE MEDIA CLEANUP ERROR:",
+                cleanupError
+              );
+            });
           }
 
           setMessages(
@@ -8414,6 +8449,7 @@ function Chats({
             activeChat,
             "🎙 Голосове"
           );
+          pendingVoiceIdentityRef.current = null;
         } else {
           const message = {
             id: createId(),
@@ -8471,6 +8507,7 @@ function Chats({
           );
         }
 
+        pendingVoiceIdentityRef.current = null;
         setVoiceOpen(
           false
         );
