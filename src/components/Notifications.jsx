@@ -1341,6 +1341,17 @@ function NotificationItem({
       onClick={
         onOpen
       }
+      tabIndex={0}
+      aria-label={`Відкрити сповіщення: ${notification.title || notification.text || "Сповіщення"}`}
+      onKeyDown={(event) => {
+        if (
+          event.target === event.currentTarget &&
+          (event.key === "Enter" || event.key === " ")
+        ) {
+          event.preventDefault();
+          onOpen();
+        }
+      }}
     >
       <div className="notification-avatar-area">
         <div className="notification-avatar">
