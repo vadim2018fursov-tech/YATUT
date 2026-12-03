@@ -206,3 +206,11 @@ Capture the same viewport and state before/after each visual change:
 - The Escape handler reads the latest submit state through a ref; backdrop dismissal and the close control are also suppressed during submission. The close callback is held in a ref so the one-time focus listener remains stable across parent renders.
 
 - Event title and date now carry native `required` semantics and programmatic required-state exposure; the hidden cover input has an accessible name.
+
+
+## Mobile create-dialog keyboard viewport pass (2026-12-03)
+- The app already publishes the visible viewport height and top offset from the Visual Viewport API, and marks the document when the software keyboard is open.
+- Event and community creation dialogs now use those values on narrow screens so their backdrop and scrollable dialog stay within the visible area rather than the layout viewport behind the keyboard.
+- Inputs receive scroll margins, and dialog scrolling is contained to avoid unintentionally scrolling the page behind the modal.
+- The rule is limited to the keyboard-open state; normal dialog geometry and desktop behavior are unchanged.
+- This is source-level implementation only. iOS Safari, Android Chrome/Capacitor keyboard resizing, sticky footer visibility, and focused-field visibility still require physical-device verification.
