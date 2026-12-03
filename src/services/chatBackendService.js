@@ -1370,9 +1370,32 @@ export async function loadBackendMessages(
 
 const CHAT_SEND_RETRY_WINDOW_MS =
   30000;
+const CHAT_SEND_ATTEMPT_LIMIT =
+  200;
 
 const chatSendAttempts =
   new Map();
+
+function pruneChatSendAttempts(now = Date.now()) {
+  for (const [key, attempt] of chatSendAttempts) {
+    if (
+      !attempt.promise &&
+      now - attempt.updatedAt > CHAT_SEND_RETRY_WINDOW_MS
+    ) {
+      chatSendAttempts.delete(key);
+    }
+  }
+
+  while (chatSendAttempts.size > CHAT_SEND_ATTEMPT_LIMIT) {
+    const oldestKey = chatSendAttempts.keys().next().value;
+    if (oldestKey === undefined) break;
+
+    const oldest = chatSendAttempts.get(oldestKey);
+    if (oldest?.promise) break;
+
+    chatSendAttempts.delete(oldestKey);
+  }
+}
 
 function createClientMessageUuid() {
   const cryptoApi =
@@ -1493,6 +1516,7 @@ function messageSendFingerprint(
 
 async function fetchMessageByClientId(
   session,
+  conversationId,
   clientMessageId
 ) {
   const url =
@@ -1503,6 +1527,11 @@ async function fetchMessageByClientId(
   url.searchParams.set(
     "sender_id",
     `eq.${session.user.id}`
+  );
+
+  url.searchParams.set(
+    "conversation_id",
+    `eq.${conversationId}`
   );
 
   url.searchParams.set(
@@ -1668,6 +1697,8 @@ export async function sendBackendMessage(
   const now =
     Date.now();
 
+  pruneChatSendAttempts(now);
+
   let attempt =
     chatSendAttempts.get(
       fingerprint
@@ -1783,13 +1814,18 @@ export async function sendBackendMessage(
         row =
           await fetchMessageByClientId(
             session,
+            conversationId,
             attempt.clientMessageId
           );
       }
 
-      if (!row) {
+      if (
+        !row ||
+        row.sender_id !== session.user.id ||
+        row.conversation_id !== conversationId
+      ) {
         throw new Error(
-          "Повідомлення не вдалося підтвердити."
+          "Повідомлення не вдалося підтвердити у потрібному чаті."
         );
       }
 
