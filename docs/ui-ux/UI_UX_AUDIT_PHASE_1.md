@@ -167,3 +167,10 @@ Capture the same viewport and state before/after each visual change:
 - Added a focusable card-level action with a contextual accessible name and Enter/Space activation.
 - Keyboard activation is limited to events originating on the card itself, so nested action buttons keep their own behavior and are not triggered twice.
 - Existing pointer behavior, notification actions, and card layout are preserved. Keyboard/screen-reader and device verification remain pending.
+
+
+## Profile editor dialog semantics (2026-12-03)
+- The profile editor overlay previously had no dialog role, modal semantics, or programmatic title association.
+- Added `role="dialog"`, `aria-modal="true"`, and an `aria-labelledby` link to its visible heading.
+- Existing labels wrapping the editor inputs were retained; no visual layout or save/cancel behavior was changed.
+- Focus trapping, initial focus, focus return, Escape handling, and screen-reader/device behavior remain to be verified and are not claimed as complete.
