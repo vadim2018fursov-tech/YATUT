@@ -2193,7 +2193,7 @@ function PostComments({
   }
 
   return (
-    <section className="comments-section">
+    <section className="comments-section" aria-label="Коментарі до допису">
       {post.comments
         ?.length ? (
         <div>
@@ -2296,6 +2296,11 @@ function PostComments({
                 ? `Відповісти ${replyTarget.authorName}...`
                 : "Написати коментар..."
             }
+            aria-label={
+              replyTarget
+                ? `Відповідь для ${replyTarget.authorName}`
+                : "Написати коментар до допису"
+            }
             onKeyDown={(
               event
             ) => {
@@ -2314,6 +2319,7 @@ function PostComments({
           <button
             className="send-comment"
             type="button"
+            aria-label={replyTarget ? "Надіслати відповідь" : "Надіслати коментар"}
             disabled={
               !draft.trim()
             }
@@ -2889,7 +2895,7 @@ function PostCard({
       )}
 
       {post.poll && (
-        <section className="post-poll">
+        <section className="post-poll" aria-label="Опитування">
           <h4>
             {
               post.poll.question
@@ -2919,6 +2925,7 @@ function PostCard({
                       option.id
                     )
                   }
+                  aria-pressed={selected}
                 >
                   <span>
                     {
@@ -2988,6 +2995,7 @@ function PostCard({
               post.id
             );
           }}
+          aria-pressed={Boolean(post.liked)}
         >
           <motion.span
             className="post-action-motion-icon"
@@ -3034,6 +3042,8 @@ function PostCard({
               post.id
             )
           }
+          aria-expanded={Boolean(commentsOpen)}
+          aria-label={commentsOpen ? "Згорнути коментарі" : "Показати коментарі"}
         >
           <YatutIcon
             name="chats"
@@ -3075,6 +3085,8 @@ function PostCard({
           onClick={
             onToggleSaved
           }
+          aria-pressed={Boolean(saved)}
+          aria-label={saved ? "Прибрати допис зі збережених" : "Зберегти допис"}
         >
           <motion.span
             className="post-action-motion-icon"
