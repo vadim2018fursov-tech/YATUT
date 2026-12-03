@@ -8496,6 +8496,19 @@ function Chats({
         return;
       }
 
+      // Forwarding currently uses the local message store. Do not let a
+      // cloud-backed message appear to send successfully into a Supabase chat.
+      if (
+        forwarding.backend ||
+        targetChat?.backend
+      ) {
+        showChatToast(
+          "Пересилання між хмарними чатами поки недоступне"
+        );
+
+        return;
+      }
+
       const message = {
         ...cleanMessage(
           forwarding
