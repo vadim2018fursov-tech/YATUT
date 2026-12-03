@@ -155,3 +155,8 @@ Capture the same viewport and state before/after each visual change:
 - Preserved notification card layout and mobile title sizing.
 - Source-level review only; keyboard traversal, screen-reader announcements, focus visibility, and mobile visual regression remain pending Preview/device verification.
 - Notification overflow controls now expose their expanded/collapsed state; empty notification results are announced as a polite status.
+
+## Profile tab accessibility pass (2026-12-03)
+- Both the standard profile page and unified profile page now label their tab-navigation landmarks in Ukrainian.
+- Active profile sections expose their selected state with `aria-pressed`, while existing tab labels, handlers, and visual classes remain unchanged.
+- Source-level review only; keyboard traversal, screen-reader announcement, and responsive visual checks remain pending Preview/device verification.
