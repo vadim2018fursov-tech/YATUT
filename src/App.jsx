@@ -1,6 +1,4 @@
 import {
-  lazy,
-  Suspense,
   useEffect,
   useMemo,
   useRef,
@@ -81,13 +79,6 @@ import AnimatedPageSwitch from "./components/AnimatedPageSwitch";
 import YatutBootScreen from "./components/YatutBootScreen";
 import YatutMediaViewer from "./components/ui/YatutMediaViewer";
 import useYatutAutoAnimate from "./hooks/useYatutAutoAnimate";
-
-const MobileNav3DGlow = lazy(
-  () =>
-    import(
-      "./components/MobileNav3DGlow"
-    )
-);
 
 import {
   shareYatutItem,
@@ -1508,6 +1499,7 @@ function PostComposer({
             )
           }
           placeholder="Що у вас нового?"
+          aria-label="Текст допису"
           maxLength={
             4000
           }
@@ -1536,6 +1528,7 @@ function PostComposer({
 
           <button
             type="button"
+            aria-label="Прибрати медіафайл"
             onClick={() => {
               setMedia(
                 null
@@ -1570,6 +1563,7 @@ function PostComposer({
               )
             }
             placeholder="Наприклад: Поділ, Київ"
+            aria-label="Місце до допису"
             autoFocus
           />
 
@@ -1621,6 +1615,7 @@ function PostComposer({
               )
             }
             placeholder="Ваше запитання"
+            aria-label="Запитання опитування"
           />
 
           {pollOptions.map(
@@ -1658,6 +1653,7 @@ function PostComposer({
                     )
                   }
                   placeholder={`Варіант ${index + 1}`}
+                  aria-label={`Варіант опитування ${index + 1}`}
                 />
 
                 {pollOptions.length >
@@ -1938,6 +1934,7 @@ function PostComposer({
         className="hidden-file-input"
         type="file"
         accept="image/*"
+        aria-label="Вибрати фото для допису"
         onChange={(
           event
         ) =>
@@ -1955,6 +1952,7 @@ function PostComposer({
         className="hidden-file-input"
         type="file"
         accept="video/*"
+        aria-label="Вибрати відео для допису"
         onChange={(
           event
         ) =>
@@ -2034,6 +2032,7 @@ function CommentItem({
                   comment.id
                 )
               }
+              aria-pressed={Boolean(comment.liked)}
             >
               Подобається
               {Number(
@@ -2062,7 +2061,7 @@ function CommentItem({
           ) &&
             comment.replies.length >
               0 && (
-              <div className="comment-replies">
+              <div className="comment-replies" aria-label={`Відповіді до коментаря ${comment.authorName || "користувача"}`}>
                 {comment.replies.map(
                   (
                     reply
@@ -2122,6 +2121,7 @@ function CommentItem({
                                 reply.id
                               )
                             }
+                            aria-pressed={Boolean(reply.liked)}
                           >
                             Подобається
                             {Number(
@@ -2195,7 +2195,7 @@ function PostComments({
   }
 
   return (
-    <section className="comments-section">
+    <section className="comments-section" aria-label="Коментарі до допису">
       {post.comments
         ?.length ? (
         <div>
@@ -2298,6 +2298,11 @@ function PostComments({
                 ? `Відповісти ${replyTarget.authorName}...`
                 : "Написати коментар..."
             }
+            aria-label={
+              replyTarget
+                ? `Відповідь для ${replyTarget.authorName}`
+                : "Написати коментар до допису"
+            }
             onKeyDown={(
               event
             ) => {
@@ -2316,6 +2321,7 @@ function PostComments({
           <button
             className="send-comment"
             type="button"
+            aria-label={replyTarget ? "Надіслати відповідь" : "Надіслати коментар"}
             disabled={
               !draft.trim()
             }
@@ -2891,7 +2897,7 @@ function PostCard({
       )}
 
       {post.poll && (
-        <section className="post-poll">
+        <section className="post-poll" aria-label="Опитування">
           <h4>
             {
               post.poll.question
@@ -2921,6 +2927,7 @@ function PostCard({
                       option.id
                     )
                   }
+                  aria-pressed={selected}
                 >
                   <span>
                     {
@@ -2990,6 +2997,7 @@ function PostCard({
               post.id
             );
           }}
+          aria-pressed={Boolean(post.liked)}
         >
           <motion.span
             className="post-action-motion-icon"
@@ -3036,6 +3044,8 @@ function PostCard({
               post.id
             )
           }
+          aria-expanded={Boolean(commentsOpen)}
+          aria-label={commentsOpen ? "Згорнути коментарі" : "Показати коментарі"}
         >
           <YatutIcon
             name="chats"
@@ -3077,6 +3087,8 @@ function PostCard({
           onClick={
             onToggleSaved
           }
+          aria-pressed={Boolean(saved)}
+          aria-label={saved ? "Прибрати допис зі збережених" : "Зберегти допис"}
         >
           <motion.span
             className="post-action-motion-icon"
@@ -6127,6 +6139,25 @@ function TopBar({
             />
           </button>
 
+          {/* MOBILE SEARCH */}
+
+          <button
+            className="mobile-search-action"
+            type="button"
+            onClick={() =>
+              onNavigate(
+                "search"
+              )
+            }
+            aria-label="Пошук у ЯТУТ"
+            title="Пошук"
+          >
+            <YatutIcon
+              name="search"
+              size={19}
+            />
+          </button>
+
           {/* DESKTOP NOTIFICATIONS */}
 
           <button
@@ -6425,32 +6456,12 @@ function MobileNavigation({
   onToggleNotifications,
   viewerProfile = null,
 }) {
-  const active3DIndex =
-    MOBILE_NAV.findIndex(
-      (
-        item
-      ) =>
-        item.id ===
-        currentPage
-    );
-
   return (
     <nav
       className="mobile-nav"
       id="yatut-global-mobile-nav"
       aria-label="Головна навігація"
     >
-      <Suspense
-        fallback={
-          null
-        }
-      >
-        <MobileNav3DGlow
-          activeIndex={
-            active3DIndex
-          }
-        />
-      </Suspense>
       {MOBILE_NAV.map(
         (
           item
