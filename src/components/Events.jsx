@@ -952,12 +952,12 @@ function CreateEventModal({
 
           <button
             type="button"
+            aria-label="Закрити вікно створення події"
+            disabled={submitting}
             onClick={
               onClose
             }
           >
-            aria-label="Закрити вікно створення події"
-            disabled={submitting}
             <X
               size={20}
             />
