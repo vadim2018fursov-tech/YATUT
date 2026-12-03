@@ -1397,7 +1397,7 @@ function pruneChatSendAttempts(now = Date.now()) {
   }
 }
 
-function createClientMessageUuid() {
+export function createChatClientMessageId() {
   const cryptoApi =
     globalThis.crypto;
 
@@ -1728,7 +1728,7 @@ export async function sendBackendMessage(
     attempt = {
       clientMessageId:
         clientMessageId ||
-        createClientMessageUuid(),
+        createChatClientMessageId(),
       updatedAt:
         now,
       promise:
