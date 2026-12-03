@@ -4004,6 +4004,7 @@ function Chats({
     draftLoadFailedRef.current = false;
     setDraft("");
     setReplyTo(null);
+    setAttachment(null);
 
     if (!draftStorageKey) {
       return () => { active = false; };
@@ -4014,6 +4015,19 @@ function Chats({
         if (!active) return;
         setDraft(savedDraft?.text || "");
         setReplyTo(savedDraft?.replyTo || null);
+
+        if (savedDraft?.attachment?.file) {
+          try {
+            setAttachment({
+              file: savedDraft.attachment.file,
+              type: savedDraft.attachment.type || "file",
+              url: URL.createObjectURL(savedDraft.attachment.file),
+            });
+          } catch (previewError) {
+            console.warn("CHAT DRAFT ATTACHMENT PREVIEW ERROR:", previewError);
+          }
+        }
+
         draftHydratedKeyRef.current = draftStorageKey;
       })
       .catch((error) => {
@@ -4063,11 +4077,17 @@ function Chats({
     saveChatDraft(draftStorageKey, {
       text: savedText,
       replyTo: savedReply,
+      attachment: attachment?.file
+        ? {
+            file: attachment.file,
+            type: attachment.type || "file",
+          }
+        : null,
       updatedAt: Date.now(),
     }).catch((error) => {
       console.warn("CHAT DRAFT SAVE ERROR:", error);
     });
-  }, [draftStorageKey, draft, replyTo, editing]);
+  }, [draftStorageKey, draft, replyTo, attachment, editing]);
 
   const activePerson =
     activeChat?.personId
