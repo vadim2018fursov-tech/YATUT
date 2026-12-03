@@ -3438,6 +3438,11 @@ function Chats({
   ] = useState(false);
 
   const [
+    failedVoice,
+    setFailedVoice,
+  ] = useState(null);
+
+  const [
     groupOpen,
     setGroupOpen,
   ] = useState(false);
@@ -8508,6 +8513,7 @@ function Chats({
         }
 
         pendingVoiceIdentityRef.current = null;
+        setFailedVoice(null);
         setVoiceOpen(
           false
         );
@@ -8528,8 +8534,13 @@ function Chats({
           "Не вдалося надіслати голосове"
         );
 
-        // Recorder has already stopped; return to normal composer
-        // so the user can retry immediately.
+        // Keep the exact recorded Blob so retry uses the same
+        // client_message_id and cannot create a duplicate row.
+        setFailedVoice({
+          chatId: activeChat.id,
+          blob,
+          duration,
+        });
         setVoiceOpen(
           false
         );
@@ -10553,6 +10564,42 @@ function Chats({
                 </div>
               )}
 
+              {failedVoice?.chatId === activeChat?.id && !voiceOpen && (
+                <div
+                  className="chat-voice-retry"
+                  role="status"
+                  aria-live="polite"
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    padding: "8px 12px",
+                  }}
+                >
+                  <span style={{ flex: 1 }}>
+                    Голосове не підтверджено. Можна повторити надсилання.
+                  </span>
+                  <button
+                    type="button"
+                    disabled={sending}
+                    onClick={() => sendVoice(failedVoice.blob, failedVoice.duration)}
+                  >
+                    Повторити
+                  </button>
+                  <button
+                    type="button"
+                    disabled={sending}
+                    aria-label="Видалити невідправлений запис"
+                    onClick={() => {
+                      setFailedVoice(null);
+                      pendingVoiceIdentityRef.current = null;
+                    }}
+                  >
+                    ×
+                  </button>
+                </div>
+              )}
+
               {voiceOpen ? (
                 <footer className="chat-composer voice-mode">
 
@@ -11076,6 +11123,8 @@ function Chats({
                       className="chat-voice-button"
                       aria-label="Записати голосове повідомлення"
                       onClick={() => {
+                        setFailedVoice(null);
+                        pendingVoiceIdentityRef.current = null;
                         setVoiceOpen(
                           true
                         );
