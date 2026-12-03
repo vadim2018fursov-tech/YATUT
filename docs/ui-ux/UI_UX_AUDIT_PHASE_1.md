@@ -182,3 +182,12 @@ Capture the same viewport and state before/after each visual change:
 - Escape closes the editor through the existing cancel path; closing restores focus to the Edit Profile trigger.
 - Focusable controls exclude disabled elements. Existing form values, save/cancel actions, and styling are unchanged.
 - Automated build and manual keyboard/screen-reader/device verification are still pending; browser focus behavior must be checked in Preview before considering this complete.
+
+
+## Event and community creation forms (2026-12-03)
+- Event creation dialog now exposes modal semantics and a programmatic title association.
+- Event submission failures are shown inline as an assertive alert instead of a blocking browser alert. The event creator keeps the entered draft available for retry; the parent now propagates the failure to the dialog.
+- Community creation dialog now exposes modal semantics, a title association, required title/address fields, accessible names for image inputs, and pressed states for public/private privacy choices.
+- Community submission is guarded against repeated clicks and shows a localized inline error with a submitting label/state.
+- A community that has been persisted is not created a second time if its separate chat setup fails. The UI reports that partial outcome instead of inviting a duplicate retry.
+- These are source-level changes. Build/CI, visual regression, keyboard/screen-reader behavior, and real iOS/Android interaction remain to be verified.
