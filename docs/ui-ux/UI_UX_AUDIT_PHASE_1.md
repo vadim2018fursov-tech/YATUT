@@ -93,3 +93,12 @@ Capture the same viewport and state before/after each visual change:
 - Existing visual treatment, labels, and feed interaction handlers were preserved. No backend, data model, or publication behavior was changed.
 - Comment and reply reaction controls now expose their pressed/unpressed state; reply groups have a contextual accessible name.
 - Verification is limited to source inspection. Keyboard and screen-reader testing remain outstanding.
+
+
+## Messenger call controls accessibility pass — 2026-12-03
+
+- Audio call controls now announce the microphone's current action (enable/disable) and expose its active state.
+- Video call controls now announce the camera's current action (enable/disable) and expose its active state.
+- The call-end control now has an explicit accessible name.
+- Existing icons, visual layout, and call handlers were preserved. No call signaling or media behavior was changed.
+- Source-level verification only; keyboard and screen-reader testing on iOS/Android remain outstanding.
