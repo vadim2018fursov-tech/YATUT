@@ -44,12 +44,34 @@ export async function loadChatDraft(id) {
 export async function saveChatDraft(id, draft) {
   if (!id) return;
   const database = await getDatabase();
-  await database.put(STORE_NAME, {
+  const record = {
     id,
     text: String(draft?.text || ""),
     replyTo: draft?.replyTo || null,
+    attachment: draft?.attachment?.file
+      ? {
+          file: draft.attachment.file,
+          type: draft.attachment.type || "file",
+        }
+      : null,
     updatedAt: Number(draft?.updatedAt) || Date.now(),
-  });
+  };
+
+  try {
+    await database.put(STORE_NAME, record);
+  } catch (error) {
+    if (!record.attachment) throw error;
+
+    // Keep the text/reply draft even when browser quota rejects a large file.
+    await database.put(STORE_NAME, {
+      ...record,
+      attachment: null,
+    });
+    console.warn(
+      "CHAT DRAFT ATTACHMENT NOT PERSISTED:",
+      error
+    );
+  }
 }
 
 export async function deleteChatDraft(id) {
