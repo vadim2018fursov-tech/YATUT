@@ -3247,6 +3247,16 @@ function Chats({
   ] = useState(true);
 
   const [
+    chatsLoadError,
+    setChatsLoadError,
+  ] = useState("");
+
+  const [
+    chatsRetryCount,
+    setChatsRetryCount,
+  ] = useState(0);
+
+  const [
     activeChatId,
     setActiveChatId,
   ] = useState(null);
@@ -4497,6 +4507,7 @@ function Chats({
     const load =
       async () => {
         setChatsLoading(true);
+        setChatsLoadError("");
 
         try {
           let stored =
@@ -4822,6 +4833,9 @@ function Chats({
             "CHAT LOAD ERROR:",
             error
           );
+          setChatsLoadError(
+            "Не вдалося завантажити чати. Перевір з’єднання та спробуй ще раз."
+          );
         } finally {
           setChatsLoading(false);
         }
@@ -4832,6 +4846,7 @@ function Chats({
     authSession?.user?.id,
     authSession?.access_token,
     initialPersonId,
+    chatsRetryCount,
   ]);
 
   useEffect(() => {
@@ -9354,11 +9369,34 @@ function Chats({
             ) : chatsLoading ? (
               <div
                 className="chat-list-loading"
+                role="status"
+                aria-live="polite"
                 aria-label="Завантаження чатів"
               >
                 <span className="chat-list-loading-dot" />
                 <span className="chat-list-loading-dot" />
                 <span className="chat-list-loading-dot" />
+              </div>
+            ) : chatsLoadError ? (
+              <div
+                className="chat-list-empty"
+                role="alert"
+                aria-live="assertive"
+              >
+                <YatutIcon name="alertCircle" size={24} />
+                <strong>Не вдалося завантажити чати</strong>
+                <span>{chatsLoadError}</span>
+                <div className="chat-list-empty-actions">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setChatsRetryCount((count) => count + 1)
+                    }
+                  >
+                    <YatutIcon name="refreshCw" size={15} />
+                    Спробувати ще раз
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="chat-list-empty">
