@@ -344,3 +344,12 @@ Capture the same viewport and state before/after each visual change:
 - Chat-summary refreshes use request sequence guards. A slower earlier response cannot overwrite a newer snapshot.
 - Existing 80 ms event coalescing for the chat-list channel is retained.
 - Validation is source-level only. Live Supabase event delivery, unread-count RPC behavior, reconnect under real network loss, browser and device testing remain pending.
+
+
+## Messenger send idempotency and confirmation scope (2026-12-03)
+
+- The fallback lookup used when a POST response does not return a representation is now scoped by both sender and target conversation, in addition to client_message_id.
+- Before treating a send as confirmed, the returned row must match the authenticated sender and requested conversation. A row from another conversation cannot be surfaced as a successful send.
+- The in-memory retry-attempt cache now prunes expired failed attempts and applies a bounded size policy, preventing abandoned retry fingerprints from accumulating indefinitely during a long session.
+- Existing behavior remains: the send attempt retains its client_message_id after an uncertain failure, allowing a retry in the same page session to safely reconcile with a message that may already have reached the database.
+- Validation is source-level only. Duplicate-submit behavior, network interruption after server commit, PostgREST conflict resolution, and real Supabase RLS/index behavior require integration testing.
