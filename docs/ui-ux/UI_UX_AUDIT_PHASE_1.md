@@ -115,3 +115,10 @@ Capture the same viewport and state before/after each visual change:
 - Creator profile section navigation now has an accessible landmark name and exposes the selected section with `aria-pressed`.
 - Added visual treatment and keyboard focus styling for the retry action without changing the established creator-profile layout.
 - Source-level review only. Network-failure/retry behavior, keyboard navigation, screen-reader output, and iOS/Android rendering still require Preview and device verification.
+
+## Friends directory failure recovery pass (2026-12-03)
+- Authenticated friends-directory refresh failures are now surfaced as an accessible alert instead of only being written to the console.
+- Added a retry action that re-runs the existing profile/relationship/follow-graph refresh effect.
+- Successful refresh clears the error; existing Realtime and periodic refresh behavior is retained.
+- No demo people are injected into the authenticated backend list.
+- Source-level review only; offline behavior, retry recovery, keyboard and screen-reader checks remain pending Preview/device verification.
