@@ -134,3 +134,10 @@ Capture the same viewport and state before/after each visual change:
 - Preserved the existing Enter-to-send / Shift+Enter-for-new-line behavior and the current auto-growing composer.
 - Source-level review confirms the mobile composer already has a bounded multi-line height and a keyboard-open positioning layer; the precise keyboard gap still requires real iOS/Android viewport testing and was not changed without visual evidence.
 - Screen-reader, keyboard, and physical-device verification remain outstanding.
+
+## Messenger conversation loading recovery pass (2026-12-03)
+- A failed initial message-history request now displays an accessible error state with a retry action instead of silently presenting a blank conversation.
+- Retry re-runs the active conversation's existing history load.
+- Previous conversation messages are cleared as soon as a different thread begins loading, preventing stale content from remaining visible during the transition.
+- Existing message ordering, de-duplication, read receipts, and Realtime refresh logic were not intentionally changed.
+- Source-level review only. Build, simulated backend failure/recovery, multi-account/thread switching, screen-reader, and device tests remain outstanding.
