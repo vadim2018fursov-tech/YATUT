@@ -229,3 +229,9 @@ Capture the same viewport and state before/after each visual change:
 - The action now opens a Wave only when a real backend Wave exists; otherwise it routes to the existing Wave creation flow.
 - This prevents a demo recommendation from being opened as though it were a real user publication.
 - Source-level change only. Automated build, Vercel Preview, and real account/device checks are still pending.
+
+## PULSE feed error recovery (2026-12-03)
+- PULSE feed refresh failures are now retained in component state and shown as an accessible alert instead of being visible only in the developer console.
+- Added an explicit retry action that calls the existing feed refresh routine; a failed refresh does not clear previously loaded videos.
+- This improves diagnosis during user testing without adding demo data or changing feed ranking/backend behavior.
+- Source-level change only. Automated build and browser/device verification remain outstanding.
