@@ -214,3 +214,11 @@ Capture the same viewport and state before/after each visual change:
 - Inputs receive scroll margins, and dialog scrolling is contained to avoid unintentionally scrolling the page behind the modal.
 - The rule is limited to the keyboard-open state; normal dialog geometry and desktop behavior are unchanged.
 - This is source-level implementation only. iOS Safari, Android Chrome/Capacitor keyboard resizing, sticky footer visibility, and focused-field visibility still require physical-device verification.
+
+
+## Profile editor dialog focus and dismissal pass (2026-12-03)
+- The profile editor now keeps programmatic focus inside the modal, in addition to trapping Tab and Shift+Tab.
+- Focusable controls exclude hidden elements and controls inside hidden/inert containers.
+- Closing the editor restores focus to the element that actually opened it, with the edit button as a fallback if that element no longer exists.
+- Clicking the backdrop dismisses the dialog; clicks inside the dialog do not.
+- Escape dismissal remains supported. Manual keyboard, screen-reader and mobile touch verification remain outstanding.
