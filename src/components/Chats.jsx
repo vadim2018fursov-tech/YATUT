@@ -10288,13 +10288,11 @@ function Chats({
                     hidden
                     type="file"
                     accept="image/*"
-                    onChange={(event) =>
-                      selectAttachment(
-                        event.target
-                          .files?.[0],
-                        "image"
-                      )
-                    }
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      selectAttachment(file, "image");
+                    }}
                   />
 
                   <input
@@ -10304,13 +10302,11 @@ function Chats({
                     hidden
                     type="file"
                     accept="video/*"
-                    onChange={(event) =>
-                      selectAttachment(
-                        event.target
-                          .files?.[0],
-                        "video"
-                      )
-                    }
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      selectAttachment(file, "video");
+                    }}
                   />
 
                   <input
@@ -10319,13 +10315,11 @@ function Chats({
                     }
                     hidden
                     type="file"
-                    onChange={(event) =>
-                      selectAttachment(
-                        event.target
-                          .files?.[0],
-                        "file"
-                      )
-                    }
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      selectAttachment(file, "file");
+                    }}
                   />
 
                   <div
@@ -10336,6 +10330,7 @@ function Chats({
                   >
 
                     <button
+                      type="button"
                       className="chat-plus"
                       onClick={() => {
                         setAttachOpen(
@@ -10716,6 +10711,7 @@ function Chats({
                     >
 
                       <button
+                        type="button"
                         className="chat-emoji"
                         onClick={() => {
                           setEmojiOpen(
@@ -10750,9 +10746,11 @@ function Chats({
                                 index
                               ) => (
                                 <button
+                                  type="button"
                                   key={
                                     index
                                   }
+                                  aria-label={`Додати смайл ${emoji}`}
                                   onClick={() => {
                                     setDraft(
                                       (
@@ -10784,7 +10782,9 @@ function Chats({
 
                   {!editing && (
                     <button
+                      type="button"
                       className="chat-voice-button"
+                      aria-label="Записати голосове повідомлення"
                       onClick={() => {
                         setVoiceOpen(
                           true
@@ -10816,6 +10816,13 @@ function Chats({
                     }
                     aria-busy={
                       sending
+                    }
+                    aria-label={
+                      sending
+                        ? "Надсилання повідомлення"
+                        : editing
+                          ? "Зберегти зміни повідомлення"
+                          : "Надіслати повідомлення"
                     }
                     onClick={() => {
                       if (
@@ -11188,7 +11195,7 @@ function Chats({
       </section>
 
       {chatToast && (
-        <div className="chat-global-toast">
+        <div className="chat-global-toast" role="status" aria-live="polite">
           {
             chatToast
           }
