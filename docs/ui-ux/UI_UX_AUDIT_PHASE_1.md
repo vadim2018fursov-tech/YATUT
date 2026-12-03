@@ -49,10 +49,18 @@ Capture the same viewport and state before/after each visual change:
 - Forms: verify every input has a programmatic label, errors are announced, and disabled/loading states are distinguishable.
 - Dialogs: verify focus enters the dialog, remains contained while open, and returns to the trigger on close.
 
+## App shell review — 2026-12-03
+
+- The top bar source places the ЯТУТ brand first, search immediately after it, and account/actions at the right. On narrow screens the desktop search control is hidden; mobile search affordance is handled separately in the responsive header.
+- The mobile navigation preserves its existing item order and container geometry.
+- The prior active navigation treatment applied a per-item pseudo-element pill, subtle shadow and vertical translation. This conflicted with the approved icon + label only active state.
+- Removed the lazy-loaded WebGL/3D navigation decoration from `src/App.jsx`, eliminating that decorative client-side load.
+- Added `src/styles/navigation-ux-v1.css` as the final navigation override: active state is color-only; no per-item pill, background, shadow, transform or icon filter. The wet-glass outer container and safe-area placement remain intact.
+- This is source-level verification only. A successful Vercel Preview build does not substitute for visual QA on real devices.
+
 ## Validation status
 
-- Vercel Preview reported success for PR #12 head `34b8744bc81da9ecdfa512d52fa3dbce5e3977be`.
-- No GitHub Actions run was returned for that exact commit.
+- Vercel Preview reported success for PR #12 head `96398c50d03ce0ecf16b8b93d9eb51faf1b47d41`.
 - No screenshot comparison or physical iOS/Android testing has been completed.
 - No production deployment, database migration, merge, or paid service was used.
 
