@@ -128,3 +128,9 @@ Capture the same viewport and state before/after each visual change:
 - Added a retry action that re-runs the existing initial chat load; successful load clears the prior error.
 - The loading indicator is now announced as a polite status. Existing chat ordering, Realtime refresh, demo-chat cleanup, and message behavior were left unchanged.
 - Source-level review only; simulated network failure/recovery, keyboard and screen-reader checks, and iOS/Android rendering remain pending Preview/device verification.
+
+## Messenger composer accessibility pass (2026-12-03)
+- Added a programmatic name to the message textarea, with distinct wording when editing an existing message; the placeholder is no longer its only accessible name.
+- Preserved the existing Enter-to-send / Shift+Enter-for-new-line behavior and the current auto-growing composer.
+- Source-level review confirms the mobile composer already has a bounded multi-line height and a keyboard-open positioning layer; the precise keyboard gap still requires real iOS/Android viewport testing and was not changed without visual evidence.
+- Screen-reader, keyboard, and physical-device verification remain outstanding.
