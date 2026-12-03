@@ -1841,9 +1841,9 @@ export async function editBackendMessage(
 ) {
   const response =
     await fetch(
-      `${SUPABASE_URL}/rest/v1/messages?id=eq.${encodeURIComponent(
-        messageId
-      )}`,
+      SUPABASE_URL +
+        "/rest/v1/messages?id=eq." +
+        encodeURIComponent(messageId),
       {
         method:
           "PATCH",
@@ -1865,9 +1865,19 @@ export async function editBackendMessage(
       }
     );
 
-  return parseResponse(
-    response
-  );
+  const rows =
+    await parseResponse(response);
+
+  if (
+    !Array.isArray(rows) ||
+    !rows.some((row) => row.id === messageId)
+  ) {
+    throw new Error(
+      "Повідомлення не вдалося оновити. Перевірте доступ до нього."
+    );
+  }
+
+  return rows[0];
 }
 
 export async function deleteBackendMessage(
@@ -1876,15 +1886,19 @@ export async function deleteBackendMessage(
 ) {
   const response =
     await fetch(
-      `${SUPABASE_URL}/rest/v1/messages?id=eq.${encodeURIComponent(
-        messageId
-      )}`,
+      SUPABASE_URL +
+        "/rest/v1/messages?id=eq." +
+        encodeURIComponent(messageId),
       {
         method:
           "PATCH",
         headers:
           headers(
-            session
+            session,
+            {
+              Prefer:
+                "return=representation",
+            }
           ),
         body:
           JSON.stringify({
@@ -1894,7 +1908,17 @@ export async function deleteBackendMessage(
       }
     );
 
-  return parseResponse(
-    response
-  );
+  const rows =
+    await parseResponse(response);
+
+  if (
+    !Array.isArray(rows) ||
+    !rows.some((row) => row.id === messageId)
+  ) {
+    throw new Error(
+      "Повідомлення не вдалося видалити. Перевірте доступ до нього."
+    );
+  }
+
+  return rows[0];
 }
