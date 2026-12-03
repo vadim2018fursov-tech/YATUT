@@ -650,6 +650,8 @@ function CreateEventModal({
     useRef(null);
 
   const eventDialogRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     const dialog = eventDialogRef.current;
@@ -662,7 +664,7 @@ function CreateEventModal({
     function handleKeyDown(event) {
       if (event.key === "Escape") {
         event.preventDefault();
-        if (!submittingRef.current) onClose();
+        if (!submittingRef.current) onCloseRef.current?.();
         return;
       }
       if (event.key !== "Tab") return;
@@ -920,7 +922,7 @@ function CreateEventModal({
     <div
       className="event-modal-backdrop"
       onMouseDown={() => {
-        if (!submittingRef.current) onClose();
+        if (!submittingRef.current) onCloseRef.current?.();
       }}
     >
       <section
