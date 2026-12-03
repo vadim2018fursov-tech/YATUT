@@ -6118,6 +6118,25 @@ function TopBar({
             />
           </button>
 
+          {/* MOBILE SEARCH */}
+
+          <button
+            className="mobile-search-action"
+            type="button"
+            onClick={() =>
+              onNavigate(
+                "search"
+              )
+            }
+            aria-label="Пошук у ЯТУТ"
+            title="Пошук"
+          >
+            <YatutIcon
+              name="search"
+              size={19}
+            />
+          </button>
+
           {/* DESKTOP NOTIFICATIONS */}
 
           <button
