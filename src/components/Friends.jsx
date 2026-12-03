@@ -499,6 +499,16 @@ export default function Friends({
       )
     );
 
+  const [
+    backendError,
+    setBackendError,
+  ] = useState("");
+
+  const [
+    backendRetryCount,
+    setBackendRetryCount,
+  ] = useState(0);
+
   async function refreshBackendPeople() {
     if (
       !authSession?.user?.id
@@ -565,6 +575,9 @@ export default function Friends({
       async () => {
         try {
           await refreshBackendPeople();
+          if (active) {
+            setBackendError("");
+          }
         } catch (
           error
         ) {
@@ -572,6 +585,11 @@ export default function Friends({
             "FRIENDS BACKEND REFRESH ERROR:",
             error
           );
+          if (active) {
+            setBackendError(
+              "Не вдалося завантажити список людей. Перевір з’єднання та спробуй ще раз."
+            );
+          }
         } finally {
           if (
             active
@@ -651,6 +669,7 @@ export default function Friends({
   }, [
     authSession?.user?.id,
     authSession?.access_token,
+    backendRetryCount,
   ]);
 
   useEffect(() => {
@@ -2285,6 +2304,20 @@ export default function Friends({
               }
             </b>
           </header>
+
+          {backendError &&
+            authSession?.user?.id && (
+            <div className="friends-v2-empty" role="alert" aria-live="assertive">
+              <p>{backendError}</p>
+              <button
+                type="button"
+                className="friends-v2-find-button"
+                onClick={() => setBackendRetryCount((count) => count + 1)}
+              >
+                Спробувати ще раз
+              </button>
+            </div>
+          )}
 
           {backendLoading &&
             authSession?.user?.id && (
