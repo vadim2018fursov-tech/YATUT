@@ -658,9 +658,22 @@ function CreateEventModal({
     const previousFocus = document.activeElement;
     const selector = 'button:not([disabled]), input:not([type="hidden"]):not([disabled]):not([hidden]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
     const getFocusable = () => Array.from(dialog?.querySelectorAll(selector) || [])
-      .filter((element) => element.getAttribute("aria-hidden") !== "true");
-    const firstInput = dialog?.querySelector('input:not([type="hidden"]):not([disabled]):not([hidden]), textarea:not([disabled]), select:not([disabled])');
-    (firstInput || getFocusable()[0] || dialog)?.focus();
+      .filter((element) =>
+        element.getAttribute("aria-hidden") !== "true" &&
+        !element.closest('[aria-hidden="true"], [inert]') &&
+        element.getClientRects().length > 0
+      );
+    const focusable = getFocusable();
+    const firstInput = focusable.find((element) =>
+      element.matches('input:not([type="hidden"]), textarea, select')
+    );
+    (firstInput || focusable[0] || dialog)?.focus();
+
+    function keepFocusInside(event) {
+      if (dialog?.contains(event.target)) return;
+      (getFocusable()[0] || dialog)?.focus();
+    }
+
     function handleKeyDown(event) {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -679,8 +692,10 @@ function CreateEventModal({
       }
     }
     dialog?.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("focusin", keepFocusInside);
     return () => {
       dialog?.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("focusin", keepFocusInside);
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
     };
   }, []);
