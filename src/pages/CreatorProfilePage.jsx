@@ -252,6 +252,10 @@ export default function CreatorProfilePage({
               ),
             ]);
 
+          if (!profile) {
+            throw new Error("Creator profile response was empty");
+          }
+
           if (!active) {
             return;
           }
