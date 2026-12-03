@@ -325,3 +325,12 @@ Capture the same viewport and state before/after each visual change:
 - Realtime history refreshes now use a monotonically increasing request sequence. If several database events arrive close together, only the newest completed snapshot is applied; an older response cannot overwrite newer message state or trigger a stale read-mark operation.
 - Existing message ordering, media URL reuse, de-duplication, and backend read-state mapping are preserved.
 - This is a source-level race-condition fix. Multi-account conversation switching, bursty Realtime events, network interruption/reconnect, build, and iOS/Android behavior still require live Preview and device verification.
+
+
+## Realtime reconnect hardening (2026-12-03)
+
+- Added a 15-second connection-establishment timeout. A WebSocket that remains in CONNECTING is closed so the existing close/retry path can recover instead of leaving the channel stuck indefinitely.
+- WebSocket error events now close the affected connection, allowing the close handler to schedule the normal backoff retry.
+- A failed Phoenix channel join now closes the connection and enters the retry path instead of reporting an error while leaving the channel unusable.
+- Connection timeout cleanup is included in the shared timer cleanup path.
+- Validation is source-level only. A live network interruption/recovery test, Supabase Realtime join verification, and browser/device checks remain pending.
