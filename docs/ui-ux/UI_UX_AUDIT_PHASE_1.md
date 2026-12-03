@@ -174,3 +174,11 @@ Capture the same viewport and state before/after each visual change:
 - Added `role="dialog"`, `aria-modal="true"`, and an `aria-labelledby` link to its visible heading.
 - Existing labels wrapping the editor inputs were retained; no visual layout or save/cancel behavior was changed.
 - Focus trapping, initial focus, focus return, Escape handling, and screen-reader/device behavior remain to be verified and are not claimed as complete.
+
+
+## Profile editor keyboard focus management (2026-12-03)
+- Added initial focus to the first available control when the profile editor opens.
+- Added Tab/Shift+Tab focus containment within the dialog, including recovery when focus moves outside it.
+- Escape closes the editor through the existing cancel path; closing restores focus to the Edit Profile trigger.
+- Focusable controls exclude disabled elements. Existing form values, save/cancel actions, and styling are unchanged.
+- Automated build and manual keyboard/screen-reader/device verification are still pending; browser focus behavior must be checked in Preview before considering this complete.
