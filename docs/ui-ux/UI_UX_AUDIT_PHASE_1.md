@@ -160,3 +160,10 @@ Capture the same viewport and state before/after each visual change:
 - Both the standard profile page and unified profile page now label their tab-navigation landmarks in Ukrainian.
 - Active profile sections expose their selected state with `aria-pressed`, while existing tab labels, handlers, and visual classes remain unchanged.
 - Source-level review only; keyboard traversal, screen-reader announcement, and responsive visual checks remain pending Preview/device verification.
+
+
+## Notification card keyboard operation (2026-12-03)
+- The notification card itself previously opened only through pointer activation; its title button was keyboard-accessible, but the remainder of the card was not.
+- Added a focusable card-level action with a contextual accessible name and Enter/Space activation.
+- Keyboard activation is limited to events originating on the card itself, so nested action buttons keep their own behavior and are not triggered twice.
+- Existing pointer behavior, notification actions, and card layout are preserved. Keyboard/screen-reader and device verification remain pending.
