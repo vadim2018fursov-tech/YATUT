@@ -376,3 +376,7 @@ Capture the same viewport and state before/after each visual change:
 
 - A follow-up race review removed the message-history loader's old composer reset, which could otherwise erase a restored draft after a slow network response. Draft hydration now clears the previous chat's composer before reading the new key and ignores stale reads after chat switches.
 - If IndexedDB restoration fails, the client does not interpret the empty fallback as an instruction to delete a previously saved draft. New text entered in that session can still be saved.
+
+- Draft records now also attempt to persist the selected attachment `File` and its media kind in IndexedDB. On restore, the preview URL is recreated from the stored file; switching conversations releases the previous preview.
+- If the browser rejects the attachment write (for example, due to storage quota), the service retries with text/reply data only. Attachment-only drafts are retained when storage succeeds; failed attachment persistence does not block the message text from being saved.
+- Attachment restoration is still unverified on Safari/iOS and Android. Browser storage eviction, quota behavior, and file structured-clone compatibility require live device testing.
