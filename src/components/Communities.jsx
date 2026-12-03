@@ -616,6 +616,7 @@ function CreateCommunityModal({
     >
       <section
         className="community-create-modal"
+        aria-busy={submitting}
         role="dialog"
         aria-modal="true"
         aria-labelledby="community-create-title"
@@ -762,6 +763,8 @@ function CreateCommunityModal({
 
             <input
               autoFocus
+              required
+              aria-required="true"
               maxLength={70}
               value={title}
               onChange={(event) =>
@@ -788,6 +791,9 @@ function CreateCommunityModal({
               </b>
 
               <input
+                required
+                aria-required="true"
+                aria-label="Адреса спільноти латиницею"
                 value={
                   cleanUsername
                 }
@@ -886,6 +892,8 @@ function CreateCommunityModal({
             <div className="community-privacy-grid">
 
               <button
+                type="button"
+                aria-pressed={privacy === "public"}
                 className={
                   privacy ===
                   "public"
@@ -914,6 +922,8 @@ function CreateCommunityModal({
               </button>
 
               <button
+                type="button"
+                aria-pressed={privacy === "private"}
                 className={
                   privacy ===
                   "private"
@@ -975,6 +985,7 @@ function CreateCommunityModal({
         <footer className="community-create-footer">
 
           <button
+            type="button"
             className="community-create-cancel"
             onClick={onClose}
           >
