@@ -3277,6 +3277,16 @@ function Chats({
   ] = useState(false);
 
   const [
+    messagesLoadError,
+    setMessagesLoadError,
+  ] = useState("");
+
+  const [
+    messagesRetryCount,
+    setMessagesRetryCount,
+  ] = useState(0);
+
+  const [
     dialogPositioned,
     setDialogPositioned,
   ] = useState(false);
@@ -5101,11 +5111,14 @@ function Chats({
           !activeChatId
         ) {
           setMessages([]);
+          setMessagesLoadError("");
           setMessagesLoading(false);
           return;
         }
 
         setMessagesLoading(true);
+        setMessagesLoadError("");
+        setMessages([]);
         setDialogPositioned(false);
 
         try {
@@ -5209,6 +5222,9 @@ function Chats({
           );
 
           setMessages([]);
+          setMessagesLoadError(
+            "Не вдалося завантажити повідомлення. Перевір з’єднання та спробуй ще раз."
+          );
         }
 
         setReplyTo(null);
@@ -5230,6 +5246,7 @@ function Chats({
     authSession?.user?.id,
     authSession?.access_token,
     mobileDialogOpen,
+    messagesRetryCount,
   ]);
 
   /* =======================================================
@@ -9923,6 +9940,30 @@ function Chats({
                 className="chat-messages"
               >
 
+                {messagesLoadError && (
+                  <div
+                    className="chat-list-empty"
+                    role="alert"
+                    aria-live="assertive"
+                  >
+                    <YatutIcon name="chats" size={24} />
+                    <strong>Не вдалося завантажити повідомлення</strong>
+                    <span>{messagesLoadError}</span>
+                    <div className="chat-list-empty-actions">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMessagesRetryCount((count) => count + 1)
+                        }
+                      >
+                        <YatutIcon name="arrowRight" size={15} />
+                        Спробувати ще раз
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {!messagesLoadError && (
                 <AnimatePresence
                   initial={false}
                 >
@@ -10026,6 +10067,7 @@ function Chats({
                   }
                 )}
                 </AnimatePresence>
+                )}
 
                 <div
                   ref={
