@@ -2541,9 +2541,16 @@ function Communities({
         community
       );
 
-      await ensureCommunityChat(
-        community
-      );
+      try {
+        await ensureCommunityChat(
+          community
+        );
+      } catch (error) {
+        console.warn(
+          "COMMUNITY CHAT SETUP ERROR:",
+          error
+        );
+      }
 
       const hydrated =
         hydrateCommunity(
