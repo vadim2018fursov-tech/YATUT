@@ -635,9 +635,6 @@ function dedupeChatMessages(
   const byId =
     new Set();
 
-  const recentByFingerprint =
-    new Map();
-
   return [...list]
     .filter(Boolean)
     .sort(
@@ -679,53 +676,8 @@ function dedupeChatMessages(
           );
         }
 
-        const fingerprint = [
-          message.chatId ||
-            "",
-          message.senderId ||
-            "",
-          message.type ||
-            "text",
-          message.text ||
-            "",
-          message.mediaPath ||
-            "",
-          message.fileName ||
-            "",
-        ].join(
-          "::"
-        );
-
-        const createdAt =
-          Number(
-            message.createdAt ||
-            0
-          );
-
-        const previousAt =
-          recentByFingerprint.get(
-            fingerprint
-          );
-
-        if (
-          previousAt &&
-          createdAt &&
-          Math.abs(
-            createdAt -
-              previousAt
-          ) <=
-            3000
-        ) {
-          return false;
-        }
-
-        if (createdAt) {
-          recentByFingerprint.set(
-            fingerprint,
-            createdAt
-          );
-        }
-
+        // Distinct IDs are distinct messages, even when a user sends
+        // identical text twice in quick succession.
         return true;
       }
     );
