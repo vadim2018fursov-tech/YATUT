@@ -717,6 +717,8 @@ function CreateEventModal({
     setSubmitting,
   ] = useState(false);
 
+  const [submitError, setSubmitError] = useState("");
+
   const selectedCategory =
     CATEGORIES.find(
       (item) =>
@@ -798,6 +800,7 @@ function CreateEventModal({
     }
 
     try {
+      setSubmitError("");
       setSubmitting(
         true
       );
@@ -866,6 +869,10 @@ function CreateEventModal({
               : null,
         }
       );
+    } catch (error) {
+      setSubmitError(
+        error?.message || "Не вдалося створити подію. Перевірте з’єднання та спробуйте ще раз."
+      );
     } finally {
       setSubmitting(
         false
@@ -882,6 +889,9 @@ function CreateEventModal({
     >
       <section
         className="event-create-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="event-create-title"
         onMouseDown={(
           event
         ) =>
@@ -894,7 +904,7 @@ function CreateEventModal({
               ЯТУТ ПОДІЇ
             </span>
 
-            <h2>
+            <h2 id="event-create-title">
               Створити подію
             </h2>
           </div>
@@ -1302,6 +1312,12 @@ function CreateEventModal({
             </button>
           )}
         </div>
+
+        {submitError && (
+          <p className="event-create-error" role="alert" aria-live="assertive">
+            {submitError}
+          </p>
+        )}
 
         <footer className="event-create-footer">
           <button
