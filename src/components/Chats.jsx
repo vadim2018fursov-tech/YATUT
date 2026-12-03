@@ -3999,10 +3999,10 @@ function Chats({
   useEffect(() => {
     let active = true;
     draftHydratedKeyRef.current = null;
+    setDraft("");
+    setReplyTo(null);
 
     if (!draftStorageKey) {
-      setDraft("");
-      setReplyTo(null);
       return () => { active = false; };
     }
 
@@ -4015,7 +4015,11 @@ function Chats({
       })
       .catch((error) => {
         console.warn("CHAT DRAFT RESTORE ERROR:", error);
-        if (active) draftHydratedKeyRef.current = draftStorageKey;
+        if (active) {
+          setDraft("");
+          setReplyTo(null);
+          draftHydratedKeyRef.current = draftStorageKey;
+        }
       });
 
     return () => { active = false; };
@@ -5451,9 +5455,7 @@ function Chats({
 
         if (!active) return;
 
-        setReplyTo(null);
         setEditing(null);
-        setDraft("");
         setInfoOpen(false);
         setMessageSearch("");
         setMessageSearchOpen(
