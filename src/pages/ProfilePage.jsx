@@ -170,13 +170,23 @@ export default function ProfilePage({
     if (!editing) return undefined;
 
     const dialog = profileDialogRef.current;
+    const previousFocus = document.activeElement;
     const focusableSelector =
       'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
     const getFocusable = () =>
       Array.from(dialog?.querySelectorAll(focusableSelector) || [])
-        .filter((element) => element.getAttribute("aria-hidden") !== "true");
+        .filter((element) =>
+          element.getAttribute("aria-hidden") !== "true" &&
+          !element.closest('[aria-hidden="true"], [inert]') &&
+          element.getClientRects().length > 0
+        );
 
     getFocusable()[0]?.focus();
+
+    function keepFocusInside(event) {
+      if (dialog?.contains(event.target)) return;
+      (getFocusable()[0] || dialog)?.focus();
+    }
 
     function handleDialogKeyDown(event) {
       if (event.key === "Escape") {
@@ -205,9 +215,15 @@ export default function ProfilePage({
     }
 
     dialog?.addEventListener("keydown", handleDialogKeyDown);
+    document.addEventListener("focusin", keepFocusInside);
     return () => {
       dialog?.removeEventListener("keydown", handleDialogKeyDown);
-      editProfileTriggerRef.current?.focus();
+      document.removeEventListener("focusin", keepFocusInside);
+      const restoreTarget =
+        previousFocus instanceof HTMLElement && previousFocus.isConnected
+          ? previousFocus
+          : editProfileTriggerRef.current;
+      restoreTarget?.focus?.();
     };
   }, [editing]);
 
@@ -946,7 +962,12 @@ export default function ProfilePage({
       ================================================= */}
 
       {editing && (
-        <div className="profile-v2-modal-backdrop">
+        <div
+          className="profile-v2-modal-backdrop"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeEditor();
+          }}
+        >
           <section
             ref={profileDialogRef}
             className="profile-v2-modal"
