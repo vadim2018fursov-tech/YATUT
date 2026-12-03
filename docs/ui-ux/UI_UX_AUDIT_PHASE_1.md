@@ -147,3 +147,10 @@ Capture the same viewport and state before/after each visual change:
 - Added an explicit first-message empty state after a successful request returns no messages; it is not shown during loading or on a failed request.
 - Existing error/retry state takes precedence, and the message list is rendered only after a successful load.
 - Source-level review only; build, loading transition, empty-thread, and device verification remain pending.
+
+## Notifications keyboard-accessibility pass (2026-12-03)
+- Notification titles are now explicit keyboard-operable buttons; users no longer need to click a non-interactive article container to open a notification.
+- The surrounding notification card retains its existing pointer interaction, while the title action stops propagation to avoid duplicate activation.
+- Filter navigation has an accessible landmark name, and each filter exposes its selected state with `aria-pressed`.
+- Preserved notification card layout and mobile title sizing.
+- Source-level review only; keyboard traversal, screen-reader announcements, focus visibility, and mobile visual regression remain pending Preview/device verification.
