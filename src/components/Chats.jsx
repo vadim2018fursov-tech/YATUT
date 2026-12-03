@@ -3464,6 +3464,9 @@ function Chats({
     setAttachment,
   ] = useState(null);
 
+  const attachmentRef = useRef(null);
+  attachmentRef.current = attachment;
+
   const [
     emojiOpen,
     setEmojiOpen,
@@ -4004,6 +4007,12 @@ function Chats({
     draftLoadFailedRef.current = false;
     setDraft("");
     setReplyTo(null);
+
+    if (attachmentRef.current?.url) {
+      revokeMediaPreview(attachmentRef.current.url);
+    }
+
+    attachmentRef.current = null;
     setAttachment(null);
 
     if (!draftStorageKey) {
