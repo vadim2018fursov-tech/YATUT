@@ -243,3 +243,11 @@ Capture the same viewport and state before/after each visual change:
 - The normal empty-feed message is now suppressed while the feed error is active. Previously loaded videos remain visible alongside the retry action when available.
 - This prevents a network/backend failure from being misrepresented as a genuinely empty feed.
 - Source-level verification only; runtime failure/recovery and device checks remain pending.
+
+
+## Event dialog close control correction (2026-12-03)
+
+- A source review found that the event-create dialog close button's accessible-name and disabled attributes had been placed inside the button body rather than on the button element.
+- Moved these attributes into the JSX opening tag. The close control now exposes its intended accessible name and is disabled while submission is in progress; the stray attribute text is no longer rendered as button content.
+- Compared the corresponding community dialog close control and found its attributes correctly placed.
+- Source inspection only; a runtime render/build check is still required.
