@@ -3422,6 +3422,8 @@ function Chats({
 
   const draftHydratedKeyRef = useRef(null);
 
+  const draftLoadFailedRef = useRef(false);
+
   const [
     sending,
     setSending,
@@ -3999,6 +4001,7 @@ function Chats({
   useEffect(() => {
     let active = true;
     draftHydratedKeyRef.current = null;
+    draftLoadFailedRef.current = false;
     setDraft("");
     setReplyTo(null);
 
@@ -4018,6 +4021,7 @@ function Chats({
         if (active) {
           setDraft("");
           setReplyTo(null);
+          draftLoadFailedRef.current = true;
           draftHydratedKeyRef.current = draftStorageKey;
         }
       });
@@ -4035,6 +4039,10 @@ function Chats({
     }
 
     const savedText = draft.trim() ? draft : "";
+
+    if (draftLoadFailedRef.current && !savedText && !replyTo) {
+      return;
+    }
     const savedReply = replyTo
       ? {
           id: replyTo.id,
