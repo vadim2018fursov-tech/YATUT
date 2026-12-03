@@ -4063,7 +4063,12 @@ function Chats({
 
     const savedText = draft.trim() ? draft : "";
 
-    if (draftLoadFailedRef.current && !savedText && !replyTo && !attachment?.file) {
+    if (
+      draftLoadFailedRef.current &&
+      !savedText &&
+      !replyTo &&
+      !attachment?.file
+    ) {
       return;
     }
     const savedReply = replyTo
