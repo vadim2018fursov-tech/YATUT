@@ -623,7 +623,7 @@ export default function PulsePage({
                     </div>
                   )
                 )
-              ) : (
+              ) : feedError ? null : (
                 <div className="pulse-active-mode__empty">
                   <strong>
                     {activeTab ===
