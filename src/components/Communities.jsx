@@ -518,6 +518,40 @@ function CreateCommunityModal({
   const avatarRef =
     useRef(null);
 
+  const communityDialogRef = useRef(null);
+
+  useEffect(() => {
+    const dialog = communityDialogRef.current;
+    const previousFocus = document.activeElement;
+    const selector = 'button:not([disabled]), input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+    const getFocusable = () => Array.from(dialog?.querySelectorAll(selector) || [])
+      .filter((element) => element.getAttribute("aria-hidden") !== "true");
+    const firstInput = dialog?.querySelector('input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled])');
+    (firstInput || getFocusable()[0] || dialog)?.focus();
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        if (!submitting) onClose();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = getFocusable();
+      if (!items.length) { event.preventDefault(); dialog?.focus(); return; }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog?.contains(document.activeElement))) {
+        event.preventDefault(); last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog?.contains(document.activeElement))) {
+        event.preventDefault(); first.focus();
+      }
+    }
+    dialog?.addEventListener("keydown", handleKeyDown);
+    return () => {
+      dialog?.removeEventListener("keydown", handleKeyDown);
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
+    };
+  }, []);
+
   const coverRef =
     useRef(null);
 
@@ -616,6 +650,8 @@ function CreateCommunityModal({
     >
       <section
         className="community-create-modal"
+        ref={communityDialogRef}
+        tabIndex={-1}
         aria-busy={submitting}
         role="dialog"
         aria-modal="true"
@@ -639,6 +675,7 @@ function CreateCommunityModal({
           <button
             type="button"
             aria-label="Закрити вікно створення спільноти"
+            disabled={submitting}
             onClick={
               onClose
             }
