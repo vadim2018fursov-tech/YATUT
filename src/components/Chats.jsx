@@ -35,6 +35,12 @@ import {
 } from "../storage/database";
 
 import {
+  loadChatDraft,
+  saveChatDraft,
+  deleteChatDraft,
+} from "../services/chatDraftService";
+
+import {
   createBackendGroupChat,
   createChatClientMessageId,
   deleteBackendMessage,
@@ -3414,6 +3420,8 @@ function Chats({
     setDraft,
   ] = useState("");
 
+  const draftHydratedKeyRef = useRef(null);
+
   const [
     sending,
     setSending,
@@ -3982,6 +3990,72 @@ function Chats({
         chat.id ===
         activeChatId
     );
+
+  const draftStorageKey =
+    authSession?.user?.id && activeChat?.id
+      ? `v1:${authSession.user.id}:${activeChat.id}`
+      : null;
+
+  useEffect(() => {
+    let active = true;
+    draftHydratedKeyRef.current = null;
+
+    if (!draftStorageKey) {
+      setDraft("");
+      setReplyTo(null);
+      return () => { active = false; };
+    }
+
+    loadChatDraft(draftStorageKey)
+      .then((savedDraft) => {
+        if (!active) return;
+        setDraft(savedDraft?.text || "");
+        setReplyTo(savedDraft?.replyTo || null);
+        draftHydratedKeyRef.current = draftStorageKey;
+      })
+      .catch((error) => {
+        console.warn("CHAT DRAFT RESTORE ERROR:", error);
+        if (active) draftHydratedKeyRef.current = draftStorageKey;
+      });
+
+    return () => { active = false; };
+  }, [draftStorageKey]);
+
+  useEffect(() => {
+    if (
+      !draftStorageKey ||
+      draftHydratedKeyRef.current !== draftStorageKey ||
+      editing
+    ) {
+      return;
+    }
+
+    const savedText = draft.trim() ? draft : "";
+    const savedReply = replyTo
+      ? {
+          id: replyTo.id,
+          senderId: replyTo.senderId || null,
+          type: replyTo.type || "text",
+          text: String(replyTo.text || "").slice(0, 1000),
+          backend: Boolean(replyTo.backend),
+        }
+      : null;
+
+    if (!savedText && !savedReply) {
+      deleteChatDraft(draftStorageKey).catch((error) => {
+        console.warn("CHAT DRAFT CLEAR ERROR:", error);
+      });
+      return;
+    }
+
+    saveChatDraft(draftStorageKey, {
+      text: savedText,
+      replyTo: savedReply,
+      updatedAt: Date.now(),
+    }).catch((error) => {
+      console.warn("CHAT DRAFT SAVE ERROR:", error);
+    });
+  }, [draftStorageKey, draft, replyTo, editing]);
 
   const activePerson =
     activeChat?.personId
@@ -8013,12 +8087,14 @@ function Chats({
 
         if (
           !pendingIdentity ||
+          pendingIdentity.chatId !== activeChat.id ||
           pendingIdentity.text !== text ||
           pendingIdentity.replyToId !== replyToId ||
           pendingIdentity.file !== (attachment?.file || null) ||
           pendingIdentity.kind !== (attachment?.type || "text")
         ) {
           pendingSendIdentityRef.current = {
+            chatId: activeChat.id,
             text,
             replyToId,
             file: attachment?.file || null,
