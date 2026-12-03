@@ -309,3 +309,11 @@ Capture the same viewport and state before/after each visual change:
 - The UI now reports that forwarding involving cloud chats is not yet available instead of creating a local-only message that could be mistaken for a persisted cloud send.
 - This is a correctness guard, not implementation of cloud forwarding. Cloud-to-cloud forwarding (including media/storage handling and forwarded-message metadata) remains outstanding.
 - Validation is source-level only; browser, multi-account, and device verification remain pending.
+
+
+## Messenger cloud edit/delete confirmation
+
+- Cloud message edit and soft-delete requests now request returned rows and verify that the targeted message was actually updated. A successful HTTP response with no matching row is no longer treated as a successful action.
+- Messenger catches these failures, displays a user-facing error, and keeps the message in the local list instead of silently presenting an unconfirmed edit/delete.
+- Media object cleanup remains best-effort after the message soft-delete is confirmed; a storage cleanup failure is logged and does not undo the message deletion.
+- Validation is source-level only. Supabase RLS behavior, multi-user synchronization, browser interaction, and device checks still require a live Preview and authenticated test accounts.
