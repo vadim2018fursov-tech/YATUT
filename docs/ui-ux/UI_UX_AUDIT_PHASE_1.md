@@ -268,3 +268,12 @@ Capture the same viewport and state before/after each visual change:
 - Added accessible names to icon-only close actions and the forward search field; forward actions identify the destination chat.
 - Group member selection exposes its selected state with `aria-pressed`; modal action buttons explicitly use `type="button"`.
 - Existing chat creation and message-forwarding handlers were preserved. Source-level verification only; build, keyboard, screen-reader, and iOS/Android runtime checks remain pending.
+
+
+## Messenger composer follow-up
+
+- Added explicit button types and accessible labels to the chat attachment, emoji, voice-recording, and send controls.
+- Added a polite status announcement for chat feedback to assistive technology.
+- Reset hidden file-input values after selection so the same file can be selected again after removal or a failed send.
+- Existing duplicate-send protection and the 50 MB attachment guard were reviewed and retained. Backend upload/send errors already surface through the chat toast.
+- Verification remains source-level only; browser, assistive-technology, and device checks are still pending.
