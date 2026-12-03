@@ -122,3 +122,9 @@ Capture the same viewport and state before/after each visual change:
 - Successful refresh clears the error; existing Realtime and periodic refresh behavior is retained.
 - No demo people are injected into the authenticated backend list.
 - Source-level review only; offline behavior, retry recovery, keyboard and screen-reader checks remain pending Preview/device verification.
+
+## Messenger chat-list failure recovery pass (2026-12-03)
+- Authenticated and local chat-list load failures now produce an explicit accessible error state instead of silently appearing as an empty inbox.
+- Added a retry action that re-runs the existing initial chat load; successful load clears the prior error.
+- The loading indicator is now announced as a polite status. Existing chat ordering, Realtime refresh, demo-chat cleanup, and message behavior were left unchanged.
+- Source-level review only; simulated network failure/recovery, keyboard and screen-reader checks, and iOS/Android rendering remain pending Preview/device verification.
