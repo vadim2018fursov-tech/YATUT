@@ -277,3 +277,12 @@ Capture the same viewport and state before/after each visual change:
 - Reset hidden file-input values after selection so the same file can be selected again after removal or a failed send.
 - Existing duplicate-send protection and the 50 MB attachment guard were reviewed and retained. Backend upload/send errors already surface through the chat toast.
 - Verification remains source-level only; browser, assistive-technology, and device checks are still pending.
+
+
+### Voice recorder reliability and accessibility
+
+- Recorder errors now stop active microphone tracks and clear the recording timer immediately, rather than leaving the microphone capture running after an error.
+- Microphone startup failures also release any stream acquired before the failure.
+- Recording status and error text are announced politely to assistive technology.
+- Existing Safari-compatible stop/requestData handling and cancel behavior were retained.
+- Source-level review only; real microphone permission, recording, playback and upload flows still require browser/device testing.
