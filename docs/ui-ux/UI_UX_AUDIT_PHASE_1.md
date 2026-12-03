@@ -91,4 +91,5 @@ Capture the same viewport and state before/after each visual change:
 - Poll option controls now expose their selected state with `aria-pressed`.
 - Like and save actions now expose their toggled state with `aria-pressed`; the comment action exposes its expanded/collapsed state and a matching accessible name.
 - Existing visual treatment, labels, and feed interaction handlers were preserved. No backend, data model, or publication behavior was changed.
+- Comment and reply reaction controls now expose their pressed/unpressed state; reply groups have a contextual accessible name.
 - Verification is limited to source inspection. Keyboard and screen-reader testing remain outstanding.
