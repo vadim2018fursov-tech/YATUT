@@ -8313,7 +8313,8 @@ function Chats({
   const sendVoice =
     async (
       blob,
-      duration
+      duration,
+      retryClientMessageId = null
     ) => {
       if (
         !activeChat ||
@@ -8355,7 +8356,7 @@ function Chats({
               chatId: voiceChatId,
               blob,
               durationMs: voiceDurationMs,
-              clientMessageId: createChatClientMessageId(),
+              clientMessageId: retryClientMessageId || createChatClientMessageId(),
             };
           }
 
@@ -8540,6 +8541,7 @@ function Chats({
           chatId: activeChat.id,
           blob,
           duration,
+          clientMessageId: pendingVoiceIdentityRef.current?.clientMessageId || retryClientMessageId || null,
         });
         setVoiceOpen(
           false
@@ -10582,7 +10584,7 @@ function Chats({
                   <button
                     type="button"
                     disabled={sending}
-                    onClick={() => sendVoice(failedVoice.blob, failedVoice.duration)}
+                    onClick={() => sendVoice(failedVoice.blob, failedVoice.duration, failedVoice.clientMessageId)}
                   >
                     Повторити
                   </button>
