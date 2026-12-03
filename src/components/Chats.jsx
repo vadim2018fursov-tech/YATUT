@@ -9383,7 +9383,7 @@ function Chats({
                 role="alert"
                 aria-live="assertive"
               >
-                <YatutIcon name="alertCircle" size={24} />
+                <YatutIcon name="chats" size={24} />
                 <strong>Не вдалося завантажити чати</strong>
                 <span>{chatsLoadError}</span>
                 <div className="chat-list-empty-actions">
@@ -9393,7 +9393,7 @@ function Chats({
                       setChatsRetryCount((count) => count + 1)
                     }
                   >
-                    <YatutIcon name="refreshCw" size={15} />
+                    <YatutIcon name="arrowRight" size={15} />
                     Спробувати ще раз
                   </button>
                 </div>
