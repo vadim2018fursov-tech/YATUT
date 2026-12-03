@@ -9940,6 +9940,19 @@ function Chats({
                 className="chat-messages"
               >
 
+                {messagesLoading && !messagesLoadError && (
+                  <div
+                    className="chat-list-loading"
+                    role="status"
+                    aria-live="polite"
+                    aria-label="Завантаження повідомлень"
+                  >
+                    <span className="chat-list-loading-dot" />
+                    <span className="chat-list-loading-dot" />
+                    <span className="chat-list-loading-dot" />
+                  </div>
+                )}
+
                 {messagesLoadError && (
                   <div
                     className="chat-list-empty"
@@ -9963,7 +9976,18 @@ function Chats({
                   </div>
                 )}
 
-                {!messagesLoadError && (
+                {!messagesLoading && !messagesLoadError && messages.length === 0 && (
+                  <div
+                    className="chat-list-empty"
+                    role="status"
+                  >
+                    <YatutIcon name="chats" size={24} />
+                    <strong>Поки немає повідомлень</strong>
+                    <span>Напиши першим, щоб розпочати розмову</span>
+                  </div>
+                )}
+
+                {!messagesLoading && !messagesLoadError && messages.length > 0 && (
                 <AnimatePresence
                   initial={false}
                 >
