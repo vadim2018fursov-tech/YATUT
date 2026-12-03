@@ -317,3 +317,11 @@ Capture the same viewport and state before/after each visual change:
 - Messenger catches these failures, displays a user-facing error, and keeps the message in the local list instead of silently presenting an unconfirmed edit/delete.
 - Media object cleanup remains best-effort after the message soft-delete is confirmed; a storage cleanup failure is logged and does not undo the message deletion.
 - Validation is source-level only. Supabase RLS behavior, multi-user synchronization, browser interaction, and device checks still require a live Preview and authenticated test accounts.
+
+
+## Messenger stale-response protection (2026-12-03)
+
+- Conversation history loading now cancels its state updates when the effect is cleaned up, so a slower request for a previously selected chat cannot replace the messages of the newly selected chat.
+- Realtime history refreshes now use a monotonically increasing request sequence. If several database events arrive close together, only the newest completed snapshot is applied; an older response cannot overwrite newer message state or trigger a stale read-mark operation.
+- Existing message ordering, media URL reuse, de-duplication, and backend read-state mapping are preserved.
+- This is a source-level race-condition fix. Multi-account conversation switching, bursty Realtime events, network interruption/reconnect, build, and iOS/Android behavior still require live Preview and device verification.
