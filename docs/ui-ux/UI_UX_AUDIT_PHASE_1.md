@@ -353,3 +353,12 @@ Capture the same viewport and state before/after each visual change:
 - The in-memory retry-attempt cache now prunes expired failed attempts and applies a bounded size policy, preventing abandoned retry fingerprints from accumulating indefinitely during a long session.
 - Existing behavior remains: the send attempt retains its client_message_id after an uncertain failure, allowing a retry in the same page session to safely reconcile with a message that may already have reached the database.
 - Validation is source-level only. Duplicate-submit behavior, network interruption after server commit, PostgREST conflict resolution, and real Supabase RLS/index behavior require integration testing.
+
+
+## Retry-safe attachment sends (2026-12-03)
+
+- The composer now creates and retains a client_message_id for a pending cloud send. The identity remains stable when the same text/attachment/reply is retried after a failed or ambiguous request, even if the retry uploads the attachment to a new Storage path.
+- Editing the draft text, reply target, attachment object, or attachment kind creates a new pending identity; successful completion clears it.
+- If the server confirms an already-created message from an earlier attempt, a newly uploaded but unused duplicate media object is removed best-effort rather than left orphaned in chat-media.
+- The service exports its UUID generator for the composer and validates the sender and target conversation on idempotency lookup.
+- Validation is source-level only. Real Storage cleanup permissions, duplicate submission under poor connectivity, and Supabase unique-index/RLS behavior remain unverified without a live test environment.
