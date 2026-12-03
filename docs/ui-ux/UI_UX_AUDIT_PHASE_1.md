@@ -222,3 +222,10 @@ Capture the same viewport and state before/after each visual change:
 - Closing the editor restores focus to the element that actually opened it, with the edit button as a fallback if that element no longer exists.
 - Clicking the backdrop dismisses the dialog; clicks inside the dialog do not.
 - Escape dismissal remains supported. Manual keyboard, screen-reader and mobile touch verification remain outstanding.
+
+
+## PULSE mock-content cleanup (2026-12-03)
+- Removed an unused feed-merging helper and the remaining mock-data fallback used by the PULSE Wave continuation action.
+- The action now opens a Wave only when a real backend Wave exists; otherwise it routes to the existing Wave creation flow.
+- This prevents a demo recommendation from being opened as though it were a real user publication.
+- Source-level change only. Automated build, Vercel Preview, and real account/device checks are still pending.
