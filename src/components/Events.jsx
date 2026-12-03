@@ -3373,10 +3373,7 @@ function Events({
           error
         );
 
-        window.alert(
-          error?.message ||
-          "Не вдалося створити подію."
-        );
+        throw error;
       }
 
       return;
