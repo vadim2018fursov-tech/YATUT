@@ -519,6 +519,8 @@ function CreateCommunityModal({
     useRef(null);
 
   const communityDialogRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     const dialog = communityDialogRef.current;
@@ -531,7 +533,7 @@ function CreateCommunityModal({
     function handleKeyDown(event) {
       if (event.key === "Escape") {
         event.preventDefault();
-        if (!submittingRef.current) onClose();
+        if (!submittingRef.current) onCloseRef.current?.();
         return;
       }
       if (event.key !== "Tab") return;
@@ -647,7 +649,7 @@ function CreateCommunityModal({
     <div
       className="community-modal-backdrop"
       onClick={() => {
-        if (!submittingRef.current) onClose();
+        if (!submittingRef.current) onCloseRef.current?.();
       }}
     >
       <section
