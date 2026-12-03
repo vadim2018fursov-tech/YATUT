@@ -1,0 +1,104 @@
+# ЯТУТ — UI/UX audit, phase 1
+
+Date: 2026-12-03
+Scope: source-code review of `main`; no production runtime or physical-device inspection was performed.
+
+## Verified findings
+
+### P0 — protect existing behavior during visual refactoring
+- The frontend has a large legacy stylesheet (`src/App.css`, approximately 406 KB) and a substantial mobile override (`src/mobile-app-hotfix.css`, approximately 88 KB).
+- `src/main.jsx` imports many sequential feature-specific style layers. The cascade is therefore part of the current UI behavior; deleting or consolidating styles without visual regression evidence is unsafe.
+- Action: preserve existing styles while adding isolated, reviewable fixes. Consolidation requires screenshot baselines for all major routes and both themes.
+
+### P1 — keyboard and motion accessibility
+- The base stylesheet resets outlines on controls, so keyboard focus must be restored explicitly at the final cascade layer.
+- Added `src/styles/accessibility-foundation-v1.css` to restore a high-visibility `:focus-visible` indicator, respect `prefers-reduced-motion`, and provide a forced-colors focus treatment.
+- Existing motion and visual foundation files also contain reduced-motion rules. The new layer intentionally provides a final global safeguard rather than removing existing behavior.
+
+### P1 — mobile layout guardrails already present
+- `src/styles/visual-foundation-v5.css` already defines a 44px minimum touch token and applies it to selected high-frequency controls.
+- It also accounts for the bottom safe area and constrains horizontal overflow.
+- `src/mobile-app-hotfix.css` sets 16px form-control text on mobile, which helps avoid iOS Safari input zoom.
+- Action: do not add blanket minimum sizes to every link or button; that could distort dense navigation and inline actions. Audit remaining high-frequency controls by screen capture.
+
+### P2 — design-system governance
+- `src/styles/tokens.css` contains brand, semantic, surface, typography, spacing, radius, motion, layout and z-index tokens.
+- Action: future component changes should consume these tokens instead of introducing new one-off values. Migrate legacy values incrementally, with screenshots and route-level checks.
+
+## Required visual regression matrix
+
+Capture the same viewport and state before/after each visual change:
+
+| Area | Mobile | Desktop | Light | Dark |
+|---|---:|---:|---:|---:|
+| App shell and navigation | Required | Required | Required | Required |
+| Feed and post composer | Required | Required | Required | Required |
+| Profile and friends | Required | Required | Required | Required |
+| Messenger and keyboard | Required | Required | Required | Required |
+| PULSE browse/create | Required | Required | Required | Required |
+| Communities and events | Required | Required | Required | Required |
+| Settings, dialogs and forms | Required | Required | Required | Required |
+
+## Manual accessibility checks
+
+- Keyboard-only: every actionable control can receive focus and the focus indicator is visible.
+- Reduced motion: enable the OS reduced-motion setting and confirm non-essential transitions/animations are suppressed.
+- Contrast: verify text, icon, border and focus-indicator contrast in both themes.
+- Zoom/reflow: verify at 200% zoom and narrow viewport widths without horizontal page scrolling.
+- Touch: verify key actions have usable hit areas and are not crowded by adjacent controls.
+- Forms: verify every input has a programmatic label, errors are announced, and disabled/loading states are distinguishable.
+- Dialogs: verify focus enters the dialog, remains contained while open, and returns to the trigger on close.
+
+## App shell review — 2026-12-03
+
+- The top bar source places the ЯТУТ brand first, search immediately after it, and account/actions at the right. On narrow screens the desktop search control is hidden; mobile search affordance is handled separately in the responsive header.
+- The mobile navigation preserves its existing item order and container geometry.
+- The prior active navigation treatment applied a per-item pseudo-element pill, subtle shadow and vertical translation. This conflicted with the approved icon + label only active state.
+- Removed the lazy-loaded WebGL/3D navigation decoration from `src/App.jsx`, eliminating that decorative client-side load.
+- Added `src/styles/navigation-ux-v1.css` as the final navigation override: active state is color-only; no per-item pill, background, shadow, transform or icon filter. The wet-glass outer container and safe-area placement remain intact.
+- This is source-level verification only. A successful Vercel Preview build does not substitute for visual QA on real devices.
+
+
+- Follow-up: `TopBar` had no mobile search button even though the responsive CSS reserved and displayed `.mobile-search-action`; the desktop search pill is hidden under 767px. Added the missing accessible search button to the header actions, routing to the existing `search` page. Existing CSS supplies the mobile-only visibility and compact touch target.
+- Source inspection confirms the search page has a dedicated mobile layout and a full-width search field. Device-level fit and tap testing remain outstanding.
+
+
+## Feed composer accessibility pass — 2026-12-03
+
+- Source review found that the post text area and several contextual inputs relied on placeholders without programmatic names.
+- Added explicit accessible names to the post body, location, poll question, each poll option, photo/video file inputs, and media-removal control.
+- Existing visual labels and interaction behavior were preserved; no feed data flow or publishing logic was changed.
+- This is a source-level accessibility improvement. Screen-reader and keyboard verification still need manual testing.
+
+## Validation status
+
+- Vercel Preview reported success for PR #12 head `96398c50d03ce0ecf16b8b93d9eb51faf1b47d41`.
+- No screenshot comparison or physical iOS/Android testing has been completed.
+- No production deployment, database migration, merge, or paid service was used.
+
+## Next implementation sequence
+
+1. Obtain visual baselines for app shell, feed, profile, messenger and PULSE in mobile/desktop and light/dark modes.
+2. Fix the highest-impact layout inconsistencies one route at a time.
+3. Audit form labels, error announcements, dialog focus management and touch targets.
+4. Consolidate duplicated CSS only after route-level regression checks pass.
+
+
+## Feed post and comment accessibility pass — 2026-12-03
+
+- Added an explicit accessible region name for the comments section and a contextual accessible name for the comment composer, including reply-to-author state.
+- Added an accessible name to the comment send control so its arrow-only visual treatment is announced as an action.
+- Poll option controls now expose their selected state with `aria-pressed`.
+- Like and save actions now expose their toggled state with `aria-pressed`; the comment action exposes its expanded/collapsed state and a matching accessible name.
+- Existing visual treatment, labels, and feed interaction handlers were preserved. No backend, data model, or publication behavior was changed.
+- Comment and reply reaction controls now expose their pressed/unpressed state; reply groups have a contextual accessible name.
+- Verification is limited to source inspection. Keyboard and screen-reader testing remain outstanding.
+
+
+## Messenger call controls accessibility pass — 2026-12-03
+
+- Audio call controls now announce the microphone's current action (enable/disable) and expose its active state.
+- Video call controls now announce the camera's current action (enable/disable) and expose its active state.
+- The call-end control now has an explicit accessible name.
+- Existing icons, visual layout, and call handlers were preserved. No call signaling or media behavior was changed.
+- Source-level verification only; keyboard and screen-reader testing on iOS/Android remain outstanding.
