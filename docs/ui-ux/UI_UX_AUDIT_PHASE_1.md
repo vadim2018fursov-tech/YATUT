@@ -82,3 +82,13 @@ Capture the same viewport and state before/after each visual change:
 2. Fix the highest-impact layout inconsistencies one route at a time.
 3. Audit form labels, error announcements, dialog focus management and touch targets.
 4. Consolidate duplicated CSS only after route-level regression checks pass.
+
+
+## Feed post and comment accessibility pass — 2026-12-03
+
+- Added an explicit accessible region name for the comments section and a contextual accessible name for the comment composer, including reply-to-author state.
+- Added an accessible name to the comment send control so its arrow-only visual treatment is announced as an action.
+- Poll option controls now expose their selected state with `aria-pressed`.
+- Like and save actions now expose their toggled state with `aria-pressed`; the comment action exposes its expanded/collapsed state and a matching accessible name.
+- Existing visual treatment, labels, and feed interaction handlers were preserved. No backend, data model, or publication behavior was changed.
+- Verification is limited to source inspection. Keyboard and screen-reader testing remain outstanding.
