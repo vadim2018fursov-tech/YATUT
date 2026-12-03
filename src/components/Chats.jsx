@@ -2722,7 +2722,10 @@ function MessageBubble({
           ref={
             menuTriggerRef
           }
+          type="button"
           className="message-more-trigger"
+          aria-label="Дії з повідомленням"
+          aria-expanded={menu}
           onClick={() => {
             if (!menu) {
               updateMessageActionPlacement();
@@ -2741,6 +2744,8 @@ function MessageBubble({
             ref={
               menuRef
             }
+            role="group"
+            aria-label="Дії з повідомленням"
             className={`message-action-menu message-action-menu-${actionPlacement}`}
             initial={{
               opacity: 0,
@@ -2802,6 +2807,7 @@ function MessageBubble({
             <div className="message-action-separator" />
 
             <button
+              type="button"
               onClick={() => {
                 onReply(message);
                 setMenu(false);
@@ -2818,6 +2824,7 @@ function MessageBubble({
             </button>
 
             <button
+              type="button"
               onClick={() => {
                 onForward(
                   message
@@ -2836,6 +2843,7 @@ function MessageBubble({
             </button>
 
             <button
+              type="button"
               onClick={() => {
                 onPin(message);
                 setMenu(false);
@@ -2857,6 +2865,7 @@ function MessageBubble({
               message.type ===
                 "text" && (
                 <button
+                  type="button"
                   onClick={() => {
                     onEdit(
                       message
@@ -2879,6 +2888,7 @@ function MessageBubble({
 
             {mine && (
               <button
+                type="button"
                 className="danger"
                 onClick={() => {
                   onDelete(
@@ -2903,7 +2913,10 @@ function MessageBubble({
         </AnimatePresence>
 
         <button
+          type="button"
           className="message-reaction-trigger"
+          aria-label="Додати реакцію"
+          aria-expanded={reactions}
           onClick={() => {
             if (!reactions) {
               updateMessageActionPlacement();
@@ -2956,6 +2969,8 @@ function MessageBubble({
               (emoji) => (
                 <button
                   key={emoji}
+                  type="button"
+                  aria-label={`Реакція ${emoji}`}
                   onClick={() => {
                     onReaction(
                       message.id,
