@@ -896,14 +896,19 @@ export default function ProfilePage({
 
       {editing && (
         <div className="profile-v2-modal-backdrop">
-          <section className="profile-v2-modal">
+          <section
+            className="profile-v2-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="profile-v2-modal-title"
+          >
             <header>
               <div>
                 <Edit3
                   size={18}
                 />
 
-                <strong>
+                <strong id="profile-v2-modal-title">
                   Редагувати профіль
                 </strong>
               </div>
