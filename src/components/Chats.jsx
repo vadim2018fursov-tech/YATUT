@@ -1361,11 +1361,14 @@ function VoiceRecorder({
 
           recorder.onerror =
             () => {
+              stopTracks();
+
               if (
                 mounted
               ) {
+                setReady(false);
                 setError(
-                  "Не вдалося записати голосове."
+                  "Не вдалося записати голосове. Скасуйте запис і спробуйте ще раз."
                 );
               }
             };
@@ -1394,6 +1397,9 @@ function VoiceRecorder({
             "VOICE RECORDER ERROR:",
             recordError
           );
+
+          stopTracks();
+          setReady(false);
 
           setError(
             recordError?.name ===
@@ -1531,6 +1537,9 @@ function VoiceRecorder({
           ? "has-error"
           : "is-recording"
       }`.trim()}
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
     >
       <button
         type="button"
