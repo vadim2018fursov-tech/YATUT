@@ -107,3 +107,11 @@ Capture the same viewport and state before/after each visual change:
 - Added an explicit accessible name to the people-search field in the Friends toolbar; it no longer relies on placeholder text as its only programmatic name.
 - Preserved the existing visual layout, search state, and filtering behavior.
 - Source-level review only; keyboard, screen-reader, and physical-device verification remain pending.
+
+## PULSE creator profile reliability and accessibility pass (2026-12-03)
+- Real creator profile loading now exposes an accessible polite status while data is loading.
+- A failed or empty backend profile response no longer silently falls back to a demo creator; the page presents an explicit error and a retry action.
+- Retry re-runs the profile, media, and social-state load through the existing effect; the existing Realtime refresh path remains intact.
+- Creator profile section navigation now has an accessible landmark name and exposes the selected section with `aria-pressed`.
+- Added visual treatment and keyboard focus styling for the retry action without changing the established creator-profile layout.
+- Source-level review only. Network-failure/retry behavior, keyboard navigation, screen-reader output, and iOS/Android rendering still require Preview and device verification.
