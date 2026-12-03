@@ -558,6 +558,9 @@ function CreateCommunityModal({
     "Поважайте інших учасників.\nБез спаму."
   );
 
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+
   const [
     avatar,
     setAvatar,
@@ -613,6 +616,9 @@ function CreateCommunityModal({
     >
       <section
         className="community-create-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="community-create-title"
         onClick={(event) =>
           event.stopPropagation()
         }
@@ -624,12 +630,14 @@ function CreateCommunityModal({
               ЯТУТ
             </span>
 
-            <h2>
+            <h2 id="community-create-title">
               Нова спільнота
             </h2>
           </div>
 
           <button
+            type="button"
+            aria-label="Закрити вікно створення спільноти"
             onClick={
               onClose
             }
@@ -647,6 +655,7 @@ function CreateCommunityModal({
 
             <input
               ref={coverRef}
+              aria-label="Файл обкладинки спільноти"
               hidden
               type="file"
               accept="image/*"
@@ -672,6 +681,7 @@ function CreateCommunityModal({
             )}
 
             <button
+              type="button"
               onClick={() =>
                 coverRef.current?.click()
               }
@@ -689,6 +699,7 @@ function CreateCommunityModal({
 
             <input
               ref={avatarRef}
+              aria-label="Файл аватара спільноти"
               hidden
               type="file"
               accept="image/*"
@@ -703,6 +714,8 @@ function CreateCommunityModal({
             />
 
             <button
+              type="button"
+              aria-label="Додати або змінити аватар спільноти"
               className="community-create-avatar"
               onClick={() =>
                 avatarRef.current?.click()
@@ -953,6 +966,12 @@ function CreateCommunityModal({
 
         </div>
 
+        {submitError && (
+          <p className="community-create-error" role="alert" aria-live="assertive">
+            {submitError}
+          </p>
+        )}
+
         <footer className="community-create-footer">
 
           <button
@@ -963,12 +982,17 @@ function CreateCommunityModal({
           </button>
 
           <button
+            type="button"
             className="community-create-submit"
             disabled={
-              !canCreate
+              !canCreate || submitting
             }
-            onClick={() =>
-              onCreate({
+            onClick={async () => {
+              if (!canCreate || submitting) return;
+              setSubmitError("");
+              setSubmitting(true);
+              try {
+                await onCreate({
                 title:
                   title.trim(),
 
@@ -1002,10 +1026,15 @@ function CreateCommunityModal({
                         item.trim()
                     )
                     .filter(Boolean),
-              })
-            }
+                });
+              } catch (error) {
+                setSubmitError(error?.message || "Не вдалося створити спільноту. Спробуйте ще раз.");
+              } finally {
+                setSubmitting(false);
+              }
+            }}
           >
-            Створити
+            {submitting ? "Створюємо..." : "Створити"}
           </button>
 
         </footer>
