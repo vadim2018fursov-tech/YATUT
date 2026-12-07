@@ -1,3 +1,4 @@
+import "../styles/pulse-watch.css";
 import {
   Bell,
   Bookmark,
