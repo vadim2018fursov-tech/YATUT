@@ -17,6 +17,7 @@ import {
 } from "../services/pulseLiveService";
 
 import { shareYatutItem } from "../utils/shareYatutItem";
+import PulseLiveViewerPlayer from "../components/PulseLiveViewerPlayer";
 
 function initials(value = "") {
   return String(value).trim().slice(0, 1).toUpperCase() || "Я";
@@ -279,22 +280,7 @@ export default function LivePage({
       ) : (
         <div className="pulse-live-layout">
           <main className="pulse-live-main">
-            <section className="pulse-live-player">
-              <div className="pulse-live-player__shade" />
-              <div className="pulse-live-player__top">
-                <span className="pulse-live-player__live"><i /> LIVE</span>
-                <span className="pulse-live-player__viewers">
-                  <Eye size={14} />
-                  Трансляція
-                </span>
-              </div>
-              <div className="pulse-live-player__center">
-                <span className="pulse-live-player__pulse"><Radio size={29} /></span>
-                <small>ВІДЕОПОТІК</small>
-                <strong>Підключення відеопотоку ще не завершено</strong>
-                <p>Ми не показуємо фальшиве відео або вигадану кількість глядачів.</p>
-              </div>
-            </section>
+            <PulseLiveViewerPlayer session={authSession} stream={activeStream} />
 
             <section className="pulse-live-info">
               <div className="pulse-live-info__title">
