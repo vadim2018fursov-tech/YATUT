@@ -35,7 +35,14 @@ import {
 } from "../storage/database";
 
 import {
+  loadChatDraft,
+  saveChatDraft,
+  deleteChatDraft,
+} from "../services/chatDraftService";
+
+import {
   createBackendGroupChat,
+  createChatClientMessageId,
   deleteBackendMessage,
   editBackendMessage,
   getBackendOtherReadAt,
@@ -68,6 +75,62 @@ import {
   getBackendRelationships,
   setBackendBlocked,
 } from "../services/socialBackendService";
+
+function useChatModalFocus(dialogRef, onClose) {
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    const previousFocus = document.activeElement;
+    const selector = 'button:not([disabled]), input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+    const getFocusable = () => Array.from(dialog?.querySelectorAll(selector) || [])
+      .filter((element) =>
+        element.getAttribute("aria-hidden") !== "true" &&
+        !element.closest('[aria-hidden="true"], [inert]') &&
+        element.getClientRects().length > 0
+      );
+
+    (dialog?.querySelector("[autofocus]") || getFocusable()[0] || dialog)?.focus();
+
+    function keepFocusInside(event) {
+      if (dialog?.contains(event.target)) return;
+      (getFocusable()[0] || dialog)?.focus();
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onCloseRef.current?.();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = getFocusable();
+      if (!items.length) {
+        event.preventDefault();
+        dialog?.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog?.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog?.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    dialog?.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("focusin", keepFocusInside);
+    return () => {
+      dialog?.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("focusin", keepFocusInside);
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
+    };
+  }, [dialogRef]);
+}
 
 /* =========================================================
    PEOPLE
@@ -572,9 +635,6 @@ function dedupeChatMessages(
   const byId =
     new Set();
 
-  const recentByFingerprint =
-    new Map();
-
   return [...list]
     .filter(Boolean)
     .sort(
@@ -616,53 +676,8 @@ function dedupeChatMessages(
           );
         }
 
-        const fingerprint = [
-          message.chatId ||
-            "",
-          message.senderId ||
-            "",
-          message.type ||
-            "text",
-          message.text ||
-            "",
-          message.mediaPath ||
-            "",
-          message.fileName ||
-            "",
-        ].join(
-          "::"
-        );
-
-        const createdAt =
-          Number(
-            message.createdAt ||
-            0
-          );
-
-        const previousAt =
-          recentByFingerprint.get(
-            fingerprint
-          );
-
-        if (
-          previousAt &&
-          createdAt &&
-          Math.abs(
-            createdAt -
-              previousAt
-          ) <=
-            3000
-        ) {
-          return false;
-        }
-
-        if (createdAt) {
-          recentByFingerprint.set(
-            fingerprint,
-            createdAt
-          );
-        }
-
+        // Distinct IDs are distinct messages, even when a user sends
+        // identical text twice in quick succession.
         return true;
       }
     );
@@ -1100,9 +1115,12 @@ function CallModal({
         <div className="call-controls">
 
           <button
+            type="button"
             onClick={
               toggleMic
             }
+            aria-label={muted ? "Увімкнути мікрофон" : "Вимкнути мікрофон"}
+            aria-pressed={!muted}
           >
             {muted
               ? "🔇"
@@ -1112,9 +1130,12 @@ function CallModal({
           {mode ===
             "video" && (
             <button
+              type="button"
               onClick={
                 toggleCamera
               }
+              aria-label={cameraOff ? "Увімкнути камеру" : "Вимкнути камеру"}
+              aria-pressed={!cameraOff}
             >
               {cameraOff
                 ? "🚫"
@@ -1144,10 +1165,12 @@ function CallModal({
           </button>
 
           <button
+            type="button"
             className="call-end"
             onClick={
               onClose
             }
+            aria-label="Завершити дзвінок"
           >
             ☎
           </button>
@@ -1297,11 +1320,25 @@ function VoiceRecorder({
 
           recorder.onerror =
             () => {
+              try {
+                if (
+                  recorder.state !==
+                  "inactive"
+                ) {
+                  recorder.stop();
+                }
+              } catch {
+                // The recorder may already be stopping after an encoder error.
+              }
+
+              stopTracks();
+
               if (
                 mounted
               ) {
+                setReady(false);
                 setError(
-                  "Не вдалося записати голосове."
+                  "Не вдалося записати голосове. Скасуйте запис і спробуйте ще раз."
                 );
               }
             };
@@ -1330,6 +1367,14 @@ function VoiceRecorder({
             "VOICE RECORDER ERROR:",
             recordError
           );
+
+          stopTracks();
+
+          if (!mounted) {
+            return;
+          }
+
+          setReady(false);
 
           setError(
             recordError?.name ===
@@ -1467,6 +1512,9 @@ function VoiceRecorder({
           ? "has-error"
           : "is-recording"
       }`.trim()}
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
     >
       <button
         type="button"
@@ -1562,6 +1610,9 @@ function GroupModal({
   onCreate,
   people = [],
 }) {
+  const dialogRef = useRef(null);
+  useChatModalFocus(dialogRef, onClose);
+
   const [
     title,
     setTitle,
@@ -1594,9 +1645,13 @@ function GroupModal({
       className="chat-modal-backdrop"
       onClick={onClose}
     >
-
       <section
+        ref={dialogRef}
         className="group-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="group-modal-title"
+        tabIndex={-1}
         onClick={(event) =>
           event.stopPropagation()
         }
@@ -1609,15 +1664,15 @@ function GroupModal({
               ЯТУТ
             </span>
 
-            <strong>
+            <strong id="group-modal-title">
               Нова група
             </strong>
           </div>
 
           <button
-            onClick={
-              onClose
-            }
+            type="button"
+            aria-label="Закрити діалог"
+            onClick={onClose}
           >
             ×
           </button>
@@ -1634,6 +1689,7 @@ function GroupModal({
 
             <input
               autoFocus
+              aria-label="Назва групи"
               value={title}
               onChange={(event) =>
                 setTitle(
@@ -1657,9 +1713,11 @@ function GroupModal({
 
                 return (
                   <button
+                    type="button"
                     key={
                       person.id
                     }
+                    aria-pressed={active}
                     className={
                       active
                         ? "selected"
@@ -1715,6 +1773,7 @@ function GroupModal({
           </span>
 
           <button
+            type="button"
             disabled={
               !title.trim() ||
               selected.length <
@@ -1752,6 +1811,9 @@ function ForwardModal({
   onClose,
   onForward,
 }) {
+  const dialogRef = useRef(null);
+  useChatModalFocus(dialogRef, onClose);
+
   const [
     search,
     setSearch,
@@ -1773,9 +1835,13 @@ function ForwardModal({
       className="chat-modal-backdrop"
       onClick={onClose}
     >
-
       <section
+        ref={dialogRef}
         className="forward-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="forward-modal-title"
+        tabIndex={-1}
         onClick={(event) =>
           event.stopPropagation()
         }
@@ -1788,15 +1854,15 @@ function ForwardModal({
               ЯТУТ
             </span>
 
-            <strong>
+            <strong id="forward-modal-title">
               Переслати
             </strong>
           </div>
 
           <button
-            onClick={
-              onClose
-            }
+            type="button"
+            aria-label="Закрити пересилання"
+            onClick={onClose}
           >
             ×
           </button>
@@ -1811,6 +1877,7 @@ function ForwardModal({
 
           <input
             autoFocus
+            aria-label="Знайти чат для пересилання"
             value={search}
             onChange={(event) =>
               setSearch(
@@ -1872,6 +1939,8 @@ function ForwardModal({
                 </div>
 
                 <button
+                  type="button"
+                  aria-label={`Переслати повідомлення до чату ${chatTitle(chat)}`}
                   onClick={() =>
                     onForward(
                       chat
@@ -2612,7 +2681,10 @@ function MessageBubble({
           ref={
             menuTriggerRef
           }
+          type="button"
           className="message-more-trigger"
+          aria-label="Дії з повідомленням"
+          aria-expanded={menu}
           onClick={() => {
             if (!menu) {
               updateMessageActionPlacement();
@@ -2631,6 +2703,8 @@ function MessageBubble({
             ref={
               menuRef
             }
+            role="group"
+            aria-label="Дії з повідомленням"
             className={`message-action-menu message-action-menu-${actionPlacement}`}
             initial={{
               opacity: 0,
@@ -2692,6 +2766,7 @@ function MessageBubble({
             <div className="message-action-separator" />
 
             <button
+              type="button"
               onClick={() => {
                 onReply(message);
                 setMenu(false);
@@ -2708,6 +2783,7 @@ function MessageBubble({
             </button>
 
             <button
+              type="button"
               onClick={() => {
                 onForward(
                   message
@@ -2726,6 +2802,7 @@ function MessageBubble({
             </button>
 
             <button
+              type="button"
               onClick={() => {
                 onPin(message);
                 setMenu(false);
@@ -2747,6 +2824,7 @@ function MessageBubble({
               message.type ===
                 "text" && (
                 <button
+                  type="button"
                   onClick={() => {
                     onEdit(
                       message
@@ -2769,6 +2847,7 @@ function MessageBubble({
 
             {mine && (
               <button
+                type="button"
                 className="danger"
                 onClick={() => {
                   onDelete(
@@ -2793,7 +2872,10 @@ function MessageBubble({
         </AnimatePresence>
 
         <button
+          type="button"
           className="message-reaction-trigger"
+          aria-label="Додати реакцію"
+          aria-expanded={reactions}
           onClick={() => {
             if (!reactions) {
               updateMessageActionPlacement();
@@ -2846,6 +2928,8 @@ function MessageBubble({
               (emoji) => (
                 <button
                   key={emoji}
+                  type="button"
+                  aria-label={`Реакція ${emoji}`}
                   onClick={() => {
                     onReaction(
                       message.id,
@@ -3239,6 +3323,16 @@ function Chats({
   ] = useState(true);
 
   const [
+    chatsLoadError,
+    setChatsLoadError,
+  ] = useState("");
+
+  const [
+    chatsRetryCount,
+    setChatsRetryCount,
+  ] = useState(0);
+
+  const [
     activeChatId,
     setActiveChatId,
   ] = useState(null);
@@ -3259,6 +3353,16 @@ function Chats({
   ] = useState(false);
 
   const [
+    messagesLoadError,
+    setMessagesLoadError,
+  ] = useState("");
+
+  const [
+    messagesRetryCount,
+    setMessagesRetryCount,
+  ] = useState(0);
+
+  const [
     dialogPositioned,
     setDialogPositioned,
   ] = useState(false);
@@ -3267,6 +3371,10 @@ function Chats({
     draft,
     setDraft,
   ] = useState("");
+
+  const draftHydratedKeyRef = useRef(null);
+
+  const draftLoadFailedRef = useRef(false);
 
   const [
     sending,
@@ -3308,6 +3416,12 @@ function Chats({
     setAttachment,
   ] = useState(null);
 
+  const attachmentRef = useRef(null);
+
+  useEffect(() => {
+    attachmentRef.current = attachment;
+  }, [attachment]);
+
   const [
     emojiOpen,
     setEmojiOpen,
@@ -3322,6 +3436,11 @@ function Chats({
     voiceOpen,
     setVoiceOpen,
   ] = useState(false);
+
+  const [
+    failedVoice,
+    setFailedVoice,
+  ] = useState(null);
 
   const [
     groupOpen,
@@ -3672,6 +3791,12 @@ function Chats({
   const sendInFlightRef =
     useRef(false);
 
+  const pendingSendIdentityRef =
+    useRef(null);
+
+  const pendingVoiceIdentityRef =
+    useRef(null);
+
   const typingSendTimerRef =
     useRef(null);
 
@@ -3833,6 +3958,113 @@ function Chats({
         chat.id ===
         activeChatId
     );
+
+  const draftStorageKey =
+    authSession?.user?.id && activeChat?.id
+      ? `v1:${authSession.user.id}:${activeChat.id}`
+      : null;
+
+  useEffect(() => {
+    let active = true;
+    draftHydratedKeyRef.current = null;
+    draftLoadFailedRef.current = false;
+    setDraft("");
+    setReplyTo(null);
+
+    if (attachmentRef.current?.url) {
+      revokeMediaPreview(attachmentRef.current.url);
+    }
+
+    attachmentRef.current = null;
+    setAttachment(null);
+
+    if (!draftStorageKey) {
+      return () => { active = false; };
+    }
+
+    loadChatDraft(draftStorageKey)
+      .then((savedDraft) => {
+        if (!active) return;
+        setDraft(savedDraft?.text || "");
+        setReplyTo(savedDraft?.replyTo || null);
+
+        if (savedDraft?.attachment?.file) {
+          try {
+            setAttachment({
+              file: savedDraft.attachment.file,
+              type: savedDraft.attachment.type || "file",
+              url: URL.createObjectURL(savedDraft.attachment.file),
+            });
+          } catch (previewError) {
+            console.warn("CHAT DRAFT ATTACHMENT PREVIEW ERROR:", previewError);
+          }
+        }
+
+        draftHydratedKeyRef.current = draftStorageKey;
+      })
+      .catch((error) => {
+        console.warn("CHAT DRAFT RESTORE ERROR:", error);
+        if (active) {
+          setDraft("");
+          setReplyTo(null);
+          draftLoadFailedRef.current = true;
+          draftHydratedKeyRef.current = draftStorageKey;
+        }
+      });
+
+    return () => { active = false; };
+  }, [draftStorageKey]);
+
+  useEffect(() => {
+    if (
+      !draftStorageKey ||
+      draftHydratedKeyRef.current !== draftStorageKey ||
+      editing
+    ) {
+      return;
+    }
+
+    const savedText = draft.trim() ? draft : "";
+
+    if (
+      draftLoadFailedRef.current &&
+      !savedText &&
+      !replyTo &&
+      !attachment?.file
+    ) {
+      return;
+    }
+    const savedReply = replyTo
+      ? {
+          id: replyTo.id,
+          senderId: replyTo.senderId || null,
+          type: replyTo.type || "text",
+          text: String(replyTo.text || "").slice(0, 1000),
+          backend: Boolean(replyTo.backend),
+        }
+      : null;
+
+    if (!savedText && !savedReply && !attachment?.file) {
+      deleteChatDraft(draftStorageKey).catch((error) => {
+        console.warn("CHAT DRAFT CLEAR ERROR:", error);
+      });
+      return;
+    }
+
+    saveChatDraft(draftStorageKey, {
+      text: savedText,
+      replyTo: savedReply,
+      attachment: attachment?.file
+        ? {
+            file: attachment.file,
+            type: attachment.type || "file",
+          }
+        : null,
+      updatedAt: Date.now(),
+    }).catch((error) => {
+      console.warn("CHAT DRAFT SAVE ERROR:", error);
+    });
+  }, [draftStorageKey, draft, replyTo, attachment, editing]);
 
   const activePerson =
     activeChat?.personId
@@ -4489,6 +4721,7 @@ function Chats({
     const load =
       async () => {
         setChatsLoading(true);
+        setChatsLoadError("");
 
         try {
           let stored =
@@ -4814,6 +5047,9 @@ function Chats({
             "CHAT LOAD ERROR:",
             error
           );
+          setChatsLoadError(
+            "Не вдалося завантажити чати. Перевір з’єднання та спробуй ще раз."
+          );
         } finally {
           setChatsLoading(false);
         }
@@ -4824,6 +5060,7 @@ function Chats({
     authSession?.user?.id,
     authSession?.access_token,
     initialPersonId,
+    chatsRetryCount,
   ]);
 
   useEffect(() => {
@@ -4838,8 +5075,11 @@ function Chats({
 
     let refreshTimer =
       null;
+    let latestListRefresh = 0;
 
     async function refreshBackendChatList() {
+      const requestId = ++latestListRefresh;
+
       try {
         const backendChats =
           await listBackendChats(
@@ -4847,7 +5087,8 @@ function Chats({
           );
 
         if (
-          !active
+          !active ||
+          requestId !== latestListRefresh
         ) {
           return;
         }
@@ -4896,6 +5137,21 @@ function Chats({
             status
           ) => {
             if (
+              status ===
+              "connected"
+            ) {
+              if (refreshTimer) {
+                window.clearTimeout(refreshTimer);
+              }
+
+              refreshTimer = window.setTimeout(
+                () => {
+                  refreshTimer = null;
+                  refreshBackendChatList();
+                },
+                80
+              );
+            } else if (
               status ===
               "error"
             ) {
@@ -5072,17 +5328,22 @@ function Chats({
   ======================================================= */
 
   useEffect(() => {
+    let active = true;
+
     const load =
       async () => {
         if (
           !activeChatId
         ) {
           setMessages([]);
+          setMessagesLoadError("");
           setMessagesLoading(false);
           return;
         }
 
         setMessagesLoading(true);
+        setMessagesLoadError("");
+        setMessages([]);
         setDialogPositioned(false);
 
         try {
@@ -5110,6 +5371,8 @@ function Chats({
                   activeChatId
                 ),
               ]);
+
+            if (!active) return;
 
             setOtherReadAt(
               readAt
@@ -5139,6 +5402,8 @@ function Chats({
               await getMessages(
                 activeChatId
               );
+
+            if (!active) return;
 
             setOtherReadAt(
               null
@@ -5180,17 +5445,22 @@ function Chats({
             )
           );
         } catch (error) {
+          if (!active) return;
+
           console.error(
             "MESSAGE LOAD ERROR:",
             error
           );
 
           setMessages([]);
+          setMessagesLoadError(
+            "Не вдалося завантажити повідомлення. Перевір з’єднання та спробуй ще раз."
+          );
         }
 
-        setReplyTo(null);
+        if (!active) return;
+
         setEditing(null);
-        setDraft("");
         setInfoOpen(false);
         setMessageSearch("");
         setMessageSearchOpen(
@@ -5201,12 +5471,17 @@ function Chats({
       };
 
     load();
+
+    return () => {
+      active = false;
+    };
   }, [
     activeChatId,
     activeChat?.backend,
     authSession?.user?.id,
     authSession?.access_token,
     mobileDialogOpen,
+    messagesRetryCount,
   ]);
 
   /* =======================================================
@@ -5653,6 +5928,8 @@ function Chats({
 
     let active =
       true;
+    let latestMessageRefresh = 0;
+    let latestChatListRefresh = 0;
 
     async function refreshMessages(
       {
@@ -5660,6 +5937,8 @@ function Chats({
           false,
       } = {}
     ) {
+      const requestId = ++latestMessageRefresh;
+
       try {
         const [
           latest,
@@ -5677,7 +5956,8 @@ function Chats({
           ]);
 
         if (
-          active
+          active &&
+          requestId === latestMessageRefresh
         ) {
           setOtherReadAt(
             readAt
@@ -5760,6 +6040,8 @@ function Chats({
         }
 
         if (
+          active &&
+          requestId === latestMessageRefresh &&
           markRead &&
           document.visibilityState ===
             "visible" &&
@@ -5781,6 +6063,8 @@ function Chats({
     }
 
     async function refreshChatList() {
+      const requestId = ++latestChatListRefresh;
+
       try {
         const backendChats =
           await listBackendChats(
@@ -5788,7 +6072,8 @@ function Chats({
           );
 
         if (
-          !active
+          !active ||
+          requestId !== latestChatListRefresh
         ) {
           return;
         }
@@ -5832,6 +6117,8 @@ function Chats({
                 markRead:
                   false,
               });
+
+              refreshChatList();
 
               return;
             }
@@ -5947,6 +6234,14 @@ function Chats({
               setRealtimeStatus(
                 status
               );
+
+              if (status === "connected") {
+                refreshMessages({
+                  markRead: false,
+                });
+
+                refreshChatList();
+              }
             }
           },
       });
@@ -7789,6 +8084,35 @@ function Chats({
         activeChat.backend &&
         authSession?.user?.id
       ) {
+        const replyToId =
+          replyTo?.backend
+            ? replyTo.id
+            : null;
+
+        const pendingIdentity =
+          pendingSendIdentityRef.current;
+
+        if (
+          !pendingIdentity ||
+          pendingIdentity.chatId !== activeChat.id ||
+          pendingIdentity.text !== text ||
+          pendingIdentity.replyToId !== replyToId ||
+          pendingIdentity.file !== (attachment?.file || null) ||
+          pendingIdentity.kind !== (attachment?.type || "text")
+        ) {
+          pendingSendIdentityRef.current = {
+            chatId: activeChat.id,
+            text,
+            replyToId,
+            file: attachment?.file || null,
+            kind: attachment?.type || "text",
+            clientMessageId: createChatClientMessageId(),
+          };
+        }
+
+        const clientMessageId =
+          pendingSendIdentityRef.current.clientMessageId;
+
         try {
           let uploaded =
             null;
@@ -7813,10 +8137,8 @@ function Chats({
                 kind:
                   attachment?.type ||
                   "text",
-                replyToId:
-                  replyTo?.backend
-                    ? replyTo.id
-                    : null,
+                replyToId,
+                clientMessageId,
                 mediaPath:
                   uploaded?.path ||
                   null,
@@ -7832,6 +8154,22 @@ function Chats({
           if (
             backendMessage
           ) {
+            if (
+              uploaded?.path &&
+              backendMessage.mediaPath !== uploaded.path
+            ) {
+              deleteStorageObject(
+                authSession,
+                "chat-media",
+                uploaded.path
+              ).catch((cleanupError) => {
+                console.warn(
+                  "UNUSED CHAT MEDIA CLEANUP ERROR:",
+                  cleanupError
+                );
+              });
+            }
+
             setMessages(
               (
                 previous
@@ -7850,6 +8188,7 @@ function Chats({
             );
           }
 
+          pendingSendIdentityRef.current = null;
           setDraft("");
           setReplyTo(null);
           setEmojiOpen(false);
@@ -7947,6 +8286,16 @@ function Chats({
       removeAttachment();
 
       setEmojiOpen(false);
+      } catch (error) {
+        console.warn(
+          "CHAT MESSAGE ACTION ERROR:",
+          error
+        );
+
+        showChatToast(
+          error?.message ||
+          "Не вдалося виконати дію з повідомленням"
+        );
       } finally {
         sendInFlightRef.current =
           false;
@@ -7964,7 +8313,8 @@ function Chats({
   const sendVoice =
     async (
       blob,
-      duration
+      duration,
+      retryClientMessageId = null
     ) => {
       if (
         !activeChat ||
@@ -7989,6 +8339,29 @@ function Chats({
           const voiceMimeType =
             blob.type ||
             "audio/webm";
+
+          const voiceChatId = activeChat.id;
+          const voiceDurationMs = Math.round(
+            Number(duration || 0) * 1000
+          );
+          const pendingVoiceIdentity = pendingVoiceIdentityRef.current;
+
+          if (
+            !pendingVoiceIdentity ||
+            pendingVoiceIdentity.chatId !== voiceChatId ||
+            pendingVoiceIdentity.blob !== blob ||
+            pendingVoiceIdentity.durationMs !== voiceDurationMs
+          ) {
+            pendingVoiceIdentityRef.current = {
+              chatId: voiceChatId,
+              blob,
+              durationMs: voiceDurationMs,
+              clientMessageId: retryClientMessageId || createChatClientMessageId(),
+            };
+          }
+
+          const clientMessageId =
+            pendingVoiceIdentityRef.current.clientMessageId;
 
           const voiceFile =
             new File(
@@ -8040,14 +8413,8 @@ function Chats({
                 mimeType:
                   uploaded.mimeType ||
                   voiceFile.type,
-                durationMs:
-                  Math.round(
-                    Number(
-                      duration ||
-                      0
-                    ) *
-                      1000
-                  ),
+                durationMs: voiceDurationMs,
+                clientMessageId,
               }
             );
 
@@ -8057,6 +8424,21 @@ function Chats({
             throw new Error(
               "Не вдалося створити голосове повідомлення"
             );
+          }
+
+          if (
+            backendMessage.mediaPath !== uploaded.path
+          ) {
+            deleteStorageObject(
+              authSession,
+              "chat-media",
+              uploaded.path
+            ).catch((cleanupError) => {
+              console.warn(
+                "UNUSED VOICE MEDIA CLEANUP ERROR:",
+                cleanupError
+              );
+            });
           }
 
           setMessages(
@@ -8069,10 +8451,23 @@ function Chats({
               )
           );
 
-          await updatePreview(
-            activeChat,
-            "🎙 Голосове"
-          );
+          try {
+            await updatePreview(
+              activeChat,
+              "🎙 Голосове"
+            );
+          } catch (previewError) {
+            // The message itself is already confirmed/saved. A local
+            // preview-cache failure must not turn it into a retryable send.
+            console.warn(
+              "VOICE CHAT PREVIEW UPDATE ERROR:",
+              previewError
+            );
+            showChatToast(
+              "Голосове надіслано, але список чатів не вдалося оновити"
+            );
+          }
+          pendingVoiceIdentityRef.current = null;
         } else {
           const message = {
             id: createId(),
@@ -8124,12 +8519,26 @@ function Chats({
               )
           );
 
-          await updatePreview(
-            activeChat,
-            "🎙 Голосове"
-          );
+          try {
+            await updatePreview(
+              activeChat,
+              "🎙 Голосове"
+            );
+          } catch (previewError) {
+            // The message itself is already confirmed/saved. A local
+            // preview-cache failure must not turn it into a retryable send.
+            console.warn(
+              "VOICE CHAT PREVIEW UPDATE ERROR:",
+              previewError
+            );
+            showChatToast(
+              "Голосове надіслано, але список чатів не вдалося оновити"
+            );
+          }
         }
 
+        pendingVoiceIdentityRef.current = null;
+        setFailedVoice(null);
         setVoiceOpen(
           false
         );
@@ -8150,8 +8559,14 @@ function Chats({
           "Не вдалося надіслати голосове"
         );
 
-        // Recorder has already stopped; return to normal composer
-        // so the user can retry immediately.
+        // Keep the exact recorded Blob so retry uses the same
+        // client_message_id and cannot create a duplicate row.
+        setFailedVoice({
+          chatId: activeChat.id,
+          blob,
+          duration,
+          clientMessageId: pendingVoiceIdentityRef.current?.clientMessageId || retryClientMessageId || null,
+        });
         setVoiceOpen(
           false
         );
@@ -8171,38 +8586,52 @@ function Chats({
 
   const removeMessage =
     async (message) => {
-      if (
-        activeChat?.backend &&
-        authSession?.user?.id &&
-        message.backend
-      ) {
-        await deleteBackendMessage(
-          authSession,
-          message.id
-        );
-
+      try {
         if (
-          message.mediaPath
+          activeChat?.backend &&
+          authSession?.user?.id &&
+          message.backend
         ) {
-          deleteStorageObject(
+          await deleteBackendMessage(
             authSession,
-            "chat-media",
+            message.id
+          );
+
+          if (
             message.mediaPath
-          ).catch(
-            (
-              error
-            ) => {
-              console.warn(
-                "CHAT MEDIA DELETE ERROR:",
+          ) {
+            deleteStorageObject(
+              authSession,
+              "chat-media",
+              message.mediaPath
+            ).catch(
+              (
                 error
-              );
-            }
+              ) => {
+                console.warn(
+                  "CHAT MEDIA DELETE ERROR:",
+                  error
+                );
+              }
+            );
+          }
+        } else {
+          await deleteMessage(
+            message.id
           );
         }
-      } else {
-        await deleteMessage(
-          message.id
+      } catch (error) {
+        console.warn(
+          "CHAT MESSAGE DELETE ERROR:",
+          error
         );
+
+        showChatToast(
+          error?.message ||
+          "Не вдалося видалити повідомлення"
+        );
+
+        return;
       }
 
       if (
@@ -8336,6 +8765,19 @@ function Chats({
       targetChat
     ) => {
       if (!forwarding) {
+        return;
+      }
+
+      // Forwarding currently uses the local message store. Do not let a
+      // cloud-backed message appear to send successfully into a Supabase chat.
+      if (
+        forwarding.backend ||
+        targetChat?.backend
+      ) {
+        showChatToast(
+          "Пересилання між хмарними чатами поки недоступне"
+        );
+
         return;
       }
 
@@ -9346,11 +9788,34 @@ function Chats({
             ) : chatsLoading ? (
               <div
                 className="chat-list-loading"
+                role="status"
+                aria-live="polite"
                 aria-label="Завантаження чатів"
               >
                 <span className="chat-list-loading-dot" />
                 <span className="chat-list-loading-dot" />
                 <span className="chat-list-loading-dot" />
+              </div>
+            ) : chatsLoadError ? (
+              <div
+                className="chat-list-empty"
+                role="alert"
+                aria-live="assertive"
+              >
+                <YatutIcon name="chats" size={24} />
+                <strong>Не вдалося завантажити чати</strong>
+                <span>{chatsLoadError}</span>
+                <div className="chat-list-empty-actions">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setChatsRetryCount((count) => count + 1)
+                    }
+                  >
+                    <YatutIcon name="arrowRight" size={15} />
+                    Спробувати ще раз
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="chat-list-empty">
@@ -9877,6 +10342,54 @@ function Chats({
                 className="chat-messages"
               >
 
+                {messagesLoading && !messagesLoadError && (
+                  <div
+                    className="chat-list-loading"
+                    role="status"
+                    aria-live="polite"
+                    aria-label="Завантаження повідомлень"
+                  >
+                    <span className="chat-list-loading-dot" />
+                    <span className="chat-list-loading-dot" />
+                    <span className="chat-list-loading-dot" />
+                  </div>
+                )}
+
+                {messagesLoadError && (
+                  <div
+                    className="chat-list-empty"
+                    role="alert"
+                    aria-live="assertive"
+                  >
+                    <YatutIcon name="chats" size={24} />
+                    <strong>Не вдалося завантажити повідомлення</strong>
+                    <span>{messagesLoadError}</span>
+                    <div className="chat-list-empty-actions">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMessagesRetryCount((count) => count + 1)
+                        }
+                      >
+                        <YatutIcon name="arrowRight" size={15} />
+                        Спробувати ще раз
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {!messagesLoading && !messagesLoadError && messages.length === 0 && (
+                  <div
+                    className="chat-list-empty"
+                    role="status"
+                  >
+                    <YatutIcon name="chats" size={24} />
+                    <strong>Поки немає повідомлень</strong>
+                    <span>Напиши першим, щоб розпочати розмову</span>
+                  </div>
+                )}
+
+                {!messagesLoading && !messagesLoadError && messages.length > 0 && (
                 <AnimatePresence
                   initial={false}
                 >
@@ -9980,6 +10493,7 @@ function Chats({
                   }
                 )}
                 </AnimatePresence>
+                )}
 
                 <div
                   ref={
@@ -10064,13 +10578,51 @@ function Chats({
                   </div>
 
                   <button
+                    type="button"
                     onClick={
                       removeAttachment
                     }
+                    aria-label="Видалити вкладення"
                   >
                     ×
                   </button>
 
+                </div>
+              )}
+
+              {failedVoice?.chatId === activeChat?.id && !voiceOpen && (
+                <div
+                  className="chat-voice-retry"
+                  role="status"
+                  aria-live="polite"
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    padding: "8px 12px",
+                  }}
+                >
+                  <span style={{ flex: 1 }}>
+                    Голосове не підтверджено. Можна повторити надсилання.
+                  </span>
+                  <button
+                    type="button"
+                    disabled={sending}
+                    onClick={() => sendVoice(failedVoice.blob, failedVoice.duration, failedVoice.clientMessageId)}
+                  >
+                    Повторити
+                  </button>
+                  <button
+                    type="button"
+                    disabled={sending}
+                    aria-label="Видалити невідправлений запис"
+                    onClick={() => {
+                      setFailedVoice(null);
+                      pendingVoiceIdentityRef.current = null;
+                    }}
+                  >
+                    ×
+                  </button>
                 </div>
               )}
 
@@ -10099,13 +10651,11 @@ function Chats({
                     hidden
                     type="file"
                     accept="image/*"
-                    onChange={(event) =>
-                      selectAttachment(
-                        event.target
-                          .files?.[0],
-                        "image"
-                      )
-                    }
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      selectAttachment(file, "image");
+                    }}
                   />
 
                   <input
@@ -10115,13 +10665,11 @@ function Chats({
                     hidden
                     type="file"
                     accept="video/*"
-                    onChange={(event) =>
-                      selectAttachment(
-                        event.target
-                          .files?.[0],
-                        "video"
-                      )
-                    }
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      selectAttachment(file, "video");
+                    }}
                   />
 
                   <input
@@ -10130,13 +10678,11 @@ function Chats({
                     }
                     hidden
                     type="file"
-                    onChange={(event) =>
-                      selectAttachment(
-                        event.target
-                          .files?.[0],
-                        "file"
-                      )
-                    }
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      selectAttachment(file, "file");
+                    }}
                   />
 
                   <div
@@ -10147,6 +10693,7 @@ function Chats({
                   >
 
                     <button
+                      type="button"
                       className="chat-plus"
                       onClick={() => {
                         setAttachOpen(
@@ -10493,6 +11040,11 @@ function Chats({
                           ? "Редагувати повідомлення..."
                           : "Повідомлення..."
                       }
+                      aria-label={
+                        editing
+                          ? "Редагувати текст повідомлення"
+                          : "Текст повідомлення"
+                      }
                       onKeyDown={(event) => {
                         if (
                           event.key ===
@@ -10522,6 +11074,7 @@ function Chats({
                     >
 
                       <button
+                        type="button"
                         className="chat-emoji"
                         onClick={() => {
                           setEmojiOpen(
@@ -10556,9 +11109,11 @@ function Chats({
                                 index
                               ) => (
                                 <button
+                                  type="button"
                                   key={
                                     index
                                   }
+                                  aria-label={`Додати смайл ${emoji}`}
                                   onClick={() => {
                                     setDraft(
                                       (
@@ -10590,8 +11145,12 @@ function Chats({
 
                   {!editing && (
                     <button
+                      type="button"
                       className="chat-voice-button"
+                      aria-label="Записати голосове повідомлення"
                       onClick={() => {
+                        setFailedVoice(null);
+                        pendingVoiceIdentityRef.current = null;
                         setVoiceOpen(
                           true
                         );
@@ -10622,6 +11181,13 @@ function Chats({
                     }
                     aria-busy={
                       sending
+                    }
+                    aria-label={
+                      sending
+                        ? "Надсилання повідомлення"
+                        : editing
+                          ? "Зберегти зміни повідомлення"
+                          : "Надіслати повідомлення"
                     }
                     onClick={() => {
                       if (
@@ -10994,7 +11560,7 @@ function Chats({
       </section>
 
       {chatToast && (
-        <div className="chat-global-toast">
+        <div className="chat-global-toast" role="status" aria-live="polite">
           {
             chatToast
           }

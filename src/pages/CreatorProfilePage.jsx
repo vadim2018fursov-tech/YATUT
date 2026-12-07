@@ -177,7 +177,17 @@ export default function CreatorProfilePage({
   const [
     loading,
     setLoading,
-  ] = useState(false);
+  ] = useState(isPulseBackendId(creatorId));
+
+  const [
+    loadError,
+    setLoadError,
+  ] = useState("");
+
+  const [
+    retryCount,
+    setRetryCount,
+  ] = useState(0);
 
   const [
     followBusy,
@@ -215,6 +225,7 @@ export default function CreatorProfilePage({
           setLoading(
             true
           );
+          setLoadError("");
 
           const [
             profile,
@@ -240,6 +251,10 @@ export default function CreatorProfilePage({
                 creatorId
               ),
             ]);
+
+          if (!profile) {
+            throw new Error("Creator profile response was empty");
+          }
 
           if (!active) {
             return;
@@ -272,6 +287,12 @@ export default function CreatorProfilePage({
             "PULSE CREATOR LOAD ERROR:",
             error
           );
+
+          if (active) {
+            setLoadError(
+              "Не вдалося завантажити профіль автора. Перевір з’єднання та спробуй ще раз."
+            );
+          }
         } finally {
           if (
             active
@@ -321,6 +342,7 @@ export default function CreatorProfilePage({
       creatorId,
       authSession?.user?.id,
       authSession?.access_token,
+      retryCount,
     ]
   );
 
@@ -667,7 +689,12 @@ export default function CreatorProfilePage({
     !realCreator
   ) {
     return (
-      <section className="pulse-creator-loading">
+      <section
+        className="pulse-creator-loading"
+        role="status"
+        aria-live="polite"
+        aria-label="Завантаження профілю автора"
+      >
         <span className="pulse-creator-loading__orb" />
 
         <strong>
@@ -677,6 +704,35 @@ export default function CreatorProfilePage({
         <small>
           ЯТУТ PULSE
         </small>
+      </section>
+    );
+  }
+
+  if (
+    backendCreator &&
+    !realCreator &&
+    loadError
+  ) {
+    return (
+      <section
+        className="pulse-creator-loading"
+        role="alert"
+        aria-live="assertive"
+      >
+        <strong>
+          Не вдалося відкрити профіль
+        </strong>
+
+        <p>
+          {loadError}
+        </p>
+
+        <button
+          type="button"
+          onClick={() => setRetryCount((count) => count + 1)}
+        >
+          Спробувати ще раз
+        </button>
       </section>
     );
   }
@@ -969,7 +1025,10 @@ export default function CreatorProfilePage({
         </button>
       </section>
 
-      <nav className="pulse-creator-tabs">
+      <nav
+        className="pulse-creator-tabs"
+        aria-label="Розділи профілю автора"
+      >
         {tabs.map(
           (
             tab
@@ -985,6 +1044,7 @@ export default function CreatorProfilePage({
                   ? "is-active"
                   : ""
               }
+              aria-pressed={activeTab === tab.id}
               onClick={() =>
                 setActiveTab(
                   tab.id
