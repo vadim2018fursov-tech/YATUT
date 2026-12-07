@@ -52,10 +52,12 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
     });
   } catch (error) {
     if (error?.name === "AbortError") {
-      throw new Error(
-        "Сервер авторизації не відповідає. Перевірте інтернет і спробуйте ще раз.",
+      const timeoutError = new Error(
+        "Сервер не відповідає понад 15 секунд. Перевірте інтернет-зʼєднання та спробуйте ще раз.",
         { cause: error }
       );
+      timeoutError.code = "AUTH_REQUEST_TIMEOUT";
+      throw timeoutError;
     }
 
     throw error;
