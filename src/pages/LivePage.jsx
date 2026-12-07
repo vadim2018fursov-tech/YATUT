@@ -1,3 +1,4 @@
+import "../styles/pulse-live-page.css";
 import { useEffect, useState } from "react";
 import {
   ArrowLeft,
