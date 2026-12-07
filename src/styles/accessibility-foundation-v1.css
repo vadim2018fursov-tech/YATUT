@@ -1,0 +1,94 @@
+/* YATUT accessibility foundation
+   Keyboard focus, reduced motion and high-contrast support.
+   Keep this layer after feature styles so the states remain visible.
+*/
+
+:where(
+  button,
+  a[href],
+  input:not([type="hidden"]),
+  textarea,
+  select,
+  [role="button"],
+  [role="link"],
+  [tabindex]:not([tabindex="-1"])
+):focus-visible {
+  outline: 3px solid var(--yat-primary, #635bff) !important;
+  outline-offset: 3px !important;
+}
+
+/* Keep disabled controls visually and behaviorally distinct. */
+:where(
+  button,
+  input,
+  textarea,
+  select,
+  [role="button"]
+):disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+/* Honor the operating system's reduced-motion preference globally. */
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Preserve a visible keyboard indicator in Windows High Contrast mode. */
+@media (forced-colors: active) {
+  :where(
+    button,
+    a[href],
+    input:not([type="hidden"]),
+    textarea,
+    select,
+    [role="button"],
+    [role="link"],
+    [tabindex]:not([tabindex="-1"])
+  ):focus-visible {
+    outline: 2px solid CanvasText !important;
+    outline-offset: 3px !important;
+  }
+}
+
+/* Inline creation errors stay visible in both event and community dialogs. */
+.event-create-error,
+.community-create-error {
+  margin: 0 20px 12px;
+  padding: 10px 12px;
+  border: 1px solid #d94b58;
+  border-radius: 12px;
+  color: var(--yat-text, #242424);
+  background: color-mix(in srgb, #d94b58 10%, transparent);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.event-create-error:focus,
+.community-create-error:focus {
+  outline: none;
+}
+
+/* Inline creation errors stay visible in event and community dialogs. */
+.event-create-error,
+.community-create-error {
+  margin: 0 20px 12px;
+  padding: 10px 12px;
+  border: 1px solid #d94b58;
+  border-radius: 12px;
+  color: var(--yat-text, #242424);
+  background: color-mix(in srgb, #d94b58 10%, transparent);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}

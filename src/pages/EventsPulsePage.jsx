@@ -1,3 +1,4 @@
+import "../styles/events-pulse.css";
 import {
   Activity,
   ArrowRight,

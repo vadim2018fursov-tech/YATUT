@@ -45,6 +45,9 @@ import {
   createPulseMedia,
 } from "../services/pulseBackendService";
 
+import { preloadPulseLiveSdk } from "../services/pulseLiveMediaAdapter";
+import PulseLiveStudio from "./PulseLiveStudio";
+
 import {
   nativeLightHaptic,
   nativeMediumHaptic,
@@ -713,6 +716,28 @@ export default function CreateMediaPage({
     },
     [
       previewUrl,
+    ]
+  );
+
+  useEffect(
+    () => {
+      if (!isLive) {
+        return undefined;
+      }
+
+      let mounted = true;
+      preloadPulseLiveSdk().catch(() => {
+        if (mounted) {
+          setError("Не вдалося підготувати модуль LIVE. Перевірте з'єднання та спробуйте ще раз.");
+        }
+      });
+
+      return () => {
+        mounted = false;
+      };
+    },
+    [
+      isLive,
     ]
   );
 
@@ -1543,6 +1568,10 @@ export default function CreateMediaPage({
     );
   }
 
+  if (isLive) {
+    return <PulseLiveStudio authSession={authSession} onNavigate={onNavigate} />;
+  }
+
   if (
     publishedMedia
   ) {
@@ -1848,13 +1877,13 @@ export default function CreateMediaPage({
                 />
 
                 <strong>
-                  LIVE буде окремим модулем
+                  Налаштування прямого ефіру
                 </strong>
 
                 <p>
-                  Для прямого ефіру потрібен окремий live pipeline.
-                  Clips, відео, Моменти та Хвилі вже публікуються
-                  у справжній PULSE.
+                  Вкажи назву, опис і аудиторію ефіру. Запуск камери,
+                  мікрофона та трансляції стане доступним після завершення
+                  інтеграції медіасервера й перевірки на iPhone та Android.
                 </p>
               </div>
             ) : previewUrl ? (
@@ -2173,7 +2202,7 @@ export default function CreateMediaPage({
               <span>
                 {
                   title.length
-                }/140
+                }/120
               </span>
             </label>
 
@@ -2194,10 +2223,7 @@ export default function CreateMediaPage({
                 config.defaultTitle
               }
               maxLength={
-                140
-              }
-              disabled={
-                isLive
+                120
               }
             />
           </div>
@@ -2208,7 +2234,7 @@ export default function CreateMediaPage({
               <span>
                 {
                   description.length
-                }/3000
+                }/2000
               </span>
             </label>
 
@@ -2227,10 +2253,7 @@ export default function CreateMediaPage({
               }
               placeholder="Розкажи про це відео..."
               maxLength={
-                3000
-              }
-              disabled={
-                isLive
+                2000
               }
             />
           </div>
@@ -2282,9 +2305,6 @@ export default function CreateMediaPage({
                     ? "is-active"
                     : ""
                 }
-                disabled={
-                  isLive
-                }
                 onClick={() =>
                   setVisibility(
                     "public"
@@ -2306,6 +2326,37 @@ export default function CreateMediaPage({
                 </span>
               </button>
 
+              {isLive && (
+                <button
+                  type="button"
+                  className={
+                    visibility ===
+                    "followers"
+                    ? "is-active"
+                    : ""
+                }
+                onClick={() =>
+                  setVisibility(
+                    "followers"
+                  )
+                }
+              >
+                <Users
+                  size={16}
+                />
+
+                <span>
+                  <strong>
+                    Підписники
+                  </strong>
+
+                  <small>
+                    Тільки підписники
+                  </small>
+                  </span>
+                </button>
+              )}
+
               <button
                 type="button"
                 className={
@@ -2313,9 +2364,6 @@ export default function CreateMediaPage({
                   "friends"
                     ? "is-active"
                     : ""
-                }
-                disabled={
-                  isLive
                 }
                 onClick={() =>
                   setVisibility(
@@ -2345,9 +2393,6 @@ export default function CreateMediaPage({
                   "private"
                     ? "is-active"
                     : ""
-                }
-                disabled={
-                  isLive
                 }
                 onClick={() =>
                   setVisibility(
@@ -2397,6 +2442,9 @@ export default function CreateMediaPage({
                     {visibility ===
                       "public"
                       ? "Для всіх"
+                      : visibility ===
+                        "followers"
+                      ? "Підписники"
                       : visibility ===
                         "friends"
                       ? "Друзі"
@@ -2465,7 +2513,7 @@ export default function CreateMediaPage({
             {publishing
               ? `Публікуємо · ${publishProgress}%`
               : isLive
-              ? "LIVE — наступний модуль"
+              ? "LIVE · медіамодуль готується"
               : selectedFormat ===
                 "clip"
               ? nowMode
@@ -2475,11 +2523,15 @@ export default function CreateMediaPage({
           </motion.button>
 
           <small className="yatut-media-create__note">
-            {authSession?.user?.id
-              ? file
-                ? "Відео та обкладинка зберігаються у Supabase Storage. Обраний фрагмент використовується у PULSE."
-                : "Оберіть відео, щоб продовжити."
-              : "Увійдіть в акаунт, щоб публікувати у PULSE."}
+            {isLive
+              ? authSession?.user?.id
+                ? "Поля доступні для налаштування, але ефір ще не створюється й не запускається. Спочатку завершуємо інтеграцію та тестування медіапотоку."
+                : "Увійдіть в акаунт, щоб налаштувати майбутній ефір."
+              : authSession?.user?.id
+                ? file
+                  ? "Відео та обкладинка зберігаються у Supabase Storage. Обраний фрагмент використовується у PULSE."
+                  : "Оберіть відео, щоб продовжити."
+                : "Увійдіть в акаунт, щоб публікувати у PULSE."}
           </small>
         </aside>
       </section>

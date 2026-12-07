@@ -1,0 +1,28 @@
+.yatut-route-loading {
+  display: grid;
+  min-height: min(42vh, 320px);
+  width: 100%;
+  place-items: center;
+}
+
+.yatut-route-loading::after {
+  content: "";
+  width: 28px;
+  height: 28px;
+  border: 2px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: yatut-route-loading-spin 720ms linear infinite;
+}
+
+@keyframes yatut-route-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yatut-route-loading::after {
+    animation: none;
+  }
+}
