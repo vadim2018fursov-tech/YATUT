@@ -1,3 +1,13 @@
+import {
+  normalizeUsername,
+  isValidUsername,
+} from "../utils/username.js";
+
+export {
+  normalizeUsername,
+  isValidUsername,
+};
+
 const DEFAULT_SUPABASE_URL =
   "https://yqskwqahmkeiconsrhoy.supabase.co";
 
@@ -43,7 +53,8 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
   } catch (error) {
     if (error?.name === "AbortError") {
       throw new Error(
-        "Сервер авторизації не відповідає. Перевірте інтернет і спробуйте ще раз."
+        "Сервер авторизації не відповідає. Перевірте інтернет і спробуйте ще раз.",
+        { cause: error }
       );
     }
 
@@ -57,31 +68,6 @@ export function isAuthBackendConfigured() {
   return Boolean(
     SUPABASE_URL &&
       SUPABASE_ANON_KEY
-  );
-}
-
-export function normalizeUsername(
-  value
-) {
-  return String(
-    value ||
-    ""
-  )
-    .trim()
-    .replace(
-      /^@/,
-      ""
-    )
-    .toLowerCase();
-}
-
-export function isValidUsername(
-  value
-) {
-  return /^[a-z0-9._]{3,30}$/.test(
-    normalizeUsername(
-      value
-    )
   );
 }
 
@@ -283,20 +269,15 @@ async function parseResponse(
   const text =
     await response.text();
 
-  let data =
-    null;
-
-  try {
-    data =
-      text
-        ? JSON.parse(
-            text
-          )
+  const data = (() => {
+    try {
+      return text
+        ? JSON.parse(text)
         : null;
-  } catch {
-    data =
-      text;
-  }
+    } catch {
+      return text;
+    }
+  })();
 
   if (
     !response.ok
