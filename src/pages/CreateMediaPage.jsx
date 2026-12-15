@@ -487,6 +487,7 @@ function createVideoThumbnail(
 
 export default function CreateMediaPage({
   type = "video",
+  source = "create",
   onNavigate,
   authSession = null,
 }) {
@@ -1697,7 +1698,9 @@ export default function CreateMediaPage({
           type="button"
           onClick={() =>
             onNavigate?.(
-              "create"
+              source === "pulse"
+                ? "pulse"
+                : "create"
             )
           }
         >
