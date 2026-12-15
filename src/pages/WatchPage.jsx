@@ -757,10 +757,9 @@ export default function WatchPage({
                     ? "is-active"
                     : ""
                 }
-                onClick={() => {
-                  pulseSocial.toggleLike();
-                  setDisliked(false);
-                }}
+                onClick={
+                  pulseSocial.toggleLike
+                }
               >
                 <ThumbsUp
                   size={17}
