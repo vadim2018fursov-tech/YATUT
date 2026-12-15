@@ -6603,6 +6603,12 @@ function App() {
     useState("video");
 
   const [
+    selectedCreateSource,
+    setSelectedCreateSource,
+  ] =
+    useState("create");
+
+  const [
     selectedCreatorId,
     setSelectedCreatorId,
   ] =
@@ -8658,11 +8664,13 @@ function App() {
     }
 
     if (
-      page === "createMedia" &&
-      payload?.type
+      page === "createMedia"
     ) {
       setSelectedCreateType(
-        payload.type
+        payload?.type || "video"
+      );
+      setSelectedCreateSource(
+        payload?.source || "create"
       );
     }
 
@@ -9083,6 +9091,9 @@ function App() {
           <CreateMediaPage
             type={
               selectedCreateType
+            }
+            source={
+              selectedCreateSource
             }
             onNavigate={
               goToPage
