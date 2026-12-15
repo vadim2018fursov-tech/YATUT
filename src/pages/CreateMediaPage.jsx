@@ -536,6 +536,9 @@ export default function CreateMediaPage({
   const fileInputRef =
     useRef(null);
 
+  const captureInputRef =
+    useRef(null);
+
   const videoRef =
     useRef(null);
 
@@ -1056,6 +1059,11 @@ export default function CreateMediaPage({
 
   async function recordVideo() {
     nativeSelectionHaptic();
+
+    if (!nativeMediaAvailable) {
+      captureInputRef.current?.click();
+      return;
+    }
 
     try {
       const selected =
@@ -1962,20 +1970,18 @@ export default function CreateMediaPage({
                     Обрати відео
                   </button>
 
-                  {nativeMediaAvailable && (
-                    <button
-                      type="button"
-                      onClick={
-                        recordVideo
-                      }
-                    >
-                      <Camera
-                        size={16}
-                      />
+                  <button
+                    type="button"
+                    onClick={
+                      recordVideo
+                    }
+                  >
+                    <Camera
+                      size={16}
+                    />
 
-                      Записати
-                    </button>
-                  )}
+                    Записати відео
+                  </button>
                 </div>
               </>
             )}
@@ -1987,6 +1993,24 @@ export default function CreateMediaPage({
               hidden
               type="file"
               accept="video/*"
+              onChange={(
+                event
+              ) =>
+                applyFile(
+                  event.target
+                    .files?.[0]
+                )
+              }
+            />
+
+            <input
+              ref={
+                captureInputRef
+              }
+              hidden
+              type="file"
+              accept="video/*"
+              capture="environment"
               onChange={(
                 event
               ) =>
