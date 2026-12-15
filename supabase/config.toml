@@ -1,0 +1,12 @@
+# PULSE LIVE Edge Function gateway verification.
+# The control endpoint validates the caller's Supabase access token itself.
+[functions.pulse-live-control]
+verify_jwt = true
+
+# LiveKit signs webhook requests; they do not carry Supabase user JWTs.
+[functions.pulse-live-webhook]
+verify_jwt = false
+
+# Reconciliation is protected by its own high-entropy cron bearer secret.
+[functions.pulse-live-reconcile]
+verify_jwt = false

@@ -1,3 +1,5 @@
+import "../styles/now-page-v2.css";
+
 import {
   Activity,
   ArrowRight,

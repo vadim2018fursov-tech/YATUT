@@ -518,6 +518,57 @@ function CreateCommunityModal({
   const avatarRef =
     useRef(null);
 
+  const communityDialogRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    const dialog = communityDialogRef.current;
+    const previousFocus = document.activeElement;
+    const selector = 'button:not([disabled]), input:not([type="hidden"]):not([disabled]):not([hidden]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+    const getFocusable = () => Array.from(dialog?.querySelectorAll(selector) || [])
+      .filter((element) =>
+        element.getAttribute("aria-hidden") !== "true" &&
+        !element.closest('[aria-hidden="true"], [inert]') &&
+        element.getClientRects().length > 0
+      );
+    const focusable = getFocusable();
+    const firstInput = focusable.find((element) =>
+      element.matches('input:not([type="hidden"]), textarea, select')
+    );
+    (firstInput || focusable[0] || dialog)?.focus();
+
+    function keepFocusInside(event) {
+      if (dialog?.contains(event.target)) return;
+      (getFocusable()[0] || dialog)?.focus();
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        if (!submittingRef.current) onCloseRef.current?.();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = getFocusable();
+      if (!items.length) { event.preventDefault(); dialog?.focus(); return; }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog?.contains(document.activeElement))) {
+        event.preventDefault(); last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog?.contains(document.activeElement))) {
+        event.preventDefault(); first.focus();
+      }
+    }
+    dialog?.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("focusin", keepFocusInside);
+    return () => {
+      dialog?.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("focusin", keepFocusInside);
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
+    };
+  }, []);
+
   const coverRef =
     useRef(null);
 
@@ -557,6 +608,11 @@ function CreateCommunityModal({
   ] = useState(
     "Поважайте інших учасників.\nБез спаму."
   );
+
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const submittingRef = useRef(false);
+  submittingRef.current = submitting;
 
   const [
     avatar,
@@ -607,12 +663,18 @@ function CreateCommunityModal({
   return (
     <div
       className="community-modal-backdrop"
-      onClick={
-        onClose
-      }
+      onClick={() => {
+        if (!submittingRef.current) onCloseRef.current?.();
+      }}
     >
       <section
         className="community-create-modal"
+        ref={communityDialogRef}
+        tabIndex={-1}
+        aria-busy={submitting}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="community-create-title"
         onClick={(event) =>
           event.stopPropagation()
         }
@@ -624,12 +686,15 @@ function CreateCommunityModal({
               ЯТУТ
             </span>
 
-            <h2>
+            <h2 id="community-create-title">
               Нова спільнота
             </h2>
           </div>
 
           <button
+            type="button"
+            aria-label="Закрити вікно створення спільноти"
+            disabled={submitting}
             onClick={
               onClose
             }
@@ -647,6 +712,7 @@ function CreateCommunityModal({
 
             <input
               ref={coverRef}
+              aria-label="Файл обкладинки спільноти"
               hidden
               type="file"
               accept="image/*"
@@ -672,6 +738,7 @@ function CreateCommunityModal({
             )}
 
             <button
+              type="button"
               onClick={() =>
                 coverRef.current?.click()
               }
@@ -689,6 +756,7 @@ function CreateCommunityModal({
 
             <input
               ref={avatarRef}
+              aria-label="Файл аватара спільноти"
               hidden
               type="file"
               accept="image/*"
@@ -703,6 +771,8 @@ function CreateCommunityModal({
             />
 
             <button
+              type="button"
+              aria-label="Додати або змінити аватар спільноти"
               className="community-create-avatar"
               onClick={() =>
                 avatarRef.current?.click()
@@ -749,6 +819,8 @@ function CreateCommunityModal({
 
             <input
               autoFocus
+              required
+              aria-required="true"
               maxLength={70}
               value={title}
               onChange={(event) =>
@@ -775,6 +847,9 @@ function CreateCommunityModal({
               </b>
 
               <input
+                required
+                aria-required="true"
+                aria-label="Адреса спільноти латиницею"
                 value={
                   cleanUsername
                 }
@@ -873,6 +948,8 @@ function CreateCommunityModal({
             <div className="community-privacy-grid">
 
               <button
+                type="button"
+                aria-pressed={privacy === "public"}
                 className={
                   privacy ===
                   "public"
@@ -901,6 +978,8 @@ function CreateCommunityModal({
               </button>
 
               <button
+                type="button"
+                aria-pressed={privacy === "private"}
                 className={
                   privacy ===
                   "private"
@@ -953,9 +1032,16 @@ function CreateCommunityModal({
 
         </div>
 
+        {submitError && (
+          <p className="community-create-error" role="alert" aria-live="assertive">
+            {submitError}
+          </p>
+        )}
+
         <footer className="community-create-footer">
 
           <button
+            type="button"
             className="community-create-cancel"
             onClick={onClose}
           >
@@ -963,12 +1049,17 @@ function CreateCommunityModal({
           </button>
 
           <button
+            type="button"
             className="community-create-submit"
             disabled={
-              !canCreate
+              !canCreate || submitting
             }
-            onClick={() =>
-              onCreate({
+            onClick={async () => {
+              if (!canCreate || submitting) return;
+              setSubmitError("");
+              setSubmitting(true);
+              try {
+                await onCreate({
                 title:
                   title.trim(),
 
@@ -1002,10 +1093,15 @@ function CreateCommunityModal({
                         item.trim()
                     )
                     .filter(Boolean),
-              })
-            }
+                });
+              } catch (error) {
+                setSubmitError(error?.message || "Не вдалося створити спільноту. Спробуйте ще раз.");
+              } finally {
+                setSubmitting(false);
+              }
+            }}
           >
-            Створити
+            {submitting ? "Створюємо..." : "Створити"}
           </button>
 
         </footer>
@@ -2501,9 +2597,18 @@ function Communities({
         community
       );
 
-      await ensureCommunityChat(
-        community
-      );
+      let communityChatReady = true;
+      try {
+        await ensureCommunityChat(
+          community
+        );
+      } catch (error) {
+        communityChatReady = false;
+        console.warn(
+          "COMMUNITY CHAT SETUP ERROR:",
+          error
+        );
+      }
 
       const hydrated =
         hydrateCommunity(
@@ -2524,7 +2629,9 @@ function Communities({
       setOpenedId(id);
 
       showToast(
-        "Спільноту створено ✨"
+        communityChatReady
+          ? "Спільноту створено ✨"
+          : "Спільноту створено, але чат не вдалося підготувати. Оновіть сторінку."
       );
     };
 

@@ -1,0 +1,99 @@
+name: Dependency Security Remediation
+
+on:
+  push:
+    branches:
+      - security/dependency-audit-remediation
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: yatut-dependency-remediation
+  cancel-in-progress: false
+
+jobs:
+  patch-compatible-dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Update cross-spawn within existing semver ranges
+        run: npm update cross-spawn --package-lock-only --ignore-scripts
+
+      - name: Apply remaining compatible security fixes only
+        shell: bash
+        run: |
+          set +e
+          npm audit fix --package-lock-only --ignore-scripts
+          audit_fix_exit=$?
+          set -e
+
+          if [ "$audit_fix_exit" -eq 1 ]; then
+            echo "npm reported remaining advisories after compatible fixes; continue to verify the production tree and security floor."
+          elif [ "$audit_fix_exit" -ne 0 ]; then
+            echo "npm audit fix failed for an operational reason (exit $audit_fix_exit)."
+            exit "$audit_fix_exit"
+          fi
+
+      - name: Install exact updated lockfile
+        run: npm ci
+
+      - name: Unit tests when the base branch provides a test script
+        run: npm test --if-present
+
+      - name: Production build
+        run: npm run build
+
+      - name: Verify cross-spawn security floor
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+
+          const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
+          const vulnerable = Object.entries(lock.packages || {})
+            .filter(([path]) => /(^|\/)node_modules\/cross-spawn$/.test(path))
+            .map(([path, pkg]) => ({ path, version: pkg.version }));
+
+          if (vulnerable.length === 0) {
+            throw new Error('cross-spawn was not found in the lockfile; audit result must be reviewed manually.');
+          }
+
+          const belowFixed = vulnerable.filter(({ version }) => {
+            const [major = 0, minor = 0] = String(version).split('.').map(Number);
+            return major < 7 || (major === 7 && minor < 1);
+          });
+
+          console.log('Resolved cross-spawn packages:', vulnerable);
+          if (belowFixed.length) {
+            throw new Error(`Vulnerable cross-spawn versions remain: ${JSON.stringify(belowFixed)}`);
+          }
+          NODE
+
+      - name: Require clean production dependency audit
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Commit validated lockfile update
+        shell: bash
+        run: |
+          if git diff --quiet -- package-lock.json; then
+            echo "No lockfile changes were required."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "fix: patch vulnerable npm dependency versions"
+          git push origin HEAD:security/dependency-audit-remediation

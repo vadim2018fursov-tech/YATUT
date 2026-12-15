@@ -22,7 +22,9 @@ import {
 } from "lucide-react";
 
 import {
+  useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -122,6 +124,9 @@ export default function ProfilePage({
     setActiveTab,
   ] = useState("posts");
 
+  const editProfileTriggerRef = useRef(null);
+  const profileDialogRef = useRef(null);
+
   const tabs =
     useMemo(
       () => [
@@ -160,6 +165,67 @@ export default function ProfilePage({
     setDraft(profile);
     setEditing(false);
   }
+
+  useEffect(() => {
+    if (!editing) return undefined;
+
+    const dialog = profileDialogRef.current;
+    const previousFocus = document.activeElement;
+    const focusableSelector =
+      'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+    const getFocusable = () =>
+      Array.from(dialog?.querySelectorAll(focusableSelector) || [])
+        .filter((element) =>
+          element.getAttribute("aria-hidden") !== "true" &&
+          !element.closest('[aria-hidden="true"], [inert]') &&
+          element.getClientRects().length > 0
+        );
+
+    getFocusable()[0]?.focus();
+
+    function keepFocusInside(event) {
+      if (dialog?.contains(event.target)) return;
+      (getFocusable()[0] || dialog)?.focus();
+    }
+
+    function handleDialogKeyDown(event) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeEditor();
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+      const focusable = getFocusable();
+      if (!focusable.length) {
+        event.preventDefault();
+        dialog?.focus();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog?.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog?.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    dialog?.addEventListener("keydown", handleDialogKeyDown);
+    document.addEventListener("focusin", keepFocusInside);
+    return () => {
+      dialog?.removeEventListener("keydown", handleDialogKeyDown);
+      document.removeEventListener("focusin", keepFocusInside);
+      const restoreTarget =
+        previousFocus instanceof HTMLElement && previousFocus.isConnected
+          ? previousFocus
+          : editProfileTriggerRef.current;
+      restoreTarget?.focus?.();
+    };
+  }, [editing]);
 
   function handleStatClick(
     statId
@@ -337,6 +403,7 @@ export default function ProfilePage({
 
         <div className="profile-v2-actions">
           <button
+            ref={editProfileTriggerRef}
             type="button"
             className="is-primary"
             onClick={() =>
@@ -381,7 +448,7 @@ export default function ProfilePage({
 
       <div className="profile-v2-layout">
         <main className="profile-v2-main">
-          <nav className="profile-v2-tabs">
+          <nav className="profile-v2-tabs" aria-label="Розділи профілю">
             {tabs.map(
               (tab) => (
                 <button
@@ -393,6 +460,7 @@ export default function ProfilePage({
                       ? "is-active"
                       : ""
                   }
+                  aria-pressed={activeTab === tab.id}
                   onClick={() =>
                     setActiveTab(
                       tab.id
@@ -894,15 +962,26 @@ export default function ProfilePage({
       ================================================= */}
 
       {editing && (
-        <div className="profile-v2-modal-backdrop">
-          <section className="profile-v2-modal">
+        <div
+          className="profile-v2-modal-backdrop"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeEditor();
+          }}
+        >
+          <section
+            ref={profileDialogRef}
+            className="profile-v2-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="profile-v2-modal-title"
+          >
             <header>
               <div>
                 <Edit3
                   size={18}
                 />
 
-                <strong>
+                <strong id="profile-v2-modal-title">
                   Редагувати профіль
                 </strong>
               </div>

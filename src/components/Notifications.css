@@ -934,15 +934,33 @@ button:nth-child(7) {
   gap: 7px;
 }
 
-.notification-top-row strong {
+.notification-top-row strong,
+.notification-top-row .notification-open-button {
   min-width: 0;
+
+  padding: 0;
+
+  border: 0;
+
+  background: transparent;
 
   color: #343742;
 
+  text-align: left;
+
+  font: inherit;
   font-size: 14px;
   font-weight: 820;
 
   line-height: 1.35;
+
+  cursor: pointer;
+}
+
+.notification-top-row .notification-open-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 3px;
 }
 
 .notification-unread-dot {
@@ -1794,7 +1812,9 @@ button[data-notification-trigger]:focus-visible {
   }
 
   .notification-top-row
-  strong {
+  strong,
+  .notification-top-row
+  .notification-open-button {
     font-size:
       13px;
   }
@@ -2575,7 +2595,8 @@ button[data-notification-trigger]:focus-visible {
     gap: 6px !important;
   }
 
-  .notification-top-row strong {
+  .notification-top-row strong,
+  .notification-top-row .notification-open-button {
     font-size:
       clamp(
         12px,

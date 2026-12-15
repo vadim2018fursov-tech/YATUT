@@ -1,232 +1,86 @@
+import "../styles/pulse-live-page.css";
+import { useEffect, useState } from "react";
 import {
-  Activity,
   ArrowLeft,
-  Bell,
   Eye,
-  Heart,
   MapPin,
   MessageCircle,
   Radio,
   Send,
   Share2,
-  Users,
 } from "lucide-react";
 
 import {
-  useMemo,
-  useState,
-} from "react";
+  loadPulseLiveChatMessages,
+  loadPulseLiveStreams,
+  sendPulseLiveChatMessage,
+  subscribePulseLiveRealtime,
+} from "../services/pulseLiveService";
 
-import YatutHereButton from "../components/pulse/YatutHereButton";
+import { shareYatutItem } from "../utils/shareYatutItem";
+import PulseLiveViewerPlayer from "../components/PulseLiveViewerPlayer";
 
-import {
-  shareYatutItem,
-} from "../utils/shareYatutItem";
-
-import {
-  pulseRecommendations,
-  pulseVideos,
-} from "../data/pulseMockData";
-
-const FALLBACK_IMAGE =
-  "/assets/yatut/cities/kyiv/hero.jpg";
-
-const DEMO_CHAT = [
-  {
-    id: "live-chat-1",
-    name: "Марія",
-    avatar: "М",
-    text:
-      "Хто зараз поруч із Хрещатиком? 🔥",
-  },
-  {
-    id: "live-chat-2",
-    name: "Софія",
-    avatar: "С",
-    text:
-      "Атмосфера дуже крута!",
-  },
-  {
-    id: "live-chat-3",
-    name: "Олександр",
-    avatar: "О",
-    text:
-      "Я тут 👋",
-  },
-  {
-    id: "live-chat-4",
-    name: "Анна",
-    avatar: "А",
-    text:
-      "Покажіть площу трохи ближче 🙌",
-  },
-];
-
-function formatNumber(
-  value
-) {
-  const number =
-    Number(
-      value || 0
-    );
-
-  if (
-    number >=
-    1000000
-  ) {
-    return `${(
-      number /
-      1000000
-    ).toFixed(1)}M`;
-  }
-
-  if (
-    number >=
-    1000
-  ) {
-    return `${(
-      number /
-      1000
-    ).toFixed(
-      number >=
-        10000
-        ? 0
-        : 1
-    )}K`;
-  }
-
-  return String(
-    number
-  );
+function initials(value = "") {
+  return String(value).trim().slice(0, 1).toUpperCase() || "Я";
 }
 
-function getLiveVideos() {
-  const source = [
-    ...(pulseVideos || []),
-    ...(pulseRecommendations.live || []),
-    ...(pulseRecommendations.events || []),
-    ...(pulseRecommendations.nearby || []),
-  ];
+function normalizeStream(row) {
+  const host = Array.isArray(row.host) ? row.host[0] : row.host;
+  const hostName = host?.full_name || host?.username || "Автор ЯТУТ";
 
-  const unique = [];
-
-  source.forEach(
-    (video) => {
-      if (
-        !video ||
-        unique.some(
-          (item) =>
-            item.id ===
-            video.id
-        )
-      ) {
-        return;
-      }
-
-      if (
-        video.isLive ||
-        video.type ===
-          "live"
-      ) {
-        unique.push(
-          video
-        );
-      }
-    }
-  );
-
-  return unique;
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description || "",
+    status: row.status,
+    startedAt: row.started_at,
+    author: {
+      id: host?.id || row.host_user_id,
+      name: hostName,
+      username: host?.username || "",
+      avatarUrl: host?.avatar_url || "",
+      initials: initials(hostName),
+    },
+  };
 }
 
-function LiveMiniCard({
-  video,
-  active,
-  onOpen,
-}) {
+function normalizeMessage(row) {
+  const author = Array.isArray(row.host) ? row.host[0] : row.host;
+  const name = author?.full_name || author?.username || "Користувач";
+
+  return {
+    id: row.id,
+    body: row.body,
+    createdAt: row.created_at,
+    author: {
+      name,
+      avatarUrl: author?.avatar_url || "",
+      initials: initials(name),
+    },
+  };
+}
+
+function formatTime(value) {
+  if (!value) return "";
+  return new Intl.DateTimeFormat("uk-UA", {
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(value));
+}
+
+function LiveMiniCard({ stream, active, onOpen }) {
   return (
     <button
       type="button"
-      className={`pulse-live-mini ${
-        active
-          ? "is-active"
-          : ""
-      }`}
-      onClick={() =>
-        onOpen?.(
-          video
-        )
-      }
+      className={`pulse-live-mini ${active ? "is-active" : ""}`}
+      onClick={() => onOpen(stream.id)}
     >
       <div className="pulse-live-mini__media">
-        <img
-          src={
-            video.thumbnail ||
-            FALLBACK_IMAGE
-          }
-          alt={
-            video.title ||
-            "LIVE"
-          }
-          loading="lazy"
-          onError={(
-            event
-          ) => {
-            const image =
-              event.currentTarget;
-
-            if (
-              image.dataset
-                .fallbackApplied ===
-              "true"
-            ) {
-              return;
-            }
-
-            image.dataset.fallbackApplied =
-              "true";
-
-            image.src =
-              FALLBACK_IMAGE;
-          }}
-        />
-
-        <span className="pulse-live-mini__badge">
-          LIVE
-        </span>
-
-        <span className="pulse-live-mini__viewers">
-          <Eye
-            size={12}
-          />
-
-          {formatNumber(
-            video.viewers ||
-            video.peopleHere ||
-            video.views ||
-            1200
-          )}
-        </span>
+        <span className="pulse-live-mini__badge">LIVE</span>
       </div>
-
       <div className="pulse-live-mini__copy">
-        <strong>
-          {
-            video.title ||
-            "LIVE зараз"
-          }
-        </strong>
-
-        <span>
-          <MapPin
-            size={12}
-          />
-
-          {
-            video.location
-              ?.name ||
-            "Україна"
-          }
-        </span>
+        <strong>{stream.title}</strong>
+        <span>{stream.author.name}</span>
       </div>
     </button>
   );
@@ -235,899 +89,338 @@ function LiveMiniCard({
 export default function LivePage({
   onNavigate,
   initialVideoId = null,
+  authSession = null,
 }) {
-  const liveVideos =
-    useMemo(
-      () =>
-        getLiveVideos(),
-      []
-    );
+  const [streams, setStreams] = useState([]);
+  const [activeStreamId, setActiveStreamId] = useState(initialVideoId);
+  const [chat, setChat] = useState([]);
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [chatLoading, setChatLoading] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  const [chatError, setChatError] = useState("");
 
-  const initialIndex =
-    useMemo(
-      () => {
-        if (
-          !initialVideoId
-        ) {
-          return 0;
+  const activeStream = streams.find((stream) => stream.id === activeStreamId) || null;
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function refreshStreams() {
+      if (!authSession?.access_token || !authSession?.user?.id) {
+        if (mounted) {
+          setStreams([]);
+          setLoading(false);
+          setError("Увійдіть до ЯТУТ, щоб переглядати прямі ефіри.");
         }
+        return;
+      }
 
-        const index =
-          liveVideos.findIndex(
-            (video) =>
-              video.id ===
-              initialVideoId
-          );
+      setLoading(true);
+      setError("");
 
-        return index >= 0
-          ? index
-          : 0;
+      try {
+        const rows = await loadPulseLiveStreams(authSession);
+        if (!mounted) return;
+
+        const nextStreams = rows.map(normalizeStream);
+        setStreams(nextStreams);
+        setActiveStreamId((current) => {
+          if (current && nextStreams.some((stream) => stream.id === current)) {
+            return current;
+          }
+          if (initialVideoId && nextStreams.some((stream) => stream.id === initialVideoId)) {
+            return initialVideoId;
+          }
+          return nextStreams[0]?.id || null;
+        });
+      } catch (loadError) {
+        if (mounted) setError(loadError?.message || "Не вдалося завантажити ефіри.");
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    }
+
+    refreshStreams();
+    return () => {
+      mounted = false;
+    };
+  }, [authSession?.access_token, authSession?.user?.id, initialVideoId]);
+
+  useEffect(() => {
+    if (!authSession?.access_token || !activeStreamId) {
+      setChat([]);
+      setChatLoading(false);
+      return undefined;
+    }
+
+    let mounted = true;
+
+    async function refreshChat() {
+      setChatLoading(true);
+      try {
+        const rows = await loadPulseLiveChatMessages(authSession, activeStreamId);
+        if (mounted) {
+          setChat(rows.map(normalizeMessage));
+          setChatError("");
+        }
+      } catch (loadError) {
+        if (mounted) setChatError(loadError?.message || "Не вдалося завантажити чат.");
+      } finally {
+        if (mounted) setChatLoading(false);
+      }
+    }
+
+    async function refreshStreams() {
+      try {
+        const rows = await loadPulseLiveStreams(authSession);
+        if (!mounted) return;
+        const nextStreams = rows.map(normalizeStream);
+        setStreams(nextStreams);
+        if (!nextStreams.some((stream) => stream.id === activeStreamId)) {
+          setActiveStreamId(nextStreams[0]?.id || null);
+        }
+      } catch {
+        // Keep the last known stream list; the next realtime event can retry.
+      }
+    }
+
+    refreshChat();
+    const subscription = subscribePulseLiveRealtime({
+      session: authSession,
+      streamId: activeStreamId,
+      onChange: () => {
+        refreshChat();
+        refreshStreams();
       },
-      [
-        liveVideos,
-        initialVideoId,
-      ]
-    );
-
-  const [
-    activeIndex,
-    setActiveIndex,
-  ] = useState(
-    initialIndex
-  );
-
-  const [
-    liked,
-    setLiked,
-  ] = useState(
-    false
-  );
-
-  const [
-    subscribed,
-    setSubscribed,
-  ] = useState(
-    false
-  );
-
-  const [
-    here,
-    setHere,
-  ] = useState(
-    false
-  );
-
-  const [
-    message,
-    setMessage,
-  ] = useState(
-    ""
-  );
-
-  const [
-    chat,
-    setChat,
-  ] = useState(
-    DEMO_CHAT
-  );
-
-  const fallbackLive = {
-    id:
-      "live-demo",
-    title:
-      "Хрещатик зараз",
-    description:
-      "Київ живе просто зараз.",
-    thumbnail:
-      FALLBACK_IMAGE,
-    city:
-      "kyiv",
-    type:
-      "live",
-    isLive:
-      true,
-    viewers:
-      1284,
-    peopleHere:
-      428,
-    friendsNearby:
-      12,
-    location: {
-      name:
-        "Хрещатик",
-    },
-    author: {
-      id:
-        "maria",
-      name:
-        "Марія Коваль",
-      username:
-        "maria.koval",
-      initials:
-        "М",
-    },
-  };
-
-  const video =
-    liveVideos[
-      activeIndex
-    ] ||
-    fallbackLive;
-
-  function openLive(
-    nextVideo
-  ) {
-    const index =
-      liveVideos.findIndex(
-        (item) =>
-          item.id ===
-          nextVideo.id
-      );
-
-    if (
-      index < 0
-    ) {
-      return;
-    }
-
-    setActiveIndex(
-      index
-    );
-
-    setLiked(
-      false
-    );
-
-    setHere(
-      false
-    );
-
-    window.scrollTo({
-      top: 0,
-      behavior:
-        "smooth",
     });
+
+    return () => {
+      mounted = false;
+      subscription?.close?.();
+    };
+  }, [authSession?.access_token, authSession?.user?.id, activeStreamId]);
+
+  function openLive(streamId) {
+    setActiveStreamId(streamId);
+    setChatError("");
+    setMessage("");
   }
 
-  function publishMessage() {
-    const text =
-      message.trim();
+  async function publishMessage() {
+    const body = message.trim();
+    if (!body || !activeStreamId || sending) return;
 
-    if (!text) {
-      return;
+    setSending(true);
+    setChatError("");
+
+    try {
+      await sendPulseLiveChatMessage(authSession, activeStreamId, body);
+      setMessage("");
+      const rows = await loadPulseLiveChatMessages(authSession, activeStreamId);
+      setChat(rows.map(normalizeMessage));
+    } catch (sendError) {
+      setChatError(sendError?.message || "Не вдалося надіслати повідомлення.");
+    } finally {
+      setSending(false);
     }
-
-    setChat(
-      (current) => [
-        ...current,
-        {
-          id:
-            `live-chat-${Date.now()}`,
-          name:
-            "Вадим",
-          avatar:
-            "В",
-          text,
-        },
-      ]
-    );
-
-    setMessage(
-      ""
-    );
   }
-
-  const creatorId =
-    video.author?.id ||
-    video.author?.username ||
-    "maria";
 
   async function shareLive() {
+    if (!activeStream) return;
     await shareYatutItem({
-      title:
-        video.title ||
-        "ЯТУТ LIVE",
-      text:
-        video.description ||
-        "Дивись LIVE у ЯТУТ",
-      path:
-        `#live=${encodeURIComponent(video.id)}`,
+      title: activeStream.title,
+      text: activeStream.description || "Дивись прямий ефір у ЯТУТ PULSE",
+      path: `#live=${encodeURIComponent(activeStream.id)}`,
     });
   }
 
   return (
     <div className="pulse-live-page">
-      {/* ===============================================
-          TOP
-      =============================================== */}
-
       <header className="pulse-live-page__header">
         <button
           type="button"
           className="pulse-live-page__back"
-          onClick={() =>
-            onNavigate?.(
-              "pulse"
-            )
-          }
+          onClick={() => onNavigate?.("pulse")}
         >
-          <ArrowLeft
-            size={18}
-          />
-
+          <ArrowLeft size={18} />
           PULSE
         </button>
 
         <div className="pulse-live-page__brand">
-          <span>
-            <Radio
-              size={17}
-            />
-          </span>
-
+          <span><Radio size={17} /></span>
           <div>
-            <small>
-              ЯТУТ PULSE
-            </small>
-
-            <strong>
-              LIVE зараз
-            </strong>
+            <small>ЯТУТ PULSE</small>
+            <strong>LIVE зараз</strong>
           </div>
         </div>
 
         <div className="pulse-live-page__online">
           <span />
-
-          32 540 онлайн
+          {streams.length} активних ефірів
         </div>
       </header>
 
-      {/* ===============================================
-          MAIN GRID
-      =============================================== */}
-
-      <div className="pulse-live-layout">
-        <main className="pulse-live-main">
-          {/* ===========================================
-              LIVE PLAYER
-          =========================================== */}
-
-          <section className="pulse-live-player">
-            <img
-              src={
-                video.thumbnail ||
-                FALLBACK_IMAGE
-              }
-              alt={
-                video.title
-              }
-              onError={(
-                event
-              ) => {
-                const image =
-                  event.currentTarget;
-
-                if (
-                  image.dataset
-                    .fallbackApplied ===
-                  "true"
-                ) {
-                  return;
-                }
-
-                image.dataset.fallbackApplied =
-                  "true";
-
-                image.src =
-                  FALLBACK_IMAGE;
-              }}
-            />
-
-            <div className="pulse-live-player__shade" />
-
-            <div className="pulse-live-player__top">
-              <span className="pulse-live-player__live">
-                <i />
-
-                LIVE
-              </span>
-
-              <span className="pulse-live-player__viewers">
-                <Eye
-                  size={14}
-                />
-
-                {formatNumber(
-                  video.viewers ||
-                  video.peopleHere ||
-                  1284
-                )}
-              </span>
-            </div>
-
-            <div className="pulse-live-player__center">
-              <span className="pulse-live-player__pulse">
-                <Radio
-                  size={29}
-                />
-              </span>
-
-              <small>
-                LIVE PREVIEW
-              </small>
-
-              <strong>
-                Ефір підключимо
-                разом із streaming backend
-              </strong>
-            </div>
-
-            <div className="pulse-live-player__location">
-              <MapPin
-                size={16}
-              />
-
-              {
-                video.location
-                  ?.name ||
-                "Україна"
-              }
-            </div>
-          </section>
-
-          {/* ===========================================
-              TITLE
-          =========================================== */}
-
-          <section className="pulse-live-info">
-            <div className="pulse-live-info__title">
-              <span>
-                LIVE
-              </span>
-
-              <div>
-                <h1>
-                  {
-                    video.title ||
-                    "LIVE зараз"
-                  }
-                </h1>
-
-                <p>
-                  {
-                    video.description ||
-                    "Дивись, що відбувається прямо зараз."
-                  }
-                </p>
-              </div>
-            </div>
-
-            <div className="pulse-live-info__social">
-              <button
-                type="button"
-                className={
-                  liked
-                    ? "is-active"
-                    : ""
-                }
-                onClick={() =>
-                  setLiked(
-                    (value) =>
-                      !value
-                  )
-                }
-              >
-                <Heart
-                  size={17}
-                  fill={
-                    liked
-                      ? "currentColor"
-                      : "none"
-                  }
-                />
-
-                3,8K
-              </button>
-
-              <button
-                type="button"
-                onClick={
-                  shareLive
-                }
-              >
-                <Share2
-                  size={17}
-                />
-
-                Поділитися
-              </button>
-            </div>
-          </section>
-
-          {/* ===========================================
-              AUTHOR
-          =========================================== */}
-
-          <section className="pulse-live-author">
-            <button
-              type="button"
-              className="pulse-live-author__identity"
-              onClick={() =>
-                onNavigate?.(
-                  "creator",
-                  {
-                    creatorId,
-                  }
-                )
-              }
-            >
-              <span>
-                {
-                  video.author
-                    ?.initials ||
-                  "Я"
-                }
-
-                <i />
-              </span>
-
-              <div>
-                <strong>
-                  {
-                    video.author
-                      ?.name ||
-                    "Автор ЯТУТ"
-                  }
-                </strong>
-
-                <small>
-                  @
-                  {
-                    video.author
-                      ?.username ||
-                    "yatut"
-                  }{" "}
-                  · 24,8K підписників
-                </small>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              className={`pulse-live-subscribe ${
-                subscribed
-                  ? "is-active"
-                  : ""
-              }`}
-              onClick={() =>
-                setSubscribed(
-                  (value) =>
-                    !value
-                )
-              }
-            >
-              {subscribed ? (
-                <>
-                  <Bell
-                    size={16}
-                  />
-
-                  Ви підписані
-                </>
-              ) : (
-                "Підписатися"
-              )}
-            </button>
-          </section>
-
-          {/* ===========================================
-              PLACE
-          =========================================== */}
-
-          <section className="pulse-live-place">
-            <div>
-              <span className="pulse-live-place__icon">
-                <MapPin
-                  size={21}
-                />
-              </span>
-
-              <div>
-                <small>
-                  PULSE ЛОКАЦІЇ
-                </small>
-
-                <strong>
-                  {
-                    video.location
-                      ?.name ||
-                    "Київ"
-                  }
-                </strong>
-
-                <p>
-                  🔥{" "}
-                  {
-                    video.peopleHere ||
-                    428
-                  }{" "}
-                  людей тут зараз
-                  · 👥{" "}
-                  {
-                    video.friendsNearby ||
-                    12
-                  }{" "}
-                  друзів поруч
-                </p>
-              </div>
-            </div>
-
-            <YatutHereButton
-              compact
-              active={
-                here
-              }
-              onClick={() =>
-                setHere(
-                  (value) =>
-                    !value
-                )
-              }
-            />
-          </section>
-
-          {/* ===========================================
-              LIVE PEOPLE
-          =========================================== */}
-
-          <section className="pulse-live-people">
-            <header>
-              <div>
-                <Users
-                  size={18}
-                />
-
-                <div>
-                  <strong>
-                    Люди тут зараз
-                  </strong>
-
-                  <small>
-                    PULSE цього місця
-                  </small>
-                </div>
-              </div>
-
-              <span>
-                {
-                  video.peopleHere ||
-                  428
-                }
-              </span>
-            </header>
-
-            <div className="pulse-live-people__row">
-              {[
-                {
-                  id:
-                    "maria",
-                  avatar:
-                    "М",
-                },
-                {
-                  id:
-                    "oleksandr",
-                  avatar:
-                    "О",
-                },
-                {
-                  id:
-                    "sofia",
-                  avatar:
-                    "С",
-                },
-                {
-                  id:
-                    "anastasia",
-                  avatar:
-                    "А",
-                },
-                {
-                  id:
-                    "max",
-                  avatar:
-                    "М",
-                },
-                {
-                  id:
-                    "yulia",
-                  avatar:
-                    "Ю",
-                },
-                {
-                  id:
-                    "vlad",
-                  avatar:
-                    "В",
-                },
-              ].map(
-                (
-                  person,
-                  index
-                ) => (
-                  <button
-                    key={
-                      person.id
-                    }
-                    type="button"
-                    onClick={() =>
-                      onNavigate?.(
-                        "friends",
-                        {
-                          personId:
-                            person.id,
-                        }
-                      )
-                    }
-                    aria-label="Відкрити профіль"
-                  >
-                    <span>
-                      {
-                        person.avatar
-                      }
-                    </span>
-
-                    {index <
-                      3 && (
-                      <i />
-                    )}
-                  </button>
-                )
-              )}
-
-              <span className="pulse-live-people__more">
-                +421
-              </span>
-            </div>
-          </section>
-
-          {/* ===========================================
-              EVENT
-          =========================================== */}
-
-          <section className="pulse-live-event">
-            <div>
-              <span>
-                <Activity
-                  size={20}
-                />
-              </span>
-
-              <div>
-                <small>
-                  ПОДІЯ ПОРУЧ
-                </small>
-
-                <strong>
-                  Вечірній Київ
-                </strong>
-
-                <p>
-                  Люди вже збираються.
-                  Дивись інші LIVE
-                  з цієї локації.
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() =>
-                onNavigate?.(
-                  "events"
-                )
-              }
-            >
-              Відкрити подію
-            </button>
-          </section>
-
-          {/* ===========================================
-              OTHER LIVE
-          =========================================== */}
-
-          <section className="pulse-live-more">
-            <header>
-              <div>
-                <Radio
-                  size={18}
-                />
-
-                <div>
-                  <strong>
-                    Ще LIVE поруч
-                  </strong>
-
-                  <small>
-                    Реальні місця.
-                    Прямо зараз.
-                  </small>
-                </div>
-              </div>
-            </header>
-
-            <div className="pulse-live-more__grid">
-              {(liveVideos.length
-                ? liveVideos
-                : [
-                    fallbackLive,
-                  ]
-              ).map(
-                (item) => (
-                  <LiveMiniCard
-                    key={
-                      item.id
-                    }
-                    video={
-                      item
-                    }
-                    active={
-                      item.id ===
-                      video.id
-                    }
-                    onOpen={
-                      openLive
-                    }
-                  />
-                )
-              )}
-            </div>
-          </section>
-        </main>
-
-        {/* ===============================================
-            LIVE CHAT
-        =============================================== */}
-
-        <aside className="pulse-live-chat">
-          <header className="pulse-live-chat__header">
-            <div>
-              <MessageCircle
-                size={18}
-              />
-
-              <div>
-                <strong>
-                  LIVE чат
-                </strong>
-
-                <small>
-                  312 зараз
-                </small>
-              </div>
-            </div>
-
-            <span>
-              LIVE
-            </span>
-          </header>
-
-          <div className="pulse-live-chat__messages">
-            {chat.map(
-              (item) => (
-                <article
-                  key={
-                    item.id
-                  }
-                >
-                  <span className="pulse-live-chat__avatar">
-                    {
-                      item.avatar
-                    }
-                  </span>
-
-                  <div>
-                    <strong>
-                      {
-                        item.name
-                      }
-                    </strong>
-
-                    <p>
-                      {
-                        item.text
-                      }
-                    </p>
-                  </div>
-                </article>
-              )
-            )}
-          </div>
-
-          <div className="pulse-live-chat__notice">
-            <Activity
-              size={15}
-            />
-
-            <span>
-              Чат зараз працює локально
-              як UI-демо. Реальні повідомлення
-              підключимо через backend.
-            </span>
-          </div>
-
-          <div className="pulse-live-chat__create">
-            <span>
-              В
-            </span>
-
-            <div>
-              <input
-                type="text"
-                value={
-                  message
-                }
-                onChange={(
-                  event
-                ) =>
-                  setMessage(
-                    event.target
-                      .value
-                  )
-                }
-                onKeyDown={(
-                  event
-                ) => {
-                  if (
-                    event.key ===
-                    "Enter"
-                  ) {
-                    publishMessage();
-                  }
-                }}
-                placeholder="Написати в LIVE чат..."
-              />
-
-              <button
-                type="button"
-                disabled={
-                  !message.trim()
-                }
-                onClick={
-                  publishMessage
-                }
-                aria-label="Надіслати"
-              >
-                <Send
-                  size={17}
-                />
-              </button>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            className="pulse-live-chat__city"
-            onClick={() =>
-              onNavigate?.(
-                "cityPulse",
-                {
-                  cityId:
-                    video.city ||
-                    "kyiv",
-                }
-              )
-            }
-          >
-            <MapPin
-              size={17}
-            />
-
-            Дивитися PULSE міста
+      {loading ? (
+        <div className="pulse-live-empty" role="status">
+          <Radio size={28} />
+          <strong>Завантажуємо прямі ефіри…</strong>
+        </div>
+      ) : !activeStream ? (
+        <div className="pulse-live-empty">
+          <Radio size={34} />
+          <strong>{error || "Зараз немає активних ефірів"}</strong>
+          <p>
+            Коли автори розпочнуть трансляції, вони з’являться тут. Демонстраційні ефіри та
+            вигадані лічильники не показуються.
+          </p>
+          <button type="button" onClick={() => onNavigate?.("pulse")}>
+            Повернутися до PULSE
           </button>
-        </aside>
-      </div>
+        </div>
+      ) : (
+        <div className="pulse-live-layout">
+          <main className="pulse-live-main">
+            <PulseLiveViewerPlayer session={authSession} stream={activeStream} />
+
+            <section className="pulse-live-info">
+              <div className="pulse-live-info__title">
+                <span>LIVE</span>
+                <div>
+                  <h1>{activeStream.title}</h1>
+                  <p>{activeStream.description || "Автор веде прямий ефір у ЯТУТ."}</p>
+                </div>
+              </div>
+              <div className="pulse-live-info__social">
+                <button type="button" onClick={shareLive}>
+                  <Share2 size={17} />
+                  Поділитися
+                </button>
+              </div>
+            </section>
+
+            <section className="pulse-live-author">
+              <button
+                type="button"
+                className="pulse-live-author__identity"
+                onClick={() => onNavigate?.("creator", { creatorId: activeStream.author.id })}
+              >
+                <span>
+                  {activeStream.author.avatarUrl ? (
+                    <img src={activeStream.author.avatarUrl} alt="" />
+                  ) : (
+                    activeStream.author.initials
+                  )}
+                  <i />
+                </span>
+                <div>
+                  <strong>{activeStream.author.name}</strong>
+                  <small>{activeStream.author.username ? `@${activeStream.author.username}` : "Автор ЯТУТ"}</small>
+                </div>
+              </button>
+            </section>
+
+            <section className="pulse-live-more">
+              <header>
+                <div>
+                  <Radio size={18} />
+                  <div>
+                    <strong>Інші активні ефіри</strong>
+                    <small>Трансляції, доступні вашому акаунту</small>
+                  </div>
+                </div>
+              </header>
+              <div className="pulse-live-more__grid">
+                {streams.map((stream) => (
+                  <LiveMiniCard
+                    key={stream.id}
+                    stream={stream}
+                    active={stream.id === activeStream.id}
+                    onOpen={openLive}
+                  />
+                ))}
+              </div>
+            </section>
+          </main>
+
+          <aside className="pulse-live-chat">
+            <header className="pulse-live-chat__header">
+              <div>
+                <MessageCircle size={18} />
+                <div>
+                  <strong>LIVE чат</strong>
+                  <small>Повідомлення учасників ефіру</small>
+                </div>
+              </div>
+              <span>LIVE</span>
+            </header>
+
+            <div className="pulse-live-chat__messages" aria-live="polite">
+              {chatLoading && chat.length === 0 ? (
+                <p className="pulse-live-chat__empty">Завантажуємо чат…</p>
+              ) : chat.length === 0 ? (
+                <p className="pulse-live-chat__empty">Поки немає повідомлень. Почніть розмову.</p>
+              ) : (
+                chat.map((item) => (
+                  <article key={item.id}>
+                    <span className="pulse-live-chat__avatar">
+                      {item.author.avatarUrl ? (
+                        <img src={item.author.avatarUrl} alt="" />
+                      ) : (
+                        item.author.initials
+                      )}
+                    </span>
+                    <div>
+                      <strong>{item.author.name}</strong>
+                      <p>{item.body}</p>
+                      <small>{formatTime(item.createdAt)}</small>
+                    </div>
+                  </article>
+                ))
+              )}
+            </div>
+
+            {chatError && <p className="pulse-live-chat__error" role="alert">{chatError}</p>}
+
+            <div className="pulse-live-chat__create">
+              <span>Я</span>
+              <div>
+                <input
+                  type="text"
+                  value={message}
+                  maxLength={1000}
+                  onChange={(event) => setMessage(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.shiftKey) {
+                      event.preventDefault();
+                      publishMessage();
+                    }
+                  }}
+                  placeholder="Написати в LIVE чат…"
+                  disabled={sending}
+                />
+                <button
+                  type="button"
+                  disabled={!message.trim() || sending}
+                  onClick={publishMessage}
+                  aria-label="Надіслати"
+                >
+                  <Send size={17} />
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="pulse-live-chat__city"
+              onClick={() => onNavigate?.("pulse")}
+            >
+              <MapPin size={17} />
+              Повернутися до PULSE
+            </button>
+          </aside>
+        </div>
+      )}
     </div>
   );
 }

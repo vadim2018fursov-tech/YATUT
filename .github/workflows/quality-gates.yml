@@ -1,0 +1,103 @@
+name: YATUT Quality Gates
+
+on:
+  push:
+    branches:
+      - chore/yatut-production-readiness
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: yatut-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Lint changed JavaScript and TypeScript files
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            BASE_SHA="${{ github.event.pull_request.base.sha }}"
+          else
+            BASE_SHA="origin/main"
+          fi
+
+          git fetch origin main --depth=1
+          CHANGED_FILES="$(git diff --diff-filter=ACMR --name-only "$BASE_SHA"...HEAD | grep -E '\.(js|jsx|ts|tsx)$' || true)"
+
+          if [[ -z "$CHANGED_FILES" ]]; then
+            echo "No changed JS/TS files; lint check is not applicable to this change."
+          else
+            printf '%s\n' "$CHANGED_FILES"
+            printf '%s\n' "$CHANGED_FILES" | xargs -r npx eslint --
+          fi
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Production dependency security audit (report only)
+        shell: bash
+        run: |
+          npm audit --omit=dev --json > npm-audit-production.json || true
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const report = JSON.parse(fs.readFileSync("npm-audit-production.json", "utf8"));
+            const counts = report.metadata?.vulnerabilities ?? {};
+            console.log("Production dependency audit summary:", JSON.stringify(counts));
+            for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
+              console.log(JSON.stringify({
+                package: name,
+                severity: item.severity,
+                direct: item.isDirect,
+                range: item.range,
+                fixAvailable: item.fixAvailable,
+                via: item.via.map(v => typeof v === "string" ? v : v.name)
+              }));
+            }
+          '
+
+      - name: Dependency security audit (report only)
+        shell: bash
+        run: |
+          npm audit --json > npm-audit.json || true
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const report = JSON.parse(fs.readFileSync("npm-audit.json", "utf8"));
+            const counts = report.metadata?.vulnerabilities ?? {};
+            console.log("Dependency audit summary:", JSON.stringify(counts));
+            for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
+              console.log(JSON.stringify({
+                package: name,
+                severity: item.severity,
+                direct: item.isDirect,
+                range: item.range,
+                fixAvailable: item.fixAvailable,
+                via: item.via.map(v => typeof v === "string" ? v : v.name)
+              }));
+            }
+          '
+
+      - name: Production build
+        run: npm run build
