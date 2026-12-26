@@ -15,6 +15,38 @@ function requiredEnv(name: string): string {
   return value;
 }
 
+async function canViewerStillWatch(supabase: any, stream: any, identity: string): Promise<boolean> {
+  // Viewer identities are issued as "<auth-user-uuid>:<connection-uuid>".
+  const match = identity.match(/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}):[0-9a-f-]{36}$/i);
+  if (!match || stream.status !== "live") return false;
+  const viewerId = match[1];
+  const hostId = stream.host_user_id;
+  if (viewerId === hostId) return false;
+
+  const { data: blocks, error: blockError } = await supabase
+    .from("blocks").select("blocker_id")
+    .or(`and(blocker_id.eq.${viewerId},blocked_id.eq.${hostId}),and(blocker_id.eq.${hostId},blocked_id.eq.${viewerId})`)
+    .limit(1);
+  if (blockError) throw blockError;
+  if (blocks?.length) return false;
+
+  if (stream.visibility === "public") return true;
+  if (stream.visibility === "followers") {
+    const { data, error } = await supabase.from("follows").select("follower_id")
+      .eq("follower_id", viewerId).eq("following_id", hostId).limit(1);
+    if (error) throw error;
+    return Boolean(data?.length);
+  }
+  if (stream.visibility === "friends") {
+    const { data, error } = await supabase.from("friendships").select("user_id")
+      .or(`and(user_id.eq.${viewerId},friend_id.eq.${hostId}),and(user_id.eq.${hostId},friend_id.eq.${viewerId})`)
+      .limit(1);
+    if (error) throw error;
+    return Boolean(data?.length);
+  }
+  return false;
+}
+
 Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
@@ -38,7 +70,7 @@ Deno.serve(async (request: Request) => {
     );
     const { data: stream, error } = await supabase
       .from("pulse_live_streams")
-      .select("id,host_user_id,status,provider_room_name,host_disconnected_at")
+      .select("id,host_user_id,status,visibility,provider_room_name,host_disconnected_at")
       .eq("provider_room_name", roomName)
       .maybeSingle();
 
@@ -46,6 +78,17 @@ Deno.serve(async (request: Request) => {
     if (!stream) return json({ received: true, ignored: true });
 
     const now = new Date().toISOString();
+
+
+    if (event.event === "participant_joined" && event.participant?.identity !== stream.host_user_id) {
+      const identity = event.participant?.identity ?? "";
+      const allowed = await canViewerStillWatch(supabase, stream, identity);
+      if (!allowed) {
+        const livekit = new RoomServiceClient(requiredEnv("LIVEKIT_API_URL"), apiKey, apiSecret);
+        await livekit.removeParticipant(roomName, identity);
+        return json({ received: true, viewerRemoved: true, reason: "access_revoked_or_invalid_identity" });
+      }
+    }
 
     if (event.event === "participant_joined" && event.participant?.identity === stream.host_user_id) {
       // Webhooks may be delayed or delivered out of order. A stale
