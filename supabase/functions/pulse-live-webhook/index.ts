@@ -38,7 +38,7 @@ Deno.serve(async (request: Request) => {
     );
     const { data: stream, error } = await supabase
       .from("pulse_live_streams")
-      .select("id,host_user_id,status,provider_room_name")
+      .select("id,host_user_id,status,provider_room_name,host_disconnected_at")
       .eq("provider_room_name", roomName)
       .maybeSingle();
 
