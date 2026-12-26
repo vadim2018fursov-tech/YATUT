@@ -141,3 +141,14 @@ Therefore, the repository code alone is not sufficient to make LIVE operational.
 4. In the isolated preview, verify that the title input is visible and accepts text, then test create → start → publish → viewer join → chat → end, including cleanup after injected failures.
 
 Until those prerequisites are satisfied, do not claim PULSE LIVE is ready or ask the user to test it against Production.
+
+## PULSE LIVE webhook race — code fix committed
+
+A second read-only review of `pulse-live-webhook` found that a delayed `participant_joined` event previously cleared `host_disconnected_at` without checking whether the host was still present in the LiveKit room. If the host had already left and the join webhook arrived late, the stale event could erase the disconnect marker; the reconciler would then no longer select that stream for cleanup, potentially leaving a LIVE record stuck indefinitely.
+
+The integration-branch webhook now:
+1. Receives and verifies the LiveKit webhook signature as before.
+2. On a host `participant_joined` event, queries the current LiveKit room participants.
+3. Clears the disconnect marker only if the host identity is still present in the SFU.
+
+The updated source was fetched back from GitHub and verified. This is a source-level fix only: no Edge Function deployment, database change, LiveKit call against a real room, or runtime test was performed. The fix remains pending isolated DEV verification before any deployment.
