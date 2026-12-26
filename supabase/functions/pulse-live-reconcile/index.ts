@@ -15,6 +15,38 @@ function requiredEnv(name: string): string {
   return value;
 }
 
+async function canViewerStillWatch(supabase: any, stream: any, identity: string): Promise<boolean> {
+  // Viewer identities are issued as "<auth-user-uuid>:<connection-uuid>".
+  const match = identity.match(/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}):[0-9a-f-]{36}$/i);
+  if (!match || stream.status !== "live") return false;
+  const viewerId = match[1];
+  const hostId = stream.host_user_id;
+  if (viewerId === hostId) return false;
+
+  const { data: blocks, error: blockError } = await supabase
+    .from("blocks").select("blocker_id")
+    .or(`and(blocker_id.eq.${viewerId},blocked_id.eq.${hostId}),and(blocker_id.eq.${hostId},blocked_id.eq.${viewerId})`)
+    .limit(1);
+  if (blockError) throw blockError;
+  if (blocks?.length) return false;
+
+  if (stream.visibility === "public") return true;
+  if (stream.visibility === "followers") {
+    const { data, error } = await supabase.from("follows").select("follower_id")
+      .eq("follower_id", viewerId).eq("following_id", hostId).limit(1);
+    if (error) throw error;
+    return Boolean(data?.length);
+  }
+  if (stream.visibility === "friends") {
+    const { data, error } = await supabase.from("friendships").select("user_id")
+      .or(`and(user_id.eq.${viewerId},friend_id.eq.${hostId}),and(user_id.eq.${hostId},friend_id.eq.${viewerId})`)
+      .limit(1);
+    if (error) throw error;
+    return Boolean(data?.length);
+  }
+  return false;
+}
+
 Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
@@ -34,6 +66,46 @@ Deno.serve(async (request: Request) => {
       requiredEnv("LIVEKIT_API_KEY"),
       requiredEnv("LIVEKIT_API_SECRET"),
     );
+
+
+    // Revalidate every connected viewer against current privacy and block state.
+    // This also removes viewers whose access was revoked after their token was issued.
+    const { data: activeStreams, error: activeStreamsError } = await supabase
+      .from("pulse_live_streams")
+      .select("id,host_user_id,visibility,provider_room_name,status")
+      .eq("status", "live")
+      .limit(100);
+    if (activeStreamsError) throw activeStreamsError;
+
+    let revokedViewers = 0;
+    let viewerAccessCheckFailures = 0;
+    for (const stream of activeStreams ?? []) {
+      try {
+        const participants = await livekit.listParticipants(stream.provider_room_name);
+        for (const participant of participants) {
+          if (participant.identity === stream.host_user_id) continue;
+          let allowed = false;
+          try {
+            allowed = await canViewerStillWatch(supabase, stream, participant.identity);
+          } catch (accessError) {
+            // Fail closed when the authoritative relationship check is unavailable.
+            viewerAccessCheckFailures += 1;
+            console.error("LIVE viewer access check failed; removing participant:", stream.id, accessError);
+          }
+          if (!allowed) {
+            try {
+              await livekit.removeParticipant(stream.provider_room_name, participant.identity);
+              revokedViewers += 1;
+            } catch (removeError) {
+              console.error("LIVE viewer revocation will retry:", stream.id, participant.identity, removeError);
+            }
+          }
+        }
+      } catch (roomError) {
+        // A missing room is handled by the host reconnect/expiry logic below.
+        console.error("LIVE viewer scan skipped for room:", stream.id, roomError);
+      }
+    }
 
     const now = Date.now();
     const reconnectCutoff = new Date(now - 3 * 60 * 1000).toISOString();
@@ -158,6 +230,8 @@ Deno.serve(async (request: Request) => {
       expiredDraftStreams: expired,
       cleanedOrphanRooms,
       orphanCleanupFailures,
+      revokedViewers,
+      viewerAccessCheckFailures,
     });
   } catch (error) {
     console.error("pulse-live-reconcile:", error);
