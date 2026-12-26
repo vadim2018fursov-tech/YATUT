@@ -644,9 +644,13 @@ function safeLoadProfilePosts(
 
     return Array.isArray(parsed)
       ? parsed
-      : DEFAULT_PROFILE_POSTS;
+      : userId
+        ? []
+        : DEFAULT_PROFILE_POSTS;
   } catch {
-    return DEFAULT_PROFILE_POSTS;
+    return userId
+      ? []
+      : DEFAULT_PROFILE_POSTS;
   }
 }
 
@@ -691,7 +695,7 @@ function safeLoadProfile(
       error
     );
 
-    return DEFAULT_PROFILE;
+    return defaults;
   }
 }
 
