@@ -990,12 +990,13 @@ export async function updateMyProfile(
       response
     );
 
-  return Array.isArray(
-    rows
-  )
-    ? rows[0] ||
-        null
-    : null;
+  if (!Array.isArray(rows) || !rows[0]) {
+    throw new Error(
+      "Сервер не підтвердив збереження профілю."
+    );
+  }
+
+  return rows[0];
 }
 
 export async function getMyProfile(
