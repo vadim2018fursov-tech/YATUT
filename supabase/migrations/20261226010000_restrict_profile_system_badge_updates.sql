@@ -3,6 +3,14 @@
 revoke update on table public.profiles
   from public, anon, authenticated;
 
+revoke update (
+  founder,
+  verified,
+  early_user,
+  onboarding_completed_at
+) on table public.profiles
+  from public, anon, authenticated;
+
 grant update (
   username,
   full_name,
