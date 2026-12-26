@@ -124,3 +124,48 @@ Build a dependency matrix for every migration against the authoritative current 
 - migrations that are optional for PULSE LIVE and should not be part of its minimum bootstrap.
 
 Do not apply `supabase/schema.sql` or the 44 migrations as a batch. No SQL was executed and no DEV/Production schema was changed during this inventory.
+
+
+## Application-code dependency cross-check (read-only, 2026-12-26)
+
+Cross-checked the PULSE LIVE migration and Edge Functions against:
+- `src/services/pulseLiveService.js`
+- `src/services/socialBackendService.js`
+- `supabase/functions/pulse-live-control/index.ts`
+- `supabase/functions/pulse-live-webhook/index.ts`
+- `supabase/functions/pulse-live-reconcile/index.ts`
+
+### Exact minimum database contract for PULSE LIVE
+
+| Object | Required columns / relation | Used by |
+|---|---|---|
+| `profiles` | `id` PK; LIVE profile joins additionally read `username, full_name, avatar_url, verified` | FK, client profile joins |
+| `blocks` | `blocker_id, blocked_id` UUID user references | SQL visibility function, webhook, reconciler, social client |
+| `follows` | `follower_id, following_id` UUID user references | SQL visibility function, webhook, reconciler, profile milestone trigger |
+| `friendships` | `user_id, friend_id` UUID user references | SQL visibility function, webhook, reconciler |
+| `pulse_live_streams` | created by LIVE migration; host FK to profiles | client, control, webhook, reconciler |
+| `pulse_live_chat_messages` | created by LIVE migration; stream and author FKs | client and chat RPC |
+
+The code uses directional follow semantics: a viewer is allowed to watch a `followers` stream only when `follows.follower_id = viewer_id` and `follows.following_id = host_id`. Friendship checks are symmetric. Block checks are also symmetric and deny viewing if either user blocked the other.
+
+### Confirmed missing prerequisites in repository migration inventory
+
+- No migration in the 44-file inventory creates `public.blocks`. Its required columns are nevertheless used by social client code and all three PULSE LIVE access paths.
+- No migration in the inventory creates `public.follows`. Its required columns are used by social client code, LIVE visibility, and the latest follower-milestone trigger.
+- The original bootstrap creates `friendships(user_id, friend_id)`, which matches the LIVE SQL visibility function and Edge Function checks.
+- The original bootstrap creates `profiles(id, username, full_name, avatar_url, verified, ...)`, which supplies the fields used in LIVE profile joins. However, the later badge migration additionally expects `profiles.founder`; that field is not in the original bootstrap. It is not required by PULSE LIVE itself.
+- `pulse_live_streams` and `pulse_live_chat_messages` are created by the LIVE migration and their foreign keys point to `profiles`.
+
+### Deployment implications
+
+1. Do not deploy PULSE LIVE schema until the canonical definitions and constraints for `blocks` and `follows` are recovered from the authoritative backend source. Guessing their delete behavior, uniqueness, or RLS would risk changing social graph semantics.
+2. The LIVE minimum schema does not require `communities`, `conversations`, `messages`, events, Nearby, or PULSE media tables. Those are separate product modules and must not be included in a minimal LIVE bootstrap merely because other migrations mention them.
+3. The profile badge/milestone migration is not part of the LIVE minimum. Do not apply it to empty DEV until `profiles.founder`, `follows`, trigger behavior, and its backfill assumptions are separately resolved.
+4. The PULSE LIVE client uses the PostgREST embedded relation names `pulse_live_streams_host_user_id_fkey` and `pulse_live_chat_messages_author_id_fkey`. Preserve those generated FK names (or update the client query consistently) when designing any replacement schema.
+5. The client reads LIVE chat through the table and sends through `send_pulse_live_chat_message`; direct client table writes remain intentionally revoked.
+
+### Current conclusion
+
+A minimal PULSE LIVE schema can be isolated from the rest of the app, but it cannot yet be safely bootstrapped from repository SQL alone because canonical `blocks` and `follows` table definitions are absent from the migration inventory. This is a source-of-truth gap, not a reason to invent replacement tables.
+
+No SQL was executed. No DEV or Production schema, data, secrets, or Edge Functions were changed.
