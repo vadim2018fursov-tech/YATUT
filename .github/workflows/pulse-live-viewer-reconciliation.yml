@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Validate required secrets
+      - name: Validate required secrets and DEV-only target
         shell: bash
         env:
           RECONCILE_URL: ${{ secrets.PULSE_LIVE_RECONCILE_URL }}
@@ -29,8 +29,8 @@ jobs:
             echo "::error::Set PULSE_LIVE_RECONCILE_URL and PULSE_LIVE_CRON_SECRET in GitHub Actions secrets."
             exit 1
           fi
-          if [[ "$RECONCILE_URL" != https://*.supabase.co/functions/v1/pulse-live-reconcile ]]; then
-            echo "::error::PULSE_LIVE_RECONCILE_URL must be the exact Supabase Edge Function URL."
+          if [[ "$RECONCILE_URL" != "https://arsneidymkshhwbhfedg.supabase.co/functions/v1/pulse-live-reconcile" ]]; then
+            echo "::error::Only the YATUT-DEV Supabase project is allowed. Production targets are blocked."
             exit 1
           fi
 
