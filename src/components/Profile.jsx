@@ -2619,41 +2619,36 @@ export default function Profile({
       statusText,
     };
 
-    setProfile(
-      nextProfile
-    );
-
-    setStatusOpen(
-      false
-    );
-
-    window.dispatchEvent(
-      new CustomEvent(
-        "yatut:profile-updated",
-        {
-          detail:
-            nextProfile,
-        }
-      )
-    );
-
-    if (
-      authSession?.user?.id
-    ) {
+    if (authSession?.user?.id) {
       try {
         await updateMyProfile(
           authSession,
           nextProfile
         );
-      } catch (
-        error
-      ) {
+      } catch (error) {
         console.warn(
           "PROFILE STATUS SAVE ERROR:",
           error
         );
+        window.alert(
+          error?.message ||
+          "Не вдалося зберегти статус профілю."
+        );
+        return;
       }
     }
+
+    setProfile(nextProfile);
+    setStatusOpen(false);
+
+    window.dispatchEvent(
+      new CustomEvent(
+        "yatut:profile-updated",
+        {
+          detail: nextProfile,
+        }
+      )
+    );
   }
 
   async function publishProfilePost() {
