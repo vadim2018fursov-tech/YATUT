@@ -151,16 +151,17 @@ export default function PulsePage({
         }
       },
       [
-        authSession?.user?.id,
-        authSession?.access_token,
+        authSession,
       ]
     );
 
   useEffect(() => {
     let refreshTimer =
       null;
-
-    refreshRankedFeeds();
+    const initialRefreshTimer = window.setTimeout(
+      refreshRankedFeeds,
+      0
+    );
 
     const realtime =
       subscribePulseRealtime({
@@ -192,12 +193,14 @@ export default function PulsePage({
       window.clearTimeout(
         refreshTimer
       );
+      window.clearTimeout(
+        initialRefreshTimer
+      );
 
       realtime?.close?.();
     };
   }, [
-    authSession?.user?.id,
-    authSession?.access_token,
+    authSession,
     refreshRankedFeeds,
   ]);
 
@@ -296,7 +299,6 @@ export default function PulsePage({
       },
       [
         activeTab,
-        backendVideos,
         forYouVideos,
         followingVideos,
         friendBackendVideos,
