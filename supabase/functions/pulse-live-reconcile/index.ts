@@ -137,11 +137,18 @@ Deno.serve(async (request: Request) => {
     if (endedError) throw endedError;
 
     let cleanedOrphanRooms = 0;
+    let orphanCleanupFailures = 0;
     for (const stream of recentlyEnded ?? []) {
-      const rooms = await livekit.listRooms([stream.provider_room_name]);
-      if (rooms.some((room) => room.name === stream.provider_room_name)) {
-        await livekit.deleteRoom(stream.provider_room_name);
-        cleanedOrphanRooms += 1;
+      try {
+        const rooms = await livekit.listRooms([stream.provider_room_name]);
+        if (rooms.some((room) => room.name === stream.provider_room_name)) {
+          await livekit.deleteRoom(stream.provider_room_name);
+          cleanedOrphanRooms += 1;
+        }
+      } catch (cleanupError) {
+        // One provider/API failure must not block cleanup of other streams.
+        orphanCleanupFailures += 1;
+        console.error("Orphan room cleanup will retry:", stream.id, cleanupError);
       }
     }
 
@@ -150,6 +157,7 @@ Deno.serve(async (request: Request) => {
       endedAfterReconnectGrace: ended,
       expiredDraftStreams: expired,
       cleanedOrphanRooms,
+      orphanCleanupFailures,
     });
   } catch (error) {
     console.error("pulse-live-reconcile:", error);
