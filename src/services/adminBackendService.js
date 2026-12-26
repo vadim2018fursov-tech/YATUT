@@ -208,7 +208,7 @@ export async function revokeProfileBadge(
 ) {
   return rpc(session, "revoke_profile_badge", {
     target_user_id: userId,
-    badge_key: badgeKey,
+    target_badge_key: badgeKey,
     reason: String(reason || "").trim().slice(0, 300),
   });
 }
