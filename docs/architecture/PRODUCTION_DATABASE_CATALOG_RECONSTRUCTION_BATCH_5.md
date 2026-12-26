@@ -227,3 +227,21 @@ Residual limitation:
 Verification:
 - The migration source was updated on the integration branch and must be fetched back to verify the committed version.
 - No SQL was applied, no DEV or Production database was modified, no LiveKit token was issued, and no Deno/runtime test was run.
+
+
+### PULSE LIVE connected-viewer revocation — code-only implementation
+
+The remaining access-revocation gap was addressed in the integration branch:
+
+- supabase/functions/pulse-live-webhook/index.ts: on each viewer participant_joined event, the server derives the viewer account from the signed LiveKit participant identity and rechecks the current stream state, visibility, block list, follow relationship, or friendship. Invalid identities and viewers who no longer qualify are removed from the LiveKit room immediately on join.
+- supabase/functions/pulse-live-reconcile/index.ts: each reconciliation run now scans active LIVE rooms and revalidates connected viewers. Viewers who have lost access since joining are removed; relationship-check errors fail closed for that participant. Per-room and per-removal failures are logged so other rooms continue processing.
+- Host identity remains separate and is not treated as a viewer. The client cannot choose the LiveKit participant identity because tokens are issued server-side after Supabase authentication.
+
+Important operational dependency:
+- This is not an instant push revocation at the exact moment a block or visibility change is saved. It takes effect on the next reconciliation run, while new unauthorized joins are rejected by the webhook. The previous audit found no configured scheduler, so a verified recurring trigger is still required before claiming ongoing revocation is active. Do not expose or deploy the reconcile endpoint without its PULSE_LIVE_CRON_SECRET and a trusted scheduler.
+- No schema change is needed for this source-level revocation pass.
+
+Verification:
+- Both Edge Function files were fetched back from GitHub after their updates. Source checks confirmed the join-time access check, participant removal, active-room scan, and reconciliation result counters.
+- No Deno typecheck, LiveKit runtime test, Edge Function deployment, scheduler setup, database migration, or data write was performed.
+- Production and YATUT-DEV remain untouched; no paid service was used.
