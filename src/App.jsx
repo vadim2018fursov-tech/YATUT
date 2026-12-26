@@ -9147,6 +9147,7 @@ function App() {
             }
           >
             <Friends
+              key={authSession?.user?.id || "guest"}
               onNavigate={
                 goToPage
               }
@@ -9243,6 +9244,7 @@ function App() {
       case "profile":
         return (
           <Profile
+            key={authSession?.user?.id || "guest"}
             onNavigate={
               goToPage
             }
