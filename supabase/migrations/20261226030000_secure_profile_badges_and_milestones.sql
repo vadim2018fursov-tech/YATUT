@@ -179,7 +179,7 @@ $function$;
 
 create or replace function public.revoke_profile_badge(
   target_user_id uuid,
-  badge_key text,
+  target_badge_key text,
   reason text default ''
 )
 returns boolean
@@ -205,13 +205,13 @@ begin
 
   delete from public.profile_badges
   where user_id = target_user_id
-    and badge_key = revoke_profile_badge.badge_key
+    and badge_key = target_badge_key
     and source = 'admin'
   returning id into removed_id;
 
   if removed_id is not null then
     insert into public.profile_badge_history(user_id, badge_key, action, source, reason, actor_id)
-    values (target_user_id, badge_key, 'revoked', 'admin', clean_reason, caller_id);
+    values (target_user_id, target_badge_key, 'revoked', 'admin', clean_reason, caller_id);
     return true;
   end if;
 
