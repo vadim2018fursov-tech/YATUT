@@ -651,7 +651,10 @@ function CreateEventModal({
 
   const eventDialogRef = useRef(null);
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     const dialog = eventDialogRef.current;
@@ -770,7 +773,10 @@ function CreateEventModal({
 
   const [submitError, setSubmitError] = useState("");
   const submittingRef = useRef(false);
-  submittingRef.current = submitting;
+
+  useEffect(() => {
+    submittingRef.current = submitting;
+  }, [submitting]);
 
   const selectedCategory =
     CATEGORIES.find(
