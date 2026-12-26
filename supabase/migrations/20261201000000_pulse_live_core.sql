@@ -168,7 +168,7 @@ begin
   from public.pulse_live_streams
   where id = p_stream_id
   for update;
-  if v_status <> 'live' then
+  if v_status is distinct from 'live' then
     raise exception 'Stream is not live' using errcode = '55000';
   end if;
 
