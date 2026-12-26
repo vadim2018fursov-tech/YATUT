@@ -88,3 +88,28 @@ The candidate migration pair was cross-checked against `updateMyProfile()` in th
 A read-only regression script has been added at `supabase/tests/profile_system_fields_privileges.sql`. It uses PostgreSQL privilege-inspection functions only and performs no data or schema writes. It is intentionally not run against Production before the migration is approved and applied to an isolated test database.
 
 **Verification status:** SQL test file was fetched back from GitHub and its content matched the committed version. Database execution remains pending; no claim is made that the Production vulnerability is fixed.
+
+
+## Migration rollout preflight — 2026-12-26
+
+A read-only check of `supabase_migrations.schema_migrations` found no Production migration-history entries with version prefix `20261226`. The three profile migrations in the integration branch are therefore not recorded as applied to Production.
+
+The current Production `profiles` table has 2 rows:
+- 2 rows currently have `early_user = true`.
+- Exactly 1 of those is the first profile by `created_at ASC, id ASC`.
+- The first profile is also the only current founder.
+- Exactly 1 later profile currently has `early_user = true`.
+
+**Data impact of migration `20261226000000_fix_early_user_badge_default.sql`:** if applied as written, it will set `early_user = false` for that one later profile and retain the flag for the first profile. This is a concrete data change, not merely a default change. It matches the migration's stated single-first-profile rule, but must be included in the rollout review because it removes one currently assigned badge.
+
+**Schema compatibility gate:** Production currently has no `work`, `education`, or `interests` columns. The integration-branch profile client writes/selects these fields. Deploying that client before migration `20261226020000_persist_profile_details.sql` is applied would produce PostgREST schema errors. Conversely, applying the profile migrations without running the privilege regression test leaves the security change unverified.
+
+Recommended eventual order in an isolated test database:
+1. Apply the early-user default/reconciliation migration and verify the resulting badge assignment.
+2. Apply the protected-column privilege migration.
+3. Apply the profile-details columns migration.
+4. Run `supabase/tests/profile_system_fields_privileges.sql`.
+5. Test ordinary profile PATCH and confirm the response contains the persisted work/education/interests fields.
+6. Only then consider a coordinated production rollout with explicit approval.
+
+No migrations were applied to Production or DEV during this preflight. No user records were modified.
