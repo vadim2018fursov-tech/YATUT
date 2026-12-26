@@ -6,7 +6,7 @@ create table if not exists public.profile_badges (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles(id) on delete cascade,
   badge_key text not null check (badge_key in (
-    'official','author','expert','volunteer','business',
+    'verified','official','author','expert','volunteer','business',
     'community','trusted','organizer','leader','top-week','top-month',
     'recognized','voice','legend'
   )),
@@ -48,6 +48,19 @@ revoke all on table public.profile_badges from public, anon, authenticated;
 grant select (user_id, badge_key, source, granted_at)
   on table public.profile_badges to anon, authenticated;
 revoke all on table public.profile_badge_history from public, anon, authenticated;
+
+-- Preserve existing verified profiles in the new auditable badge registry.
+with inserted as (
+  insert into public.profile_badges(user_id, badge_key, source, reason)
+  select p.id, 'verified', 'admin', 'Перенесено з наявного підтвердженого статусу'
+  from public.profiles p
+  where coalesce(p.verified, false)
+  on conflict (user_id, badge_key) do nothing
+  returning user_id, badge_key, reason
+)
+insert into public.profile_badge_history(user_id, badge_key, action, source, reason)
+select user_id, badge_key, 'granted', 'admin', reason
+from inserted;
 
 create or replace function public.get_profile_badge_admin_users(search_query text default null)
 returns jsonb
@@ -149,8 +162,8 @@ begin
     raise exception 'Admin access denied';
   end if;
 
-  if badge_key not in (
-    'official','author','expert','volunteer','business',
+  if badge_key is null or badge_key not in (
+    'verified','official','author','expert','volunteer','business',
     'community','trusted','organizer','leader','top-week','top-month'
   ) then
     raise exception 'Badge cannot be assigned manually';
@@ -160,6 +173,10 @@ begin
     select 1 from public.profiles p where p.id = target_user_id
   ) then
     raise exception 'Target user not found';
+  end if;
+
+  if badge_key = 'verified' then
+    update public.profiles set verified = true where id = target_user_id;
   end if;
 
   insert into public.profile_badges(user_id, badge_key, source, reason, granted_by)
@@ -210,6 +227,10 @@ begin
   returning id into removed_id;
 
   if removed_id is not null then
+    if target_badge_key = 'verified' then
+      update public.profiles set verified = false where id = target_user_id;
+    end if;
+
     insert into public.profile_badge_history(user_id, badge_key, action, source, reason, actor_id)
     values (target_user_id, target_badge_key, 'revoked', 'admin', clean_reason, caller_id);
     return true;
