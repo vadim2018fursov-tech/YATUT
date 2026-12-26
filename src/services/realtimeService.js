@@ -26,7 +26,6 @@ function createRealtimeChannel({
   onBroadcast,
   onPresence,
   onStatus,
-  sharePresence = true,
 }) {
   let socket =
     null;
@@ -185,14 +184,10 @@ function createRealtimeChannel({
   function handleMessage(
     event
   ) {
-    let message =
-      null;
+    let message;
 
     try {
-      message =
-        JSON.parse(
-          event.data
-        );
+      message = JSON.parse(event.data);
     } catch {
       return;
     }
