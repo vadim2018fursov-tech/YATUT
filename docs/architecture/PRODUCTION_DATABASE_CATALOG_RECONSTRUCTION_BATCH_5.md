@@ -185,3 +185,21 @@ Verification:
 - Production and YATUT-DEV remain untouched.
 
 Commit: `40403874bb669db1031f4331d499aa1d42b35b77`.
+
+### PULSE LIVE chat/status serialization and cleanup isolation — 2026-12-26
+
+Further code review identified two reliability gaps:
+
+- The chat RPC previously read the stream status without locking the stream row. A concurrent host end/reconciler update could race with the subsequent chat insert. The migration source now locks the stream row with `SELECT ... FOR UPDATE` before checking status and inserting. The status guard uses `IS DISTINCT FROM 'live'`, so a missing stream is rejected explicitly as well.
+- The orphan-room cleanup loop previously allowed one LiveKit API failure to abort the entire reconciliation request. Cleanup is now isolated per stream; failures are counted and logged while the reconciler continues with other ended streams. A later run can retry failed rooms.
+
+Verification:
+- Updated migration and Edge Function files were fetched back from GitHub.
+- Confirmed the row lock, null-safe status guard, and per-stream cleanup error handling are present.
+- No migration was applied; no database or LiveKit runtime test, Deno typecheck, function deployment, or scheduler configuration was performed.
+- Production and YATUT-DEV remain unchanged. No paid services used.
+
+Commits:
+- `3a051efbacd32161b6b9eb36db04f07d73772538` — lock stream row during chat send.
+- `81ee2e6a0435fc34f14eee378168f2545d63e21e` — isolate orphan cleanup failures.
+- `7df388ab3054f20a8c9c68112cc3d98f97ab700a` — reject chat sends for missing/non-live streams.
