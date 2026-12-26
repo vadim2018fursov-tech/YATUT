@@ -159,6 +159,7 @@ export async function setUserReportStatus(
 
 
 const PROFILE_BADGE_OPTIONS = [
+  { key: "verified", title: "ЯТУТ Перевірено" },
   { key: "official", title: "Офіційна сторінка" },
   { key: "author", title: "Автор" },
   { key: "expert", title: "Експерт" },
