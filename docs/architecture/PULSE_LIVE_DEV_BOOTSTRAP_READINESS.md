@@ -169,3 +169,29 @@ The code uses directional follow semantics: a viewer is allowed to watch a `foll
 A minimal PULSE LIVE schema can be isolated from the rest of the app, but it cannot yet be safely bootstrapped from repository SQL alone because canonical `blocks` and `follows` table definitions are absent from the migration inventory. This is a source-of-truth gap, not a reason to invent replacement tables.
 
 No SQL was executed. No DEV or Production schema, data, secrets, or Edge Functions were changed.
+
+
+## Historical source recovery for blocks/follows (read-only, 2026-12-26)
+
+Follow-up investigation checked:
+- the full Git tree of the current integration branch;
+- all 44 SQL migrations on the integration branch;
+- the original `supabase/schema.sql` and its available file history;
+- the `main` branch schema and migration tree;
+- historical PULSE LIVE development branches (`feat/pulse-live-sfu-architecture` and `feat/pulse-live-client-sdk`);
+- repository-wide GitHub code search for the expected table/column definitions.
+
+### Result
+
+No authoritative `CREATE TABLE public.blocks` or `CREATE TABLE public.follows` definition was found in the available repository history or checked branches. The original schema history contains the initial bootstrap and the later commit that marks it as historical; neither supplies these tables. The PULSE LIVE feature branches contain queries against the expected columns, not the source table definitions.
+
+This means the following are known from usage, but are not enough to reconstruct the canonical schema safely:
+- `blocks(blocker_id, blocked_id)`: both directions are checked; the relationship is treated as a block if either side blocked the other.
+- `follows(follower_id, following_id)`: directional relationship; follower is the actor and following is the target.
+- Both columns in each relation are expected to identify application users, but canonical FK actions, uniqueness rules, timestamps, indexes, grants, and RLS policies remain unverified.
+
+### Next safe route
+
+Obtain a schema-only export or migration history from the authoritative Supabase project/source repository, with secrets and user data excluded. Alternatively, explicitly approve designing new DEV-only replacement tables after reviewing a written proposal. A replacement proposal must be labeled as a new design, not as recovered original schema, and must specify FKs, delete behavior, uniqueness, indexes, grants, RLS, and compatibility with all social-graph queries/triggers.
+
+Do not apply guessed DDL. No database queries that mutate state, migrations, deployments, or secret changes were performed during this recovery.
