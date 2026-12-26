@@ -52,7 +52,14 @@ Deno.serve(async (request: Request) => {
     for (const stream of disconnected ?? []) {
       // Webhook delivery can be delayed or reordered. Check the SFU itself
       // before ending a stream, so a host that has already reconnected survives.
-      const participants = await livekit.listParticipants(stream.provider_room_name);
+      // A room may already have been removed by LiveKit. Treat a missing
+      // room as having no participants; this lets the durable stream expire
+      // after the reconnect grace period instead of failing every reconcile run.
+      const rooms = await livekit.listRooms([stream.provider_room_name]);
+      const roomExists = rooms.some((room) => room.name === stream.provider_room_name);
+      const participants = roomExists
+        ? await livekit.listParticipants(stream.provider_room_name)
+        : [];
       const hostPresent = participants.some(
         (participant) => participant.identity === stream.host_user_id,
       );
@@ -116,7 +123,34 @@ Deno.serve(async (request: Request) => {
       }
     }
 
-    return json({ ok: true, endedAfterReconnectGrace: ended, expiredDraftStreams: expired });
+    // Retry cleanup for recently ended streams. The control endpoint may
+    // have persisted "ended" successfully while LiveKit room deletion failed.
+    // Checking room existence makes this retry idempotent.
+    const endedCutoff = new Date(now - 24 * 60 * 60 * 1000).toISOString();
+    const { data: recentlyEnded, error: endedError } = await supabase
+      .from("pulse_live_streams")
+      .select("id,provider_room_name")
+      .eq("status", "ended")
+      .gte("ended_at", endedCutoff)
+      .order("ended_at", { ascending: false })
+      .limit(100);
+    if (endedError) throw endedError;
+
+    let cleanedOrphanRooms = 0;
+    for (const stream of recentlyEnded ?? []) {
+      const rooms = await livekit.listRooms([stream.provider_room_name]);
+      if (rooms.some((room) => room.name === stream.provider_room_name)) {
+        await livekit.deleteRoom(stream.provider_room_name);
+        cleanedOrphanRooms += 1;
+      }
+    }
+
+    return json({
+      ok: true,
+      endedAfterReconnectGrace: ended,
+      expiredDraftStreams: expired,
+      cleanedOrphanRooms,
+    });
   } catch (error) {
     console.error("pulse-live-reconcile:", error);
     return json({ error: "Reconciliation failed" }, 500);
