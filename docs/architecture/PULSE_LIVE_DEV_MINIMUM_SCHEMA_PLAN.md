@@ -1,6 +1,6 @@
 # PULSE LIVE — минимальный bootstrap для YATUT-DEV
 
-Статус: проект схемы для ревью. Это НЕ миграция и НЕ разрешение на применение. SQL ниже не запускался.
+Статус: минимальная схема применена только в `YATUT-DEV` 2026-12-26. Production не изменялся. Этот документ теперь фиксирует фактический DEV bootstrap.
 
 ## Цель и границы
 
@@ -16,14 +16,14 @@
 
 Структура `blocks` и `follows` восстановлена из PostgreSQL catalog Production, а не придумана по клиентскому коду. Подробный read-only аудит записан в `PULSE_LIVE_DEV_BOOTSTRAP_READINESS.md`.
 
-## Предлагаемый порядок
+## Фактически применённый порядок
 
-1. Создать минимальную таблицу `profiles` с полями, которые реально использует LIVE: `id`, `username`, `full_name`, `avatar_url`, `verified`. FK `profiles.id -> auth.users.id`. Отдельно проверить provisioning профиля для тестового пользователя; не копировать production users.
-2. Создать `friendships(user_id, friend_id, created_at)` с составным PK и каскадными FK к `profiles(id)`. Это соответствует исходному bootstrap и LIVE visibility query.
-3. Создать `blocks` и `follows` по точному Production contract ниже.
-4. Создать private helper `private.users_blocked(uuid, uuid)` и RLS SELECT policies, если нужно сохранять тот же доступ к социальному графу в DEV.
-5. Применить существующую LIVE migration `20261201000000_pulse_live_core.sql` только после отдельного одобрения. Она создаёт `pulse_live_streams`, `pulse_live_chat_messages`, visibility helper и chat RPC.
-6. После schema verification — отдельное решение о DEV Edge Functions, LiveKit credentials и расписании. Production credentials не копировать.
+1. Созданы `profiles`, `friendships`, `blocks`, `follows` с FK/PK/CHECK и индексами. `profiles.id` ссылается на `auth.users(id)`; создан DEV-only trigger provisioning для новых Auth-пользователей. Существующие пользователи не переносились.
+2. Создан `private.users_blocked(uuid, uuid)` с `search_path = ''`; RLS policies и grants настроены отдельно от RLS.
+3. Применена PULSE LIVE core migration: `pulse_live_streams`, `pulse_live_chat_messages`, visibility/RPC, индексы и Realtime publication.
+4. Дополнительной миграцией visibility helper перенесён из exposed `public` в `private`; чат RPC оставлен в `public`, поскольку клиент вызывает его через PostgREST.
+5. DEV catalog, grants, RLS policies, migration history, Realtime publication и Supabase advisors проверены после применения.
+6. Следующий отдельный этап — подготовка и развёртывание DEV Edge Functions/LiveKit secrets. Production credentials не копировать; платные функции не включать.
 
 ## Точный контракт blocks
 
@@ -84,3 +84,48 @@ Production дополнительно содержит:
 ## Решение, требуемое от владельца
 
 После ревью этого плана можно отдельно разрешить только применение перечисленной минимальной схемы в `YATUT-DEV`. До такого подтверждения остаёмся в режиме чтения и подготовки.
+
+
+## Результат применения — 2026-12-26
+
+Целевой проект подтверждён перед DDL: `YATUT-DEV` / `arsneidymkshhwbhfedg`, PostgreSQL 17.12, `ACTIVE_HEALTHY`.
+
+Миграции DEV:
+- `20261226090607_yatut_dev_minimum_live_bootstrap`
+- `20261226090610_pulse_live_core` (содержимое перенесено из прежнего файла core migration, чтобы порядок был после bootstrap)
+- `20261226090634_pulse_live_private_visibility_helper`
+
+Проверка после применения:
+- Все 6 таблиц существуют и имеют RLS: `profiles`, `friendships`, `blocks`, `follows`, `pulse_live_streams`, `pulse_live_chat_messages`.
+- Обе PULSE LIVE таблицы добавлены в `supabase_realtime`.
+- PostgREST FK join имена сохранены: `pulse_live_streams_host_user_id_fkey`, `pulse_live_chat_messages_author_id_fkey`.
+- Все шесть таблиц пусты; строк пользователей, социальных связей, эфиров и сообщений не создано и не перенесено.
+- `anon` не имеет SELECT на profiles, USAGE на private schema или EXECUTE на LIVE RPC/helper. `authenticated` имеет SELECT по RLS и только нужные функции; прямые INSERT/UPDATE/DELETE на таблицах отношений и LIVE metadata не выданы.
+- Все SECURITY DEFINER helpers имеют фиксированный пустой search_path. Visibility helper находится в `private`, не в exposed `public`.
+- Auth profile trigger создан, но функционально не прогонялся через создание тестового Auth-пользователя.
+
+Supabase advisors:
+- Security: одно ожидаемое предупреждение для `public.send_pulse_live_chat_message(uuid,text)`. Это намеренно доступный только `authenticated` RPC для записи сообщений; он валидирует пользователя/доступ/длину текста, блокирует stream row, применяет rate limit, а прямые table writes закрыты. `anon` EXECUTE не имеет.
+- Performance: только INFO о неиспользованных индексах на пустой DEV базе; это ожидаемо до появления тестовых данных.
+- После переноса visibility helper из `public` в `private` предупреждение о публичном visibility oracle исчезло.
+
+Что ещё НЕ проверено/НЕ сделано:
+- Нет runtime теста создания/запуска эфира, поскольку Edge Functions и LiveKit ещё не развёрнуты/не настроены.
+- Нет Deno typecheck/runtime test и нет реального тестового Auth пользователя.
+- Не настроены GitHub Actions secrets и расписание.
+- Не создавались LiveKit credentials, не включались платные услуги.
+- Production project, Production schema/data/secrets, `main` и Production deployment не изменялись.
+
+## Обновлённые критерии приёмки
+
+- [x] DEV project ref подтверждён перед DDL.
+- [x] `profiles` FK и provisioning trigger созданы; trigger execution test остаётся pending.
+- [x] PK, CHECK, FK и индексы blocks/follows сверены с Production contract.
+- [x] RLS включён; policies/grants catalog-verified для anon/authenticated.
+- [x] Private helpers имеют фиксированный search_path; PUBLIC/anon не имеют EXECUTE; authenticated имеет необходимый USAGE/EXECUTE.
+- [x] PULSE LIVE migration применена без отсутствующих table/column dependencies.
+- [x] Имена FK для LIVE PostgREST joins сохранены.
+- [x] Grants проверены отдельно от RLS.
+- [x] Production schema/data/functions/secrets не изменялись.
+- [x] Catalog checks, migration history и advisors выполнены.
+- [ ] Runtime tests, Deno checks, Edge Function deployment и LiveKit test остаются следующим отдельным этапом.
