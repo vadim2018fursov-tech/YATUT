@@ -935,6 +935,17 @@ export async function updateMyProfile(
     country:
       profile?.country ||
       null,
+    work:
+      String(profile?.work || "").trim().slice(0, 120),
+    education:
+      String(profile?.education || "").trim().slice(0, 120),
+    interests:
+      Array.isArray(profile?.interests)
+        ? profile.interests
+            .map((item) => String(item || "").trim())
+            .filter(Boolean)
+            .slice(0, 20)
+        : [],
     status:
       profile?.status ||
       "Я тут",
