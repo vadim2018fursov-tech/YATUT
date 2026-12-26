@@ -89,6 +89,23 @@ Deno.serve(async (request: Request) => {
           .eq("id", stream.id)
           .eq("status", "live");
         if (updateError) throw updateError;
+
+        // Close the race where the host reconnects after the participant
+        // snapshot but before the disconnect marker is written. A newer
+        // disconnect marker is preserved by the timestamp predicate.
+        const latestParticipants = await livekit.listParticipants(roomName);
+        const hostReconnected = latestParticipants.some(
+          (participant) => participant.identity === stream.host_user_id,
+        );
+        if (hostReconnected) {
+          const { error: clearError } = await supabase
+            .from("pulse_live_streams")
+            .update({ host_disconnected_at: null, last_activity_at: new Date().toISOString() })
+            .eq("id", stream.id)
+            .eq("status", "live")
+            .eq("host_disconnected_at", now);
+          if (clearError) throw clearError;
+        }
       }
     }
 
