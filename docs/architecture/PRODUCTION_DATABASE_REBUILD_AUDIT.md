@@ -120,6 +120,33 @@ Complete function bodies, trigger dependency ordering, and stable DDL export sti
 8. Apply the reviewed, ordered schema to DEV only; then verify table/column/constraint/index/policy/function/trigger counts and run backend smoke tests.
 9. Only after DEV passes, configure a Preview-only environment to use DEV. Production environment variables remain unchanged.
 
+
+## Reconstruction progress — catalog batch 3 (function metadata and object inventory)
+
+A read-only catalog query inspected metadata for all 117 functions in public and private. Function source text was deliberately not emitted because one Production function contains a previously identified hardcoded push-authentication secret. Instead, the pass captured identity signatures, return types, languages, owners, SECURITY DEFINER flags, volatility/strictness, per-function settings, ACL text, definition lengths, and MD5 fingerprints. Fingerprints are integrity identifiers, not source backups.
+
+| Schema | Functions | SECURITY DEFINER | SECURITY INVOKER | Owner(s) | Missing explicit search_path |
+|---|---:|---:|---:|---|---:|
+| private | 53 | 52 | 1 | postgres only | 0 |
+| public | 64 | 55 | 9 | postgres only | 0 |
+| **Total** | **117** | **107** | **10** | **postgres** | **0** |
+
+All 117 functions have function-level configuration metadata; all 107 SECURITY DEFINER functions have an explicit search_path. Five private functions have a NULL ACL catalog field (PostgreSQL default ACL behavior); remaining functions have explicit ACL entries. ACL strings were retrieved, but must be normalized into explicit GRANT/REVOKE DDL and reviewed before replay. Function bodies have not yet been exported into a restorable artifact.
+
+The catalog dependency query returned three explicit pg_depend references from private helpers to auth.uid(). PostgreSQL does not record every SQL/PLpgSQL body reference as a complete dependency graph, so this is not a full runtime dependency map. Function bodies still need a secret-safe reviewed export and dependency analysis before DDL ordering.
+
+The public/private object inventory found no standalone views, materialized views, sequences, enum types, domain types, or range types. The 43 public tables were the only table-like application relations reported by the relkind check. This does not imply there are no internal/system types or sequences outside these application schemas.
+
+### Secret-safe function source handling
+
+Do not copy the raw body of public.dispatch_yatut_push_notification() into chat output, a Git commit, or a generic dump: the previously inspected Production definition contains a hardcoded shared push secret. The secret is considered compromised and must be rotated through a coordinated Edge Function + database change under separate approval. For the rebuild record, preserve only a sanitized implementation and non-secret metadata/fingerprint. Other function bodies must also be scanned for embedded credentials before they are committed.
+
+### What this batch establishes
+
+- Function count, schema, owner, security mode, settings, ACL metadata, signature, return type, and source fingerprint are catalog-verified.
+- It does not provide restorable function source SQL or a complete runtime dependency graph.
+- No schema, function, grant, secret, or application data was changed in Production or DEV.
+
 ## Current gate
 
 **Blocked — schema reconstruction is incomplete.** This inventory is not a restorable SQL dump. The counts above are verified catalog facts, not proof that the DEV project is ready. The next implementation step is to extract complete constraint/index/policy/function/trigger definitions and reconcile them against the repository migration history.
