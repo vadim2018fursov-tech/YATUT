@@ -616,7 +616,7 @@ function profileDefaultsForUser(
     verified: false,
     founder: false,
     earlyUser: false,
-    online: true,
+    online: false,
     interests: [],
   };
 }
@@ -1853,10 +1853,6 @@ export default function Profile({
       if (
         !authSession?.user?.id
       ) {
-        setHasActiveStory(
-          false
-        );
-
         return undefined;
       }
 
@@ -2039,10 +2035,6 @@ export default function Profile({
     const currentUserId =
       authSession?.user?.id || null;
 
-    if (profileDataUserId !== currentUserId) {
-      return;
-    }
-
     try {
       localStorage.setItem(
         profileStorageKey(
@@ -2059,7 +2051,6 @@ export default function Profile({
     }
   }, [
     profilePosts,
-    profileDataUserId,
     authSession?.user?.id,
   ]);
 
