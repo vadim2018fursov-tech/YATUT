@@ -161,7 +161,13 @@ begin
     raise exception 'Stream is unavailable' using errcode = '42501';
   end if;
 
-  select status into v_status from public.pulse_live_streams where id = p_stream_id;
+  -- Lock the stream row while validating and inserting the message. This
+  -- serializes chat sends against concurrent host/reconciler status changes,
+  -- preventing a message from being inserted after the stream has ended.
+  select status into v_status
+  from public.pulse_live_streams
+  where id = p_stream_id
+  for update;
   if v_status <> 'live' then
     raise exception 'Stream is not live' using errcode = '55000';
   end if;
