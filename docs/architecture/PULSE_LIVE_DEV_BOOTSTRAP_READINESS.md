@@ -311,3 +311,59 @@ Post-apply checks:
 - Auth provisioning trigger exists but has not been exercised by creating a test Auth user.
 
 Still pending: DEV Edge Function deployment, DEV-only secrets/LiveKit configuration, Deno checks, authenticated runtime tests, and actual stream start/stop. No paid service or secret was added. Production, `main`, and production deployment remain untouched.
+
+
+## LiveKit free-tier and function deployment review (read-only, 2026-12-26)
+
+Reviewed the current official LiveKit pricing and quota documentation before requesting any account setup or deployment.
+
+### Free Build plan suitability for initial PULSE LIVE tests
+
+The official pricing page currently lists the Build plan at $0/month. Its published real-time allowances include:
+- 5,000 WebRTC participant connection minutes per month;
+- 100 concurrent end-user/agent connections;
+- 50 GB downstream data transfer;
+- 2 concurrent ingress requests and 2 concurrent egress requests.
+
+The 5,000 WebRTC minutes are participant-connection minutes, not broadcast wall-clock minutes. For example, one host plus 10 viewers connected for 60 minutes consumes 660 participant minutes. Allowances are hard caps on the free plan; new operations fail after the relevant allowance is exhausted rather than generating overage charges. Usage is shared across the account's free projects.
+
+This is sufficient for controlled DEV smoke tests and a small initial test group, but not an unlimited free production video platform. Usage must be monitored in the LiveKit project dashboard. Recording/export and external RTMP/HLS workflows have separate quotas and are not assumed to be enabled for this stage.
+
+Official references:
+- https://livekit.com/pricing
+- https://docs.livekit.io/deploy/admin/quotas-and-limits/
+
+### Self-hosting assessment
+
+LiveKit's media server is open source, but self-hosting is not automatically cost-free: public WebRTC deployment requires a reachable server, public IP/network configuration, DNS, trusted TLS, and usually TURN support for reliable connectivity. The official deployment guide documents these infrastructure requirements. No free self-hosting host has been selected or provisioned.
+
+Reference: https://docs.livekit.io/transport/self-hosting/deployment/
+
+### Existing function source contract (read-only)
+
+The integration branch already contains all three function sources:
+- `pulse-live-control`: requires caller JWT verification; creates stream rows, starts/ends rooms, and issues host/viewer tokens.
+- `pulse-live-webhook`: must have gateway JWT verification disabled because it validates LiveKit's webhook signature itself.
+- `pulse-live-reconcile`: must have gateway JWT verification disabled because it validates `PULSE_LIVE_CRON_SECRET` itself.
+
+The function source expects these LiveKit-specific values in DEV secrets:
+- `LIVEKIT_API_URL` — HTTPS API endpoint for server-side RoomServiceClient calls;
+- `LIVEKIT_WS_URL` — WSS endpoint returned to browser clients;
+- `LIVEKIT_API_KEY`;
+- `LIVEKIT_API_SECRET`;
+- `PULSE_LIVE_CRON_SECRET` — independently generated high-entropy secret for the reconciler.
+
+The source also reads `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`; these must resolve to the YATUT-DEV project only. No key or secret value was read, created, copied, or stored in this review.
+
+### Current deployment state and blockers
+
+A read-only check of YATUT-DEV returned zero deployed Edge Functions. No LiveKit project credentials are configured in DEV. No function deployment, secret write, cron setup, or runtime request was made.
+
+Next actions require owner approval:
+1. Create or access a LiveKit Cloud Build project and confirm the dashboard shows the free $0 plan and current quotas. If account creation requests payment or a paid upgrade, stop.
+2. Add only the LiveKit credentials and a separate cron secret to YATUT-DEV; never send secret values in chat or commit them to Git.
+3. Deploy the three reviewed functions to YATUT-DEV with the JWT-verification settings above.
+4. Configure the reconciler schedule only after the function endpoint and secret are verified.
+5. Run authenticated host start/stop and viewer join tests, then test visibility and webhook/reconciliation behavior.
+
+No Edge Functions, secrets, cron jobs, Production resources, GitHub Actions secrets, or paid services were changed during this review.
