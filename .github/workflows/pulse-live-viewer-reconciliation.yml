@@ -4,7 +4,7 @@ on:
   schedule:
     # GitHub Actions scheduled workflows have a 5-minute minimum interval.
     # This workflow runs from the repository's default branch after it is merged there.
-    - cron: "*/5 * * * *"
+    - cron: "2-59/5 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -41,8 +41,8 @@ jobs:
           CRON_SECRET: ${{ secrets.PULSE_LIVE_CRON_SECRET }}
         run: |
           curl --fail-with-body --silent --show-error \
-            --connect-timeout 10 --max-time 90 \
-            --retry 2 --retry-delay 5 --retry-all-errors \
+            --connect-timeout 10 --max-time 40 \
+            --retry 1 --retry-delay 5 --retry-all-errors \
             -X POST "$RECONCILE_URL" \
             -H "Authorization: Bearer $CRON_SECRET" \
             -H "Content-Type: application/json" \
