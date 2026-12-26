@@ -203,3 +203,27 @@ Commits:
 - `3a051efbacd32161b6b9eb36db04f07d73772538` — lock stream row during chat send.
 - `81ee2e6a0435fc34f14eee378168f2545d63e21e` — isolate orphan cleanup failures.
 - `7df388ab3054f20a8c9c68112cc3d98f97ab700a` — reject chat sends for missing/non-live streams.
+
+
+### PULSE LIVE authorization and chat review — 2026-12-26
+
+A focused source review covered the LIVE visibility function, stream/chat RLS policies, chat RPC privileges, client data access, and the Edge Function join/start/end paths.
+
+Confirmed in the integration-branch source:
+- Stream and chat tables have RLS enabled; authenticated users have SELECT only at table level. Direct client writes are not granted.
+- Stream visibility is evaluated server-side: public, followed-by-host, mutual friendship, or host-only private; either-direction blocks deny access. Non-live streams are not visible to viewers.
+- The visibility helper is SECURITY DEFINER but has a fixed search_path, rejects a null auth.uid(), and has EXECUTE revoked from PUBLIC/anon with an explicit authenticated grant.
+- The chat RPC is SECURITY DEFINER, rejects unauthenticated callers, validates body length, has EXECUTE revoked from PUBLIC/anon, and applies a per-user transaction advisory lock plus a 5-message/10-second limit.
+- The client reads through the Supabase Data API and sends messages only through the RPC; no direct chat INSERT path was found in pulseLiveService.js.
+- The Edge Function validates the Supabase access token with auth.getUser. Viewer tokens are subscribe-only; host tokens can publish. user_metadata is used only for the LiveKit display name, not for authorization. Host-only start/end operations compare the verified user ID with host_user_id.
+
+Race found and fixed in source:
+- The chat RPC originally checked visibility before waiting for the stream-row lock. A concurrent visibility change or block/unfollow could complete while the RPC waited, allowing a message to be inserted based on the stale pre-lock decision.
+- The RPC now rechecks can_view_pulse_live_stream after acquiring the stream lock and confirming the stream is still live. This keeps the initial check as a fast rejection while making the final authorization decision against the locked stream state and latest statement snapshot.
+
+Residual limitation:
+- A viewer's already-issued LiveKit token remains valid for up to one hour. A later block or visibility change does not automatically revoke a token already issued or forcibly remove that participant from the SFU room. This requires a separate disconnect/revocation strategy and runtime verification; do not treat the current RLS check as immediate revocation of existing media sessions.
+
+Verification:
+- The migration source was updated on the integration branch and must be fetched back to verify the committed version.
+- No SQL was applied, no DEV or Production database was modified, no LiveKit token was issued, and no Deno/runtime test was run.
