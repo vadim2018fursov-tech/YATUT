@@ -1,6 +1,7 @@
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -468,6 +469,17 @@ export default function Friends({
   ] =
     useState(null);
 
+  const activeBackendUserIdRef = useRef(
+    authSession?.user?.id || null
+  );
+
+  const [
+    backendDataUserId,
+    setBackendDataUserId,
+  ] = useState(
+    authSession?.user?.id || null
+  );
+
   const [
     backendPeople,
     setBackendPeople,
@@ -510,9 +522,10 @@ export default function Friends({
   ] = useState(0);
 
   async function refreshBackendPeople() {
-    if (
-      !authSession?.user?.id
-    ) {
+    const session = authSession;
+    const userId = session?.user?.id;
+
+    if (!userId) {
       return;
     }
 
@@ -520,31 +533,20 @@ export default function Friends({
       peopleResult,
       relationshipsResult,
       followGraphResult,
-    ] =
-      await Promise.all([
-        searchBackendProfiles(
-          authSession,
-          ""
-        ),
-        getBackendRelationships(
-          authSession
-        ),
-        getBackendFollowGraph(
-          authSession
-        ),
-      ]);
+    ] = await Promise.all([
+      searchBackendProfiles(session, ""),
+      getBackendRelationships(session),
+      getBackendFollowGraph(session),
+    ]);
 
-    setBackendPeople(
-      peopleResult
-    );
+    // Ignore responses belonging to an account that has since changed.
+    if (activeBackendUserIdRef.current !== userId) {
+      return;
+    }
 
-    setBackendRelationships(
-      relationshipsResult
-    );
-
-    setBackendFollowGraph(
-      followGraphResult
-    );
+    setBackendPeople(peopleResult);
+    setBackendRelationships(relationshipsResult);
+    setBackendFollowGraph(followGraphResult);
   }
 
   /* =======================================================
@@ -559,111 +561,90 @@ export default function Friends({
   ======================================================= */
 
   useEffect(() => {
-    if (
-      !authSession?.user?.id
-    ) {
+    const userId = authSession?.user?.id || null;
+    activeBackendUserIdRef.current = userId;
+    setBackendDataUserId(userId);
+
+    if (!userId) {
+      setBackendPeople([]);
+      setBackendRelationships({});
+      setBackendFollowGraph({
+        followers: [],
+        following: [],
+      });
+      setBackendError("");
+      setBackendLoading(false);
       return undefined;
     }
 
-    let active =
-      true;
+    let active = true;
+    let refreshTimer = null;
 
-    let refreshTimer =
-      null;
+    // Do not display the previous account's people while this account loads.
+    setBackendPeople([]);
+    setBackendRelationships({});
+    setBackendFollowGraph({
+      followers: [],
+      following: [],
+    });
+    setBackendError("");
 
-    const refresh =
-      async () => {
-        try {
-          await refreshBackendPeople();
-          if (active) {
-            setBackendError("");
-          }
-        } catch (
-          error
-        ) {
-          console.warn(
-            "FRIENDS BACKEND REFRESH ERROR:",
-            error
-          );
-          if (active) {
-            setBackendError(
-              "Не вдалося завантажити список людей. Перевір з’єднання та спробуй ще раз."
-            );
-          }
-        } finally {
-          if (
-            active
-          ) {
-            setBackendLoading(
-              false
-            );
-          }
+    const refresh = async () => {
+      try {
+        await refreshBackendPeople();
+        if (active) {
+          setBackendError("");
         }
-      };
+      } catch (error) {
+        console.warn(
+          "FRIENDS BACKEND REFRESH ERROR:",
+          error
+        );
+        if (active) {
+          setBackendError(
+            "Не вдалося завантажити список людей. Перевір з’єднання та спробуй ще раз."
+          );
+        }
+      } finally {
+        if (active) {
+          setBackendLoading(false);
+        }
+      }
+    };
 
-    setBackendLoading(
-      true
-    );
-
+    setBackendLoading(true);
     refresh();
 
-    const channel =
-      subscribeSocialGraphRealtime({
-        session:
-          authSession,
-        onChange:
-          () => {
-            if (
-              refreshTimer
-            ) {
-              window.clearTimeout(
-                refreshTimer
-              );
-            }
+    const channel = subscribeSocialGraphRealtime({
+      session: authSession,
+      onChange: () => {
+        if (refreshTimer) {
+          window.clearTimeout(refreshTimer);
+        }
 
-            refreshTimer =
-              window.setTimeout(
-                refresh,
-                90
-              );
-          },
-        onStatus:
-          (
-            status
-          ) => {
-            if (
-              status ===
-              "error"
-            ) {
-              console.warn(
-                "FRIENDS REALTIME DEGRADED"
-              );
-            }
-          },
-      });
+        refreshTimer = window.setTimeout(refresh, 90);
+      },
+      onStatus: (status) => {
+        if (status === "error") {
+          console.warn("FRIENDS REALTIME DEGRADED");
+        }
+      },
+    });
 
-    const fallbackTimer =
-      window.setInterval(
-        refresh,
-        60000
-      );
+    const fallbackTimer = window.setInterval(refresh, 60000);
 
     return () => {
-      active =
-        false;
+      active = false;
 
-      if (
-        refreshTimer
-      ) {
-        window.clearTimeout(
-          refreshTimer
-        );
+      if (activeBackendUserIdRef.current === userId) {
+        activeBackendUserIdRef.current = null;
       }
 
-      window.clearInterval(
-        fallbackTimer
-      );
+      if (refreshTimer) {
+        window.clearTimeout(refreshTimer);
+      }
 
+      window.clearInterval(fallbackTimer);
       channel.close();
     };
   }, [
@@ -814,9 +795,14 @@ export default function Friends({
   const people =
     useMemo(
       () => {
+        const currentUserId =
+          authSession?.user?.id || null;
+
         const source =
-          authSession?.user?.id
-            ? backendPeople
+          currentUserId
+            ? backendDataUserId === currentUserId
+              ? backendPeople
+              : []
             : PEOPLE;
 
         return source.map(
@@ -871,6 +857,7 @@ export default function Friends({
       [
         friendState,
         backendPeople,
+        backendDataUserId,
         backendRelationships,
         backendFollowGraph,
         authSession?.user?.id,
