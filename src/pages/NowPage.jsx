@@ -77,7 +77,7 @@ export default function NowPage({ onNavigate, onOpenChat, authSession }) {
   const upcomingEvents = useMemo(() => {
     return visibleEvents
       .filter((event) => event.status === "scheduled" && event.date && event.time)
-      .sort((a, b) => new Date(`${a.date}T${a.time}:00`) - new Date(`${b.date}T${b.time}:00`))
+      .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time))
       .slice(0, 4);
   }, [visibleEvents]);
 
