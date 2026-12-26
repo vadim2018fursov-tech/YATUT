@@ -38,7 +38,10 @@ export default function PulseLiveStudio({ authSession, onNavigate }) {
   const streamRef = useRef(null);
   const tracksRef = useRef([]);
   const sessionRef = useRef(authSession);
-  sessionRef.current = authSession;
+
+  useEffect(() => {
+    sessionRef.current = authSession;
+  }, [authSession]);
 
   useEffect(() => {
     const videoTrack = localTracks.find((track) => track.kind === "video");
