@@ -285,3 +285,29 @@ Limitations still requiring verification:
 - Pagination is exhaustive within a successful invocation, but processing time grows with the number of rooms/participants. The GitHub workflow currently has a 40-second curl maximum and a 3-minute job timeout; a large dataset could time out before the full scan completes. If that happens, the next scheduled invocation starts from the first page again. Before enabling the scheduler at scale, measure runtime and introduce a durable continuation cursor or a bounded resumable job design if needed.
 - No Deno typecheck, unit test, Supabase Edge Function deployment, or LiveKit runtime test has been run. Do not describe this fix as runtime-verified.
 - No database schema/data, secrets, Production, main, or paid services were changed.
+
+
+## DEV minimum schema applied and verified (2026-12-26)
+
+Owner approval was received for the minimal schema in YATUT-DEV only. The target was rechecked as `arsneidymkshhwbhfedg` / `ACTIVE_HEALTHY` before DDL. No Production project was used for writes.
+
+Applied DEV migration history:
+- `20261226090607_yatut_dev_minimum_live_bootstrap`
+- `20261226090610_pulse_live_core`
+- `20261226090634_pulse_live_private_visibility_helper`
+
+The bootstrap creates only the PULSE LIVE dependency slice: profiles with Auth FK and new-user provisioning trigger, friendships, blocks, follows, private block helper, read-only RLS policies and explicit client grants. The existing PULSE LIVE core migration then creates streams/chat tables, lifecycle constraints, indexes, visibility and chat RPC, and adds both tables to Realtime.
+
+A follow-up hardening migration moves the visibility SECURITY DEFINER helper from exposed `public` into `private`, pins `search_path = ''`, and updates RLS policies and the chat RPC to use it. The chat RPC remains in `public` intentionally because the client calls it through PostgREST; only `authenticated` can execute it, and `anon` cannot. Supabase's security advisor now reports only that intentional RPC warning.
+
+Post-apply checks:
+- Six expected public tables exist with RLS enabled.
+- Both PULSE LIVE tables are in `supabase_realtime`.
+- Expected PostgREST relationship FK names are present.
+- All six tables contain zero rows. No production users, relationships, streams, or chat messages were copied or created.
+- anon has no SELECT on profiles, no private schema USAGE, and no EXECUTE on LIVE functions. authenticated has only SELECT grants for these tables; writes remain closed.
+- Security advisor: one intentional warning for `public.send_pulse_live_chat_message(uuid,text)`.
+- Performance advisor: unused-index INFO only, expected because all tables are empty.
+- Auth provisioning trigger exists but has not been exercised by creating a test Auth user.
+
+Still pending: DEV Edge Function deployment, DEV-only secrets/LiveKit configuration, Deno checks, authenticated runtime tests, and actual stream start/stop. No paid service or secret was added. Production, `main`, and production deployment remain untouched.
