@@ -3656,28 +3656,28 @@ function Home({
         return undefined;
       }
 
-      setFeedTab(
-        "for-you"
-      );
-
-      if (
-        shouldOpenComments
-      ) {
-        setOpenComments(
-          (
-            previous
-          ) => ({
-            ...previous,
-
-            [postId]:
-              true,
-          })
-        );
-      }
-
       timer =
         window.setTimeout(
           () => {
+            setFeedTab(
+              "for-you"
+            );
+
+            if (
+              shouldOpenComments
+            ) {
+              setOpenComments(
+                (
+                  previous
+                ) => ({
+                  ...previous,
+
+                  [postId]:
+                    true,
+                })
+              );
+            }
+
             if (
               commentId
             ) {
