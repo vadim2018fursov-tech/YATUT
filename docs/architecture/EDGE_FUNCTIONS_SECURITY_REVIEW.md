@@ -66,3 +66,15 @@ The deployed `send-web-push` function is absent from `supabase/functions` in the
 ## Current gate
 
 **Blocked for deployment.** This is a source/security review, not a remediation. No secrets were rotated and no Edge Function was deployed. Production push behavior remains unchanged. The next safe step is to prepare sanitized source and a coordinated credential-rotation plan, then execute only after explicit approval for Production secret changes and Edge Function deployment.
+
+## Push invocation path — confirmed from Production database
+
+A read-only inspection of the live Production database confirmed that the trusted caller is not the browser client:
+
+- An `AFTER INSERT` trigger named `dispatch_yatut_push_notification` runs on `public.notifications`.
+- Its `SECURITY DEFINER` trigger function calls `net.http_post` to the `send-web-push` Edge Function.
+- The request includes the `x-yatut-push-secret` header. Its value is hardcoded in the database function.
+- The hardcoded database header value matches the shared secret embedded in the deployed Edge Function source. The value is intentionally not recorded here.
+- The browser-side `pushNotificationService` only upserts/deletes the user's `push_subscriptions` row; it does not invoke the Edge Function directly.
+
+This confirms that credential rotation must update **both** the database trigger function and the Edge Function as one coordinated change. Updating only the Edge Function would break every database-triggered push request; updating only the database function would also break delivery. The database function's replacement secret must be stored outside SQL source (for example, in Supabase Vault with tightly restricted access) and retrieved at execution time. Confirm the chosen secret-storage mechanism and permissions in DEV before preparing a Production migration.
