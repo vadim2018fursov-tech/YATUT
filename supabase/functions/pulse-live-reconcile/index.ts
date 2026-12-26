@@ -1,34 +1,13 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { RoomServiceClient } from "npm:livekit-server-sdk@2";
+import { processKeysetPages } from "../_shared/keyset-pagination.ts";
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
     headers: { "Content-Type": "application/json" },
   });
-}
-
-async function processPages(
-  loadPage: (afterId: string | null) => Promise<{ data: any[] | null; error: any }>,
-  processRow: (row: any) => Promise<void>,
-): Promise<number> {
-  const pageSize = 100;
-  let afterId: string | null = null;
-  let processed = 0;
-
-  while (true) {
-    const { data, error } = await loadPage(afterId);
-    if (error) throw error;
-    const rows = data ?? [];
-    for (const row of rows) {
-      await processRow(row);
-      processed += 1;
-    }
-    if (rows.length < pageSize) break;
-    afterId = rows[rows.length - 1].id;
-  }
-  return processed;
 }
 
 function requiredEnv(name: string): string {
@@ -93,7 +72,7 @@ Deno.serve(async (request: Request) => {
     // Deterministic keyset pagination prevents silent truncation at 100 rows.
     let revokedViewers = 0;
     let viewerAccessCheckFailures = 0;
-    const activeScanRows = await processPages(
+    const activeScanRows = await processKeysetPages(
       async (afterId) => {
         let query = supabase.from("pulse_live_streams")
           .select("id,host_user_id,visibility,provider_room_name,status")
@@ -133,7 +112,7 @@ Deno.serve(async (request: Request) => {
     const abandonedCutoff = new Date(now - 30 * 60 * 1000).toISOString();
 
     let ended = 0;
-    const disconnectedScanRows = await processPages(
+    const disconnectedScanRows = await processKeysetPages(
       async (afterId) => {
         let query = supabase.from("pulse_live_streams")
           .select("id,host_user_id,provider_room_name,host_disconnected_at")
@@ -175,7 +154,7 @@ Deno.serve(async (request: Request) => {
     );
 
     let expired = 0;
-    const abandonedScanRows = await processPages(
+    const abandonedScanRows = await processKeysetPages(
       async (afterId) => {
         let query = supabase.from("pulse_live_streams")
           .select("id,provider_room_name").eq("status", "created")
@@ -203,7 +182,7 @@ Deno.serve(async (request: Request) => {
     const endedCutoff = new Date(now - 24 * 60 * 60 * 1000).toISOString();
     let cleanedOrphanRooms = 0;
     let orphanCleanupFailures = 0;
-    const endedCleanupScanRows = await processPages(
+    const endedCleanupScanRows = await processKeysetPages(
       async (afterId) => {
         let query = supabase.from("pulse_live_streams")
           .select("id,provider_room_name").eq("status", "ended")
