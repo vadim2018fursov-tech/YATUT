@@ -48,12 +48,27 @@ Deno.serve(async (request: Request) => {
     const now = new Date().toISOString();
 
     if (event.event === "participant_joined" && event.participant?.identity === stream.host_user_id) {
-      const { error: updateError } = await supabase
-        .from("pulse_live_streams")
-        .update({ host_disconnected_at: null, last_activity_at: now })
-        .eq("id", stream.id)
-        .eq("status", "live");
-      if (updateError) throw updateError;
+      // Webhooks may be delayed or delivered out of order. A stale
+      // participant_joined event must not clear a newer disconnect marker.
+      // Confirm the host is still present in the SFU before changing durable state.
+      const livekit = new RoomServiceClient(
+        requiredEnv("LIVEKIT_API_URL"),
+        apiKey,
+        apiSecret,
+      );
+      const participants = await livekit.listParticipants(roomName);
+      const hostStillConnected = participants.some(
+        (participant) => participant.identity === stream.host_user_id,
+      );
+
+      if (hostStillConnected) {
+        const { error: updateError } = await supabase
+          .from("pulse_live_streams")
+          .update({ host_disconnected_at: null, last_activity_at: now })
+          .eq("id", stream.id)
+          .eq("status", "live");
+        if (updateError) throw updateError;
+      }
     }
 
     if (event.event === "participant_left" && event.participant?.identity === stream.host_user_id) {
