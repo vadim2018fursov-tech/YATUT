@@ -32,19 +32,12 @@ async function parseResponse(
   const text =
     await response.text();
 
-  let data =
-    null;
+  let data;
 
   try {
-    data =
-      text
-        ? JSON.parse(
-            text
-          )
-        : null;
+    data = text ? JSON.parse(text) : null;
   } catch {
-    data =
-      text;
+    data = text;
   }
 
   if (
@@ -618,59 +611,6 @@ async function chatFromConversation(
         latest
       ),
   };
-}
-
-async function getMyConversationState(
-  session
-) {
-  const response =
-    await fetch(
-      `${SUPABASE_URL}/rest/v1/rpc/get_my_conversation_state`,
-      {
-        method:
-          "POST",
-        headers:
-          headers(
-            session
-          ),
-        body:
-          "{}",
-      }
-    );
-
-  const rows =
-    await parseResponse(
-      response
-    );
-
-  return new Map(
-    (
-      Array.isArray(
-        rows
-      )
-        ? rows
-        : []
-    ).map(
-      (
-        row
-      ) => [
-        row.conversation_id,
-        {
-          unread:
-            Number(
-              row.unread_count ||
-              0
-            ),
-          lastReadAt:
-            row.last_read_at
-              ? Date.parse(
-                  row.last_read_at
-                )
-              : null,
-        },
-      ]
-    )
-  );
 }
 
 export async function listBackendChats(
