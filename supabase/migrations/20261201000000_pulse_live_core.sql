@@ -172,6 +172,13 @@ begin
     raise exception 'Stream is not live' using errcode = '55000';
   end if;
 
+  -- Re-evaluate visibility after acquiring the stream lock. The initial check
+  -- avoids unnecessary locks for unauthorized callers; this second check
+  -- closes the race with a concurrent visibility change or block/unfollow.
+  if not public.can_view_pulse_live_stream(p_stream_id) then
+    raise exception 'Stream is unavailable' using errcode = '42501';
+  end if;
+
   -- Serialize sends per user to reduce concurrent rate-limit bypass.
   perform pg_advisory_xact_lock(hashtextextended(v_user_id::text, 0));
   if (
