@@ -265,3 +265,10 @@ Activation constraints:
 Verification:
 - Workflow source was fetched back from the integration branch after creation.
 - No workflow was run, no secrets were created or read, no Edge Function was deployed, no scheduler was activated, and no database was modified.
+
+
+Scheduler follow-up verification:
+- supabase/config.toml explicitly sets verify_jwt = false for pulse-live-reconcile, which is required because the function validates its own PULSE_LIVE_CRON_SECRET bearer header rather than a Supabase user JWT.
+- The repository metadata confirms YATUT is public. GitHub documents standard GitHub-hosted runners as free and unlimited for public repositories; this avoids relying on private-repository included minutes. The workflow uses ubuntu-latest (standard runner), not a paid larger runner.
+- Cron is offset to minute 2, 7, 12, ... 57 to avoid the top-of-hour load peak. The job has bounded request timeout/retry behavior.
+- GitHub documents that scheduled workflows run only from the default branch, at a minimum interval of 5 minutes. This workflow remains on the integration branch; no merge to main was made.
