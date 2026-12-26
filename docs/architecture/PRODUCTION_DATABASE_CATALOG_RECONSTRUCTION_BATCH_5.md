@@ -152,3 +152,22 @@ The integration-branch webhook now:
 3. Clears the disconnect marker only if the host identity is still present in the SFU.
 
 The updated source was fetched back from GitHub and verified. This is a source-level fix only: no Edge Function deployment, database change, LiveKit call against a real room, or runtime test was performed. The fix remains pending isolated DEV verification before any deployment.
+
+## PULSE LIVE follow-up reliability review — 2026-12-26
+
+Additional code-only fixes were committed to the integration branch after reviewing delayed LiveKit events and failed room cleanup:
+
+- `pulse-live-webhook`: a `room_finished` webhook no longer immediately changes a live stream to `ended`. Because webhook delivery may be delayed until after the host has recreated the same room, the handler now records/preserves the disconnect timestamp and lets the reconnect-grace reconciler verify the current SFU state before ending the stream.
+- The webhook query now explicitly selects `host_disconnected_at`, so repeated room-finished events preserve the original grace-period start instead of resetting it.
+- `pulse-live-reconcile`: missing LiveKit rooms are treated as having no participants, allowing an abandoned stream to finish reconciliation rather than repeatedly failing on participant lookup.
+- `pulse-live-reconcile`: recently ended streams (last 24 hours) are now scanned for leftover LiveKit rooms. If a room still exists, the reconciler retries deletion. This closes the previous gap where a failed room deletion after the durable status transition had no later retry path.
+
+Verification performed:
+- Both modified Edge Function files were fetched back from GitHub after each write and the expected code paths were confirmed.
+- No Deno typecheck, unit test, LiveKit API call, Edge Function deployment, Supabase migration, scheduler configuration, or runtime test was performed.
+- These are integration-branch source changes only. Production and YATUT-DEV remain untouched; no paid service was used.
+
+Commits:
+- `6a78ce1082cdc8aacda6c20304b960de65bc504c` — defer room-finished webhook state transition.
+- `ab4a7aa776c6a762bee60a6b6e0d7b6e6a79027b` — retry orphan LiveKit room cleanup.
+- `03802436e6494baa11a36b0c5f2d6dd99d2beaf2` — preserve disconnect grace timestamp in webhook lookup.
