@@ -1881,7 +1881,7 @@ function EventDetail({
 
   const invitedIds =
     backendMode
-      ? backendInviteCandidates
+      ? visibleBackendInviteCandidates
           .filter(
             (
               person
@@ -1907,7 +1907,7 @@ function EventDetail({
 
   const inviteCandidates =
     backendMode
-      ? backendInviteCandidates
+      ? visibleBackendInviteCandidates
       : Object.values(
           PEOPLE
         ).filter(
@@ -2132,7 +2132,7 @@ function EventDetail({
 
             <div className="event-attendees event-attendees--managed">
               {(backendMode
-                ? backendParticipants
+                ? visibleBackendParticipants
                 : attendees.map(
                     (id) => {
                       const person =
@@ -2679,41 +2679,32 @@ function Events({
     );
 
   useEffect(() => {
-    if (
-      !authSession?.user?.id
-    ) {
-      setEventPlaceOptions(
-        []
-      );
-
-      return;
+    if (!authSession?.user?.id) {
+      return undefined;
     }
 
-    loadEventPlaceOptions(
-      authSession,
-      null
-    )
-      .then(
-        setEventPlaceOptions
-      )
-      .catch(
-        (
-          error
-        ) => {
-          console.warn(
-            "EVENT PLACE OPTIONS ERROR:",
-            error
-          );
+    let active = true;
 
-          setEventPlaceOptions(
-            []
-          );
-        }
-      );
+    loadEventPlaceOptions(authSession, null)
+      .then((options) => {
+        if (active) setEventPlaceOptions(options);
+      })
+      .catch((error) => {
+        console.warn("EVENT PLACE OPTIONS ERROR:", error);
+        if (active) setEventPlaceOptions([]);
+      });
+
+    return () => {
+      active = false;
+    };
   }, [
     authSession?.user?.id,
     authSession?.access_token,
   ]);
+
+  const visibleEventPlaceOptions = authSession?.user?.id
+    ? visibleEventPlaceOptions
+    : [];
 
   /* =======================================================
      COMMUNITY → EVENTS BRIDGE
@@ -2971,43 +2962,36 @@ function Events({
     null;
 
   useEffect(() => {
-    if (
-      !authSession?.user?.id ||
-      !activeEventId
-    ) {
-      setBackendInviteCandidates(
-        []
-      );
-
-      setBackendParticipants(
-        []
-      );
-
-      return;
+    if (!authSession?.user?.id || !activeEventId) {
+      return undefined;
     }
 
+    let active = true;
+
     Promise.all([
-      refreshInviteCandidates(
-        activeEventId
-      ),
-      refreshParticipants(
-        activeEventId
-      ),
-    ]).catch(
-      (
-        error
-      ) => {
-        console.warn(
-          "EVENT DETAIL DATA ERROR:",
-          error
-        );
-      }
-    );
+      refreshInviteCandidates(activeEventId),
+      refreshParticipants(activeEventId),
+    ]).catch((error) => {
+      console.warn("EVENT DETAIL DATA ERROR:", error);
+    });
+
+    return () => {
+      active = false;
+    };
   }, [
     activeEventId,
     authSession?.user?.id,
     authSession?.access_token,
   ]);
+
+  const visibleBackendInviteCandidates =
+    authSession?.user?.id && activeEventId
+      ? visibleBackendInviteCandidates
+      : [];
+  const visibleBackendParticipants =
+    authSession?.user?.id && activeEventId
+      ? visibleBackendParticipants
+      : [];
 
   const filteredEvents =
     useMemo(() => {
@@ -3906,10 +3890,10 @@ function Events({
           )
         }
         backendInviteCandidates={
-          backendInviteCandidates
+          visibleBackendInviteCandidates
         }
         backendParticipants={
-          backendParticipants
+          visibleBackendParticipants
         }
       />
     );
@@ -4295,7 +4279,7 @@ function Events({
             saveEventChanges
           }
           nearbyPlaces={
-            eventPlaceOptions
+            visibleEventPlaceOptions
           }
         />
       )}
@@ -4317,7 +4301,7 @@ function Events({
             )
           }
           nearbyPlaces={
-            eventPlaceOptions
+            visibleEventPlaceOptions
           }
         />
       )}
