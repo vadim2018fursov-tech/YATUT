@@ -93,9 +93,15 @@ Deno.serve(async (request: Request) => {
     }
 
     if (event.event === "room_finished") {
+      // A room_finished webhook can arrive late, after the host has recreated
+      // the same room and reconnected. Do not end the durable stream here:
+      // mark it for the normal reconnect grace-period reconciliation instead.
       const { error: updateError } = await supabase
         .from("pulse_live_streams")
-        .update({ status: "ended", ended_at: now, host_disconnected_at: null })
+        .update({
+          host_disconnected_at: stream.host_disconnected_at ?? now,
+          last_activity_at: now,
+        })
         .eq("id", stream.id)
         .eq("status", "live");
       if (updateError) throw updateError;
