@@ -69,10 +69,10 @@ export async function createPulseLiveLocalTracks({
   } catch (error) {
     const name = error?.name || "";
     if (name === "NotAllowedError" || name === "PermissionDeniedError") {
-      throw new Error("Немає дозволу на камеру або мікрофон. Перевірте дозволи ЯТУТ у налаштуваннях пристрою.");
+      throw new Error("Немає дозволу на камеру або мікрофон. Перевірте дозволи ЯТУТ у налаштуваннях пристрою.", { cause: error });
     }
     if (name === "NotFoundError" || name === "DevicesNotFoundError") {
-      throw new Error("Не знайдено камеру або мікрофон на цьому пристрої.");
+      throw new Error("Не знайдено камеру або мікрофон на цьому пристрої.", { cause: error });
     }
     throw error;
   }
