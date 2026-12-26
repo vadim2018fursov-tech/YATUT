@@ -2703,7 +2703,7 @@ function Events({
   ]);
 
   const visibleEventPlaceOptions = authSession?.user?.id
-    ? visibleEventPlaceOptions
+    ? eventPlaceOptions
     : [];
 
   /* =======================================================
@@ -2966,8 +2966,6 @@ function Events({
       return undefined;
     }
 
-    let active = true;
-
     Promise.all([
       refreshInviteCandidates(activeEventId),
       refreshParticipants(activeEventId),
@@ -2975,9 +2973,7 @@ function Events({
       console.warn("EVENT DETAIL DATA ERROR:", error);
     });
 
-    return () => {
-      active = false;
-    };
+    return undefined;
   }, [
     activeEventId,
     authSession?.user?.id,
@@ -2986,11 +2982,11 @@ function Events({
 
   const visibleBackendInviteCandidates =
     authSession?.user?.id && activeEventId
-      ? visibleBackendInviteCandidates
+      ? backendInviteCandidates
       : [];
   const visibleBackendParticipants =
     authSession?.user?.id && activeEventId
-      ? visibleBackendParticipants
+      ? backendParticipants
       : [];
 
   const filteredEvents =
