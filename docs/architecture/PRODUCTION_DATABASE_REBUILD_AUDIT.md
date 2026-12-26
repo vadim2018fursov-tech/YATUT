@@ -58,6 +58,37 @@ Therefore:
 - Do not connect the app's Preview environment to this empty DEV database yet.
 - Do not apply reconstructed DDL to Production.
 
+## Reconstruction progress — catalog batch 1
+
+A fresh read-only catalog pass confirmed the complete public-table inventory and column counts. Every row below has RLS enabled.
+
+| Table | Columns | Table | Columns |
+|---|---:|---|---:|
+| blocks | 3 | comments | 7 |
+| communities | 19 | community_join_requests | 6 |
+| community_members | 5 | community_post_comments | 6 |
+| community_post_reactions | 5 | community_posts | 7 |
+| conversation_members | 5 | conversations | 9 |
+| event_invites | 7 | event_likes | 3 |
+| event_participants | 5 | events | 16 |
+| feed_feedback | 6 | feed_post_signals | 9 |
+| follows | 3 | friend_requests | 6 |
+| friendships | 3 | messages | 14 |
+| native_push_tokens | 10 | nearby_place_history | 9 |
+| nearby_place_reviews | 7 | nearby_places | 15 |
+| notifications | 11 | post_reactions | 4 |
+| posts | 12 | profiles | 16 |
+| pulse_comments | 7 | pulse_creator_daily_metrics | 7 |
+| pulse_feedback | 6 | pulse_media | 22 |
+| pulse_reactions | 4 | pulse_share_events | 4 |
+| pulse_views | 3 | pulse_watch_signals | 10 |
+| push_subscriptions | 9 | saved_items | 6 |
+| stories | 11 | story_views | 3 |
+| user_reports | 7 | user_sanctions | 12 |
+| user_settings | 3 | | |
+
+The verbose table catalog also exposed primary keys, foreign-key relationships, defaults, nullability, and selected check constraints. A first metadata batch separately enumerated per-table constraint, policy, and trigger counts. These are discovery results only; the complete definitions and dependency ordering still need extraction before a restorable DEV bootstrap can be assembled.
+
 ## Required reconstruction sequence
 
 1. Export catalog definitions in bounded batches: table columns/defaults, primary/unique/foreign/check constraints, indexes, custom types, sequences, views, grants, RLS enablement, and policies.
@@ -72,4 +103,4 @@ Therefore:
 
 ## Current gate
 
-**Blocked — schema reconstruction is incomplete.** This inventory is not a restorable SQL dump. The counts above are verified catalog facts, not proof that the DEV project is ready. The next implementation step is to extract complete DDL in bounded, inspectable batches and reconcile it against the repository migration history.
+**Blocked — schema reconstruction is incomplete.** This inventory is not a restorable SQL dump. The counts above are verified catalog facts, not proof that the DEV project is ready. The next implementation step is to extract complete constraint/index/policy/function/trigger definitions and reconcile them against the repository migration history.
