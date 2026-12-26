@@ -78,7 +78,10 @@ import {
 
 function useChatModalFocus(dialogRef, onClose) {
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -2026,14 +2029,6 @@ function VoiceMessagePlayer({
     const audio =
       audioRef.current;
 
-    setPlaying(false);
-    setCurrentTime(0);
-    setMediaDuration(
-      Number(duration || 0)
-    );
-    setPlaybackError(false);
-    setPlayableSrc(src || "");
-
     if (audio) {
       audio.pause();
     }
@@ -3079,6 +3074,7 @@ function MessageBubble({
             "voice" &&
             message.fileUrl && (
               <VoiceMessagePlayer
+                key={`${message.fileUrl}:${message.voiceDuration || 0}:${message.mimeType || ""}`}
                 src={
                   message.fileUrl
                 }
