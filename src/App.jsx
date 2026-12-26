@@ -1,4 +1,5 @@
 import {
+  lazy,
   useEffect,
   useMemo,
   useRef,
@@ -38,7 +39,6 @@ import FriendsErrorBoundary from "./components/FriendsErrorBoundary";
 import MobileMoreMenu from "./components/MobileMoreMenu";
 import Onboarding from "./components/Onboarding";
 import DevicePermissions from "./components/DevicePermissions";
-import AdminCenter from "./components/AdminCenter";
 import AccountRestriction from "./components/AccountRestriction";
 
 const Stories = lazy(() => import("./components/Stories"));
