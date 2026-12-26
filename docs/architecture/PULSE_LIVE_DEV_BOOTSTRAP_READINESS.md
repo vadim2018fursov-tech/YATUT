@@ -265,3 +265,23 @@ Required remediation before enabling the scheduled reconciler:
 5. Preserve fail-closed viewer removal and per-room/per-participant error isolation.
 
 No code, database, secrets, deployment, or paid service was changed in this review.
+
+## Reconciler pagination remediation committed (2026-12-26)
+
+The integration-branch source now uses deterministic UUID keyset pagination (ORDER BY id ASC, pages of 100, then id > last_id) for all four scans:
+- active LIVE streams for viewer-access revalidation;
+- disconnected LIVE streams;
+- abandoned created streams;
+- recently ended streams for orphan-room cleanup.
+
+The response now includes scannedRows counters for all four scans. The previous silent per-query 100-row truncation has been removed.
+
+Implementation:
+- File: supabase/functions/pulse-live-reconcile/index.ts
+- Commit: d0ab11f22620871ccf198dfbe79a144a29a96613
+- Verified by fetching the committed file from integration/yatut-all-changes; helper and four paginated scan call sites are present.
+
+Limitations still requiring verification:
+- Pagination is exhaustive within a successful invocation, but processing time grows with the number of rooms/participants. The GitHub workflow currently has a 40-second curl maximum and a 3-minute job timeout; a large dataset could time out before the full scan completes. If that happens, the next scheduled invocation starts from the first page again. Before enabling the scheduler at scale, measure runtime and introduce a durable continuation cursor or a bounded resumable job design if needed.
+- No Deno typecheck, unit test, Supabase Edge Function deployment, or LiveKit runtime test has been run. Do not describe this fix as runtime-verified.
+- No database schema/data, secrets, Production, main, or paid services were changed.
