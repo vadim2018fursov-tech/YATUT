@@ -2138,6 +2138,20 @@ export default function Profile({
             socialProfile?.country ??
             remote?.country ??
             previous.country,
+          work:
+            socialProfile?.work ??
+            remote?.work ??
+            previous.work,
+          education:
+            socialProfile?.education ??
+            remote?.education ??
+            previous.education,
+          interests:
+            Array.isArray(socialProfile?.interests)
+              ? socialProfile.interests
+              : Array.isArray(remote?.interests)
+                ? remote.interests
+                : previous.interests,
           status:
             socialProfile?.status ??
             remote?.status ??
