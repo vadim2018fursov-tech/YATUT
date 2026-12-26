@@ -40,21 +40,19 @@ export default function NowPage({ onNavigate, onOpenChat, authSession }) {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadErrors, setLoadErrors] = useState([]);
+  const [dataUserId, setDataUserId] = useState(null);
+
+  const visibleFriends = dataUserId === authSession?.user?.id ? friends : [];
+  const visibleLiveStreams = dataUserId === authSession?.user?.id ? liveStreams : [];
+  const visibleEvents = dataUserId === authSession?.user?.id ? events : [];
+  const isLoading = Boolean(authSession?.user?.id) && loading;
 
   useEffect(() => {
     let active = true;
 
     if (!authSession?.user?.id) {
-      setFriends([]);
-      setLiveStreams([]);
-      setEvents([]);
-      setLoading(false);
-      setLoadErrors([]);
       return undefined;
     }
-
-    setLoading(true);
-    setLoadErrors([]);
 
     Promise.allSettled([
       getBackendFriendPeople(authSession, 6),
@@ -67,6 +65,7 @@ export default function NowPage({ onNavigate, onOpenChat, authSession }) {
       setLiveStreams(liveResult.status === "fulfilled" ? liveResult.value : []);
       setEvents(eventResult.status === "fulfilled" ? eventResult.value : []);
       setLoadErrors(results.flatMap((result, index) => result.status === "rejected" ? [index] : []));
+      setDataUserId(authSession.user.id);
       setLoading(false);
     });
 
@@ -76,13 +75,11 @@ export default function NowPage({ onNavigate, onOpenChat, authSession }) {
   }, [authSession?.user?.id, authSession?.access_token]);
 
   const upcomingEvents = useMemo(() => {
-    const now = Date.now();
-    return events
-      .filter((event) => event.status !== "cancelled" && event.date && event.time)
-      .filter((event) => new Date(`${event.date}T${event.time}:00`).getTime() >= now)
+    return visibleEvents
+      .filter((event) => event.status === "scheduled" && event.date && event.time)
       .sort((a, b) => new Date(`${a.date}T${a.time}:00`) - new Date(`${b.date}T${b.time}:00`))
       .slice(0, 4);
-  }, [events]);
+  }, [visibleEvents]);
 
   return (
     <div className="now-page now-v2-page">
@@ -98,7 +95,7 @@ export default function NowPage({ onNavigate, onOpenChat, authSession }) {
           <span className="now-v2-live-orbit__ring now-v2-live-orbit__ring--outer" />
           <span className="now-v2-live-orbit__ring now-v2-live-orbit__ring--middle" />
           <span className="now-v2-live-orbit__core"><i /></span>
-          <strong>{friends.length + liveStreams.length}</strong>
+          <strong>{visibleFriends.length + visibleLiveStreams.length}</strong>
           <small>завантажених записів</small>
           <div><Users size={13} />Дані ЯТУТ</div>
         </div>
@@ -107,11 +104,11 @@ export default function NowPage({ onNavigate, onOpenChat, authSession }) {
       <section className="now-v2-summary">
         <button type="button" onClick={() => onNavigate?.("friends")}>
           <span><Users size={19} /></span>
-          <div><strong>{friends.length}</strong><small>друзів у списку</small></div>
+          <div><strong>{visibleFriends.length}</strong><small>друзів у списку</small></div>
         </button>
         <button type="button" onClick={() => onNavigate?.("live")}>
           <span><Radio size={19} /></span>
-          <div><strong>{liveStreams.length}</strong><small>LIVE трансляцій</small></div>
+          <div><strong>{visibleLiveStreams.length}</strong><small>LIVE трансляцій</small></div>
         </button>
         <button type="button" onClick={() => onNavigate?.("events")}>
           <span><CalendarDays size={19} /></span>
@@ -119,11 +116,11 @@ export default function NowPage({ onNavigate, onOpenChat, authSession }) {
         </button>
       </section>
 
-      {loading && <p className="now-v2-empty" role="status">Завантажуємо актуальні дані ЯТУТ…</p>}
-      {!loading && loadErrors.length > 0 && (
+      {isLoading && <p className="now-v2-empty" role="status">Завантажуємо актуальні дані ЯТУТ…</p>}
+      {!isLoading && loadErrors.length > 0 && (
         <p className="now-v2-empty" role="status">Частина даних тимчасово недоступна. Інші розділи завантажено незалежно.</p>
       )}
-      {!authSession?.user?.id && !loading && (
+      {!authSession?.user?.id && !isLoading && (
         <p className="now-v2-empty">Увійди до ЯТУТ, щоб побачити своїх друзів, LIVE та події.</p>
       )}
 
@@ -131,7 +128,7 @@ export default function NowPage({ onNavigate, onOpenChat, authSession }) {
         <main className="now-v2-main">
           <NowSection icon={Users} title="Друзі" subtitle="Твій список друзів" action="Усі друзі" onAction={() => onNavigate?.("friends")}>
             <div className="now-v2-friends">
-              {friends.map((friend) => (
+              {visibleFriends.map((friend) => (
                 <article key={friend.id}>
                   <button type="button" className="now-v2-avatar now-v2-avatar--blue" onClick={() => onOpenChat?.(friend.id)}>
                     {friend.avatar ? <img src={friend.avatar} alt="" /> : friend.initials}
@@ -146,13 +143,13 @@ export default function NowPage({ onNavigate, onOpenChat, authSession }) {
                   </button>
                 </article>
               ))}
-              {!loading && friends.length === 0 && <p className="now-v2-empty">Поки немає друзів для відображення.</p>}
+              {!isLoading && visibleFriends.length === 0 && <p className="now-v2-empty">Поки немає друзів для відображення.</p>}
             </div>
           </NowSection>
 
           <NowSection icon={Radio} title="LIVE зараз" subtitle="Активні трансляції" action="Усі LIVE" onAction={() => onNavigate?.("live")}>
             <div className="now-v2-live-grid">
-              {liveStreams.map((stream) => (
+              {visibleLiveStreams.map((stream) => (
                 <button type="button" key={stream.id} onClick={() => onNavigate?.("live", { videoId: stream.id })}>
                   <div className="now-v2-live-preview">
                     <span className="now-v2-live-badge"><i />LIVE</span>
@@ -164,7 +161,7 @@ export default function NowPage({ onNavigate, onOpenChat, authSession }) {
                   </div>
                 </button>
               ))}
-              {!loading && liveStreams.length === 0 && <p className="now-v2-empty">Зараз немає доступних активних трансляцій.</p>}
+              {!isLoading && visibleLiveStreams.length === 0 && <p className="now-v2-empty">Зараз немає доступних активних трансляцій.</p>}
             </div>
           </NowSection>
         </main>
@@ -178,7 +175,7 @@ export default function NowPage({ onNavigate, onOpenChat, authSession }) {
                   <div><strong>{event.title}</strong><small><MapPin size={10} />{[event.place, event.city].filter(Boolean).join(" · ") || event.date}</small></div>
                 </button>
               ))}
-              {!loading && upcomingEvents.length === 0 && <p className="now-v2-empty">Найближчих подій поки немає.</p>}
+              {!isLoading && upcomingEvents.length === 0 && <p className="now-v2-empty">Найближчих подій поки немає.</p>}
             </div>
           </NowSection>
         </aside>
