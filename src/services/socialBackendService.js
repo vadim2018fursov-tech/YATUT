@@ -506,7 +506,7 @@ export async function getBackendUserProfile(
   try {
     const badgesUrl = new URL(`${SUPABASE_URL}/rest/v1/profile_badges`);
     badgesUrl.searchParams.set("user_id", `eq.${personId}`);
-    badgesUrl.searchParams.set("select", "badge_key,source,reason,granted_at");
+    badgesUrl.searchParams.set("select", "badge_key,source,granted_at");
     badgesUrl.searchParams.set("order", "granted_at.desc");
     const badgesResponse = await fetch(badgesUrl, {
       headers: headers(session),
@@ -550,7 +550,6 @@ export async function getBackendUserProfile(
     badges: badgeRows.map((badge) => ({
       badgeKey: badge.badge_key,
       source: badge.source,
-      reason: badge.reason || "",
       grantedAt: badge.granted_at,
     })),
     badgeKeys: badgeRows.map((badge) => badge.badge_key),
