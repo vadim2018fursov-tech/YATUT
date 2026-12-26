@@ -17,7 +17,7 @@ Production and DEV are separate projects in the same Free organization. Do not p
 |---|---:|
 | Public tables | 43 |
 | Public columns | 342 |
-| Public constraints | 471 |
+| Public constraints | 205 |
 | Public indexes | 131 |
 | Public RLS policies | 105 |
 | Public table triggers | 61 distinct triggers / 132 trigger-event rows |
@@ -87,7 +87,22 @@ A fresh read-only catalog pass confirmed the complete public-table inventory and
 | user_reports | 7 | user_sanctions | 12 |
 | user_settings | 3 | | |
 
-The verbose table catalog also exposed primary keys, foreign-key relationships, defaults, nullability, and selected check constraints. A first metadata batch separately enumerated per-table constraint, policy, and trigger counts. These are discovery results only; the complete definitions and dependency ordering still need extraction before a restorable DEV bootstrap can be assembled.
+The verbose table catalog also exposed primary keys, foreign-key relationships, defaults, nullability, and selected check constraints. A first metadata batch separately enumerated per-table constraint, policy, and trigger counts. The exact public constraint totals are 43 primary keys, 87 foreign keys, 9 unique constraints, and 66 check constraints (205 total). An earlier aggregate value of 471 was incorrect for the public schema and has been corrected here. A schema-wide catalog query also includes system schemas, so those totals must not be presented as application constraints.
+
+## Reconstruction progress — catalog batch 2
+
+Read-only extraction confirmed all 105 public RLS policies and their role/command distribution:
+
+| Role | SELECT | INSERT | UPDATE | DELETE | Total |
+|---|---:|---:|---:|---:|---:|
+| `authenticated` | 41 | 25 | 19 | 18 | 103 |
+| `anon` | 2 | 0 | 0 | 0 | 2 |
+
+The two anonymous policies are narrowly scoped to public PULSE media and comments. Most other policies require `authenticated` and depend on helper functions in the `private` schema, including checks for blocked users, post/story visibility, conversation membership, and community permissions. Those helper functions must be reconstructed before these policies can be meaningfully validated.
+
+The 131 public indexes break down into 43 primary indexes, 17 additional unique indexes (60 unique indexes total, counting primary indexes), 12 partial indexes, and 2 expression indexes. Index definitions are present in the Production catalog and still need to be exported in stable, table-batched form. The 205 public constraints are 43 primary keys, 87 foreign keys, 9 unique constraints, and 66 checks.
+
+These are catalog findings, not a restorable SQL dump. Complete definitions and dependency ordering still need extraction before a DEV bootstrap can be assembled.
 
 ## Required reconstruction sequence
 
