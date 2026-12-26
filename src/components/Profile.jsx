@@ -1053,13 +1053,6 @@ export default function Profile({
     );
 
   const [
-    profileDataUserId,
-    setProfileDataUserId,
-  ] = useState(
-    authSession?.user?.id || null
-  );
-
-  const [
     activeTab,
     setActiveTab,
   ] =
@@ -2020,34 +2013,8 @@ export default function Profile({
   ======================================================= */
 
   useEffect(() => {
-    const nextUserId =
-      authSession?.user?.id || null;
-
-    if (profileDataUserId === nextUserId) {
-      return;
-    }
-
-    // Reset immediately to this account's own local cache before
-    // any persistence effect can write the previous account's data.
-    setProfile(
-      safeLoadProfile(authSession?.user || null)
-    );
-    setProfilePosts(
-      safeLoadProfilePosts(nextUserId)
-    );
-    setProfileDataUserId(nextUserId);
-    setHasActiveStory(false);
-  }, [
-    authSession?.user?.id,
-  ]);
-
-  useEffect(() => {
     const currentUserId =
       authSession?.user?.id || null;
-
-    if (profileDataUserId !== currentUserId) {
-      return;
-    }
 
     try {
       localStorage.setItem(
@@ -2065,7 +2032,6 @@ export default function Profile({
     }
   }, [
     profile,
-    profileDataUserId,
     authSession?.user?.id,
   ]);
 
@@ -2099,8 +2065,7 @@ export default function Profile({
 
   useEffect(() => {
     if (
-      !authSession?.user?.id ||
-      profileDataUserId !== authSession.user.id
+      !authSession?.user?.id
     ) {
       return undefined;
     }
@@ -2255,7 +2220,6 @@ export default function Profile({
   }, [
     authSession?.user?.id,
     authSession?.access_token,
-    profileDataUserId,
   ]);
 
   /* =======================================================
