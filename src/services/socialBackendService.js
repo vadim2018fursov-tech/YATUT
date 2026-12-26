@@ -101,7 +101,7 @@ async function countBackendRows(
 
   const contentRange =
     response.headers.get("content-range") || "";
-  const match = contentRange.match(/\\/(\\d+|\\*)$/);
+  const match = contentRange.match(/\/(\d+|\*)$/);
 
   return match && match[1] !== "*"
     ? Number(match[1])
