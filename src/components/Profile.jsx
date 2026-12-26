@@ -678,9 +678,40 @@ function safeLoadProfile(
     const parsed =
       JSON.parse(raw);
 
+    const authenticatedAuthorityDefaults = user?.id
+      ? {
+          followers: 0,
+          following: 0,
+          friends: 0,
+          posts: 0,
+          pulseReach: 0,
+          online: false,
+          verified: false,
+          founder: false,
+          earlyUser: false,
+          officialAccount: false,
+          official: false,
+          authorBadge: false,
+          creator: false,
+          expertBadge: false,
+          expert: false,
+          volunteerBadge: false,
+          volunteer: false,
+          businessPartner: false,
+          business: false,
+          communityHeart: false,
+          trustedFriend: false,
+          organizer: false,
+          communityLeader: false,
+          topAuthorWeek: false,
+          topAuthorMonth: false,
+        }
+      : {};
+
     return {
       ...defaults,
       ...(parsed || {}),
+      ...authenticatedAuthorityDefaults,
 
       interests:
         Array.isArray(
@@ -2123,12 +2154,29 @@ export default function Profile({
             socialProfile?.cover ??
             remote?.cover_url ??
             previous.cover,
+          // Privileged profile badges are server-authoritative.
           verified: Boolean(
             socialProfile?.verified ??
             remote?.verified
           ),
           founder: Boolean(remote?.founder),
           earlyUser: Boolean(remote?.early_user),
+          officialAccount: false,
+          official: false,
+          authorBadge: false,
+          creator: false,
+          expertBadge: false,
+          expert: false,
+          volunteerBadge: false,
+          volunteer: false,
+          businessPartner: false,
+          business: false,
+          communityHeart: false,
+          trustedFriend: false,
+          organizer: false,
+          communityLeader: false,
+          topAuthorWeek: false,
+          topAuthorMonth: false,
           friends: Number(
             socialProfile?.friendsCount ??
             previous.friends ??
@@ -2145,8 +2193,8 @@ export default function Profile({
             0
           ),
           posts: Number(
+            socialProfile?.postsCount ??
             socialProfile?.posts?.length ??
-            previous.posts ??
             0
           ),
         }));
