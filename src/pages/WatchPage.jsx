@@ -190,87 +190,6 @@ function WatchRecommendation({
   );
 }
 
-function WatchComment({
-  avatar,
-  name,
-  username,
-  text,
-  likes,
-  time,
-  onReply,
-}) {
-  const [
-    liked,
-    setLiked,
-  ] = useState(false);
-
-  return (
-    <article className="pulse-watch-comment">
-      <span className="pulse-watch-comment__avatar">
-        {avatar}
-      </span>
-
-      <div className="pulse-watch-comment__body">
-        <div className="pulse-watch-comment__author">
-          <strong>
-            {name}
-          </strong>
-
-          <span>
-            @{username}
-          </span>
-
-          <small>
-            {time}
-          </small>
-        </div>
-
-        <p>{text}</p>
-
-        <div className="pulse-watch-comment__actions">
-          <button
-            type="button"
-            className={
-              liked
-                ? "is-active"
-                : ""
-            }
-            onClick={() =>
-              setLiked(
-                (value) =>
-                  !value
-              )
-            }
-          >
-            <ThumbsUp
-              size={14}
-              fill={
-                liked
-                  ? "currentColor"
-                  : "none"
-              }
-            />
-
-            {likes +
-              (liked ? 1 : 0)}
-          </button>
-
-          <button
-            type="button"
-            onClick={() =>
-              onReply?.(
-                username
-              )
-            }
-          >
-            Відповісти
-          </button>
-        </div>
-      </div>
-    </article>
-  );
-}
-
 export default function WatchPage({
   onNavigate,
   initialVideoId = null,
@@ -368,93 +287,8 @@ export default function WatchPage({
       ]
     );
 
-  const [
-    video,
-    setVideo,
-  ] = useState(initialVideo);
-
-  useEffect(
-    () => {
-      if (
-        !videos.length
-      ) {
-        return;
-      }
-
-      if (
-        initialVideoId
-      ) {
-        const match =
-          videos.find(
-            (
-              item
-            ) =>
-              item.id ===
-              initialVideoId
-          );
-
-        if (
-          match
-        ) {
-          setVideo(
-            match
-          );
-
-          return;
-        }
-      }
-
-      setVideo(
-        (
-          current
-        ) =>
-          current ||
-          videos.find(
-            (
-              item
-            ) =>
-              item.type !==
-              "clip"
-          ) ||
-          videos[0]
-      );
-    },
-    [
-      videos,
-      initialVideoId,
-    ]
-  );
-
-  useEffect(() => {
-    if (
-      !initialVideoId
-    ) {
-      return;
-    }
-
-    const match =
-      videos.find(
-        (
-          item
-        ) =>
-          item.id ===
-          initialVideoId
-      );
-
-    if (
-      match &&
-      match.id !==
-        video?.id
-    ) {
-      setVideo(
-        match
-      );
-    }
-  }, [
-    initialVideoId,
-    videos,
-    video?.id,
-  ]);
+  const [selectedVideo, setSelectedVideo] = useState(null);
+  const video = selectedVideo || initialVideo;
 
   const [
     expanded,
@@ -473,20 +307,6 @@ export default function WatchPage({
     Boolean(
       initialCommentsOpen
     )
-  );
-
-  useEffect(
-    () => {
-      setCommentsOpen(
-        Boolean(
-          initialCommentsOpen
-        )
-      );
-    },
-    [
-      initialCommentsOpen,
-      initialVideoId,
-    ]
   );
 
   const pulseSocial =
@@ -587,7 +407,7 @@ export default function WatchPage({
       return;
     }
 
-    setVideo(nextVideo);
+    setSelectedVideo(nextVideo);
 
     setExpanded(false);
     setCommentsOpen(false);
