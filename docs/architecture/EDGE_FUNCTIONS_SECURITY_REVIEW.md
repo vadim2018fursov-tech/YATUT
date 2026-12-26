@@ -97,11 +97,11 @@ A read-only privilege check of the live Production project found an additional s
 - This makes the queue permissions materially broader than necessary. A logged-in or anonymous Data API role should not be able to inspect queued request headers or invoke arbitrary outbound HTTP requests through `pg_net`.
 
 Recommended Production hardening, after a complete dependency check and explicit approval:
-1. Revoke `USAGE` on schema `net` and `EXECUTE` on the HTTP request functions from `PUBLIC`, `anon`, and `authenticated`.
-2. Revoke direct/effective `SELECT` access to `net.http_request_queue` and `net._http_response` from client roles and `service_role` unless a verified operational need exists.
-3. Preserve only the minimum execution path needed by the `SECURITY DEFINER` trigger owner. Verify effective privileges for `postgres` before and after the change; do not assume extension defaults.
-4. Re-test notification insertion and successful delivery, and confirm client roles cannot read queue headers or call `net.http_post`.
-5. Re-check after the planned `pg_net 1.0.0` upgrade. Supabase's November 30, 2026 changelog says that version stops granting `PUBLIC` access to the `net` schema; the current installed version is older, so the present grants must be handled explicitly.
+1. Prioritize removing client-role visibility into queued request headers. Revoke effective `SELECT` access to `net.http_request_queue` and `net._http_response` from roles that do not have an operational need, then verify the effective grants.
+2. Do **not** blindly revoke `USAGE` on `net` or `EXECUTE` on `net.http_post` from Supabase API roles. Supabase's documented pg_net 1.0.0 behavior explicitly preserves platform access for `anon`, `authenticated`, and `service_role`; a blanket revoke could break supported flows and is not the recommended upgrade path.
+3. Test the pg_net 1.0.0 migration path. The new optional `rolename` parameter scopes queued requests/responses to the specified role. For this trigger, validate a request queued as `postgres` and verify that client roles cannot read its headers.
+4. Confirm the trigger owner `postgres` can still enqueue and send a request, and re-test notification insertion plus successful delivery.
+5. Re-check privileges after the planned upgrade. Supabase's November 30, 2026 changelog says pg_net 1.0.0 is planned for the Postgres image in the week of January 25, 2027; it changes queue RLS and role-scoped request visibility.
 
 ## DEV project readiness — read-only check
 
