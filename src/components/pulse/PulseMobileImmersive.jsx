@@ -136,8 +136,7 @@ function formatCompact(
 function getFeed(
   tab,
   externalVideos = [],
-  forYouVideos = [],
-  followingVideos = []
+  forYouVideos = []
 ) {
   const all =
     uniqueVideos(
