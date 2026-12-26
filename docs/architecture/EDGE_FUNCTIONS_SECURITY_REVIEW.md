@@ -85,3 +85,30 @@ A read-only inspection of the live Production database confirmed that the truste
 - The browser-side `pushNotificationService` only upserts/deletes the user's `push_subscriptions` row; it does not invoke the Edge Function directly.
 
 This confirms that credential rotation must update **both** the database trigger function and the Edge Function as one coordinated change. Updating only the Edge Function would break every database-triggered push request; updating only the database function would also break delivery. The database function's replacement secret must be stored outside SQL source (for example, in Supabase Vault with tightly restricted access) and retrieved at execution time. Confirm the chosen secret-storage mechanism and permissions in DEV before preparing a Production migration.
+
+## Database access review — pg_net queue exposure
+
+A read-only privilege check of the live Production project found an additional security issue related to the same push path:
+
+- Production currently runs `pg_net 0.20.4` and `supabase_vault 0.3.1`.
+- Effective privileges currently allow both `anon` and `authenticated` to use the `net` schema, select from `net.http_request_queue`, and execute `net.http_post`.
+- The queue table includes a `headers jsonb` column. The queue count was zero at the time of inspection, but requests can temporarily place the shared push header there.
+- The application-level caller found is the `SECURITY DEFINER` trigger function `public.dispatch_yatut_push_notification`, owned by `postgres`. No other application-owned function was found calling `net.http_*` in this scan.
+- This makes the queue permissions materially broader than necessary. A logged-in or anonymous Data API role should not be able to inspect queued request headers or invoke arbitrary outbound HTTP requests through `pg_net`.
+
+Recommended Production hardening, after a complete dependency check and explicit approval:
+1. Revoke `USAGE` on schema `net` and `EXECUTE` on the HTTP request functions from `PUBLIC`, `anon`, and `authenticated`.
+2. Revoke direct/effective `SELECT` access to `net.http_request_queue` and `net._http_response` from client roles and `service_role` unless a verified operational need exists.
+3. Preserve only the minimum execution path needed by the `SECURITY DEFINER` trigger owner. Verify effective privileges for `postgres` before and after the change; do not assume extension defaults.
+4. Re-test notification insertion and successful delivery, and confirm client roles cannot read queue headers or call `net.http_post`.
+5. Re-check after the planned `pg_net 1.0.0` upgrade. Supabase's November 30, 2026 changelog says that version stops granting `PUBLIC` access to the `net` schema; the current installed version is older, so the present grants must be handled explicitly.
+
+## DEV project readiness — read-only check
+
+The separate free `YATUT-DEV` project is `ACTIVE_HEALTHY` and has:
+- `supabase_vault 0.3.2` and the `vault.decrypted_secrets` view.
+- No `pg_net` extension and no `net` schema.
+- Zero application tables in `public`.
+
+No secret was created and no extension or schema was changed. Vault is available in DEV, but the database webhook path cannot yet be exercised there: the application schema is absent and `pg_net` is not installed. Restore the reviewed schema first, then install/verify the required extension and test the Vault-backed trigger with disposable DEV-only credentials.
+
