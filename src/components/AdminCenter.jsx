@@ -186,6 +186,10 @@ export default function AdminCenter({
     setModule(next);
     setQuery("");
 
+    if (next === "badges") {
+      return;
+    }
+
     refresh({
       module:
         next ===
