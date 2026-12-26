@@ -455,12 +455,18 @@ function resolveAchievement(
     const target =
       item.target || 1;
 
-    const earned =
-      current >= target;
+    const earned = Boolean(
+      profile?.badgeKeys?.includes(item.id)
+    );
+
+    const badge = (profile?.badges || []).find(
+      (entry) => entry.badgeKey === item.id
+    );
 
     return {
       ...item,
       earned,
+      grantedAt: badge?.grantedAt || null,
       current,
       target,
       progress:
@@ -478,6 +484,7 @@ function resolveAchievement(
   }
 
   const earned =
+    Boolean(profile?.badgeKeys?.includes(item.id)) ||
     (
       item.flags ||
       []
@@ -492,9 +499,14 @@ function resolveAchievement(
         )
     );
 
+  const badge = (profile?.badges || []).find(
+    (entry) => entry.badgeKey === item.id
+  );
+
   return {
     ...item,
     earned,
+    grantedAt: badge?.grantedAt || null,
     progress:
       earned
         ? 100
@@ -618,6 +630,8 @@ function profileDefaultsForUser(
     earlyUser: false,
     online: false,
     interests: [],
+    badgeKeys: [],
+    badges: [],
   };
 }
 
@@ -705,6 +719,8 @@ function safeLoadProfile(
           communityLeader: false,
           topAuthorWeek: false,
           topAuthorMonth: false,
+          badgeKeys: [],
+          badges: [],
         }
       : {};
 
@@ -2175,6 +2191,8 @@ export default function Profile({
           ),
           founder: Boolean(remote?.founder),
           earlyUser: Boolean(remote?.early_user),
+          badgeKeys: Array.isArray(socialProfile?.badgeKeys) ? socialProfile.badgeKeys : [],
+          badges: Array.isArray(socialProfile?.badges) ? socialProfile.badges : [],
           officialAccount: false,
           official: false,
           authorBadge: false,
@@ -5634,6 +5652,14 @@ function Achievement({
             item.subtitle
           }
         </span>
+
+        <small>
+          {item.earned
+            ? item.grantedAt
+              ? `Отримано ${new Date(item.grantedAt).toLocaleDateString("uk-UA")}`
+              : "Відзнака активна"
+            : "Ще не отримано"}
+        </small>
 
       </section>
 
