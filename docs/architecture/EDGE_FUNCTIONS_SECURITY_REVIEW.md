@@ -91,10 +91,11 @@ This confirms that credential rotation must update **both** the database trigger
 A read-only privilege check of the live Production project found an additional security issue related to the same push path:
 
 - Production currently runs `pg_net 0.20.4` and `supabase_vault 0.3.1`.
-- Effective privileges currently allow both `anon` and `authenticated` to use the `net` schema, select from `net.http_request_queue`, and execute `net.http_post`.
+- Effective PostgreSQL privileges currently allow both `anon` and `authenticated` to use the `net` schema, select from `net.http_request_queue`, and execute `net.http_post`.
 - The queue table includes a `headers jsonb` column. The queue count was zero at the time of inspection, but requests can temporarily place the shared push header there.
+- `anon` and `authenticated` are `NOLOGIN` roles. The `net` schema's inclusion in the PostgREST exposed-schema list could not be confirmed from the database setting, so this audit does **not** claim a directly exploitable public REST endpoint.
 - The application-level caller found is the `SECURITY DEFINER` trigger function `public.dispatch_yatut_push_notification`, owned by `postgres`. No other application-owned function was found calling `net.http_*` in this scan.
-- This makes the queue permissions materially broader than necessary. A logged-in or anonymous Data API role should not be able to inspect queued request headers or invoke arbitrary outbound HTTP requests through `pg_net`.
+- The effective SQL privileges are broader than the push trigger requires and should be narrowed or superseded by the role-scoped queue protections in pg_net 1.0.0. Supabase also warns that database-login roles can inspect queued headers while requests are pending.
 
 Recommended Production hardening, after a complete dependency check and explicit approval:
 1. Prioritize removing client-role visibility into queued request headers. Revoke effective `SELECT` access to `net.http_request_queue` and `net._http_response` from roles that do not have an operational need, then verify the effective grants.
