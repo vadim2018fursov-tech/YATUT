@@ -102,13 +102,17 @@ The two anonymous policies are narrowly scoped to public PULSE media and comment
 
 The 131 public indexes break down into 43 primary indexes, 17 additional unique indexes (60 unique indexes total, counting primary indexes), 12 partial indexes, and 2 expression indexes. Index definitions are present in the Production catalog and still need to be exported in stable, table-batched form. The 205 public constraints are 43 primary keys, 87 foreign keys, 9 unique constraints, and 66 checks.
 
-These are catalog findings, not a restorable SQL dump. Complete definitions and dependency ordering still need extraction before a DEV bootstrap can be assembled.
+These are catalog findings, not a restorable SQL dump. A subsequent catalog pass retrieved all 61 non-internal trigger definitions, their owning tables, referenced functions, event timing, and enabled state. All inspected application triggers are enabled. Most use `private`-schema trigger functions; notable integrations include notification dispatch, community/event conversation synchronization, and PULSE counter/analytics maintenance.
+
+The 117 application SQL functions were classified by schema, language, and SECURITY DEFINER status: `private` contains 52 SECURITY DEFINER functions and 1 invoker function; `public` contains 55 SECURITY DEFINER functions and 9 invoker functions. All 107 SECURITY DEFINER functions in these two schemas have an explicit function-level `search_path` setting in the catalog. This is a positive baseline, but it does not replace review of the actual function bodies, owners, grants, and dependency graph.
+
+Complete function bodies, trigger dependency ordering, and stable DDL export still need to be assembled before a DEV bootstrap can be built.
 
 ## Required reconstruction sequence
 
 1. Export catalog definitions in bounded batches: table columns/defaults, primary/unique/foreign/check constraints, indexes, custom types, sequences, views, grants, RLS enablement, and policies.
-2. Export all public and private function definitions, including SECURITY DEFINER flags, owners, grants, and fixed `search_path`.
-3. Export trigger definitions and their referenced functions, preserving event timing/order and dependencies.
+2. Export all public and private function definitions, including SECURITY DEFINER flags, owners, grants, and fixed `search_path`. Initial metadata confirms 107 SECURITY DEFINER functions, all with fixed `search_path`; bodies and owner/grant details remain to be reviewed.
+3. Export trigger definitions and their referenced functions, preserving event timing/order and dependencies. The 61 trigger definitions and their referenced functions have now been read from the catalog; dependency-aware SQL packaging remains outstanding.
 4. Recreate Storage bucket metadata and Storage object policies without copying object rows or files.
 5. Recreate the Realtime publication membership.
 6. Retrieve and version the two deployed Edge Function sources and identify their required secrets. Do not copy secret values into Git.
