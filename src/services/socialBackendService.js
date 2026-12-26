@@ -502,6 +502,22 @@ export async function getBackendUserProfile(
     return null;
   }
 
+  let badgeRows = [];
+  try {
+    const badgesUrl = new URL(`${SUPABASE_URL}/rest/v1/profile_badges`);
+    badgesUrl.searchParams.set("user_id", `eq.${personId}`);
+    badgesUrl.searchParams.set("select", "badge_key,source,reason,granted_at");
+    badgesUrl.searchParams.set("order", "granted_at.desc");
+    const badgesResponse = await fetch(badgesUrl, {
+      headers: headers(session),
+    });
+    const rows = await parseResponse(badgesResponse);
+    badgeRows = Array.isArray(rows) ? rows : [];
+  } catch (error) {
+    // The profile remains usable while an environment is waiting for the badge migration.
+    console.warn("PROFILE BADGES LOAD ERROR:", error);
+  }
+
   const person =
     personFromProfile(
       profile
@@ -531,6 +547,13 @@ export async function getBackendUserProfile(
 
   return {
     ...person,
+    badges: badgeRows.map((badge) => ({
+      badgeKey: badge.badge_key,
+      source: badge.source,
+      reason: badge.reason || "",
+      grantedAt: badge.granted_at,
+    })),
+    badgeKeys: badgeRows.map((badge) => badge.badge_key),
     country:
       profile.country ||
       "",
