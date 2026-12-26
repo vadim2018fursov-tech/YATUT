@@ -474,13 +474,6 @@ export default function Friends({
   );
 
   const [
-    backendDataUserId,
-    setBackendDataUserId,
-  ] = useState(
-    authSession?.user?.id || null
-  );
-
-  const [
     backendPeople,
     setBackendPeople,
   ] =
@@ -563,31 +556,13 @@ export default function Friends({
   useEffect(() => {
     const userId = authSession?.user?.id || null;
     activeBackendUserIdRef.current = userId;
-    setBackendDataUserId(userId);
 
     if (!userId) {
-      setBackendPeople([]);
-      setBackendRelationships({});
-      setBackendFollowGraph({
-        followers: [],
-        following: [],
-      });
-      setBackendError("");
-      setBackendLoading(false);
       return undefined;
     }
 
     let active = true;
     let refreshTimer = null;
-
-    // Do not display the previous account's people while this account loads.
-    setBackendPeople([]);
-    setBackendRelationships({});
-    setBackendFollowGraph({
-      followers: [],
-      following: [],
-    });
-    setBackendError("");
 
     const refresh = async () => {
       try {
@@ -612,7 +587,6 @@ export default function Friends({
       }
     };
 
-    setBackendLoading(true);
     refresh();
 
     const channel = subscribeSocialGraphRealtime({
@@ -654,10 +628,6 @@ export default function Friends({
   ]);
 
   useEffect(() => {
-    setFriendState(
-      getFriendState()
-    );
-
     const unsubscribe =
       subscribeFriends(
         (
@@ -795,14 +765,9 @@ export default function Friends({
   const people =
     useMemo(
       () => {
-        const currentUserId =
-          authSession?.user?.id || null;
-
         const source =
-          currentUserId
-            ? backendDataUserId === currentUserId
-              ? backendPeople
-              : []
+          authSession?.user?.id
+            ? backendPeople
             : PEOPLE;
 
         return source.map(
@@ -857,7 +822,6 @@ export default function Friends({
       [
         friendState,
         backendPeople,
-        backendDataUserId,
         backendRelationships,
         backendFollowGraph,
         authSession?.user?.id,
@@ -2299,7 +2263,10 @@ export default function Friends({
               <button
                 type="button"
                 className="friends-v2-find-button"
-                onClick={() => setBackendRetryCount((count) => count + 1)}
+                onClick={() => {
+                  setBackendLoading(true);
+                  setBackendRetryCount((count) => count + 1);
+                }}
               >
                 Спробувати ще раз
               </button>
