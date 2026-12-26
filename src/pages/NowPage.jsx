@@ -45,7 +45,7 @@ export default function NowPage({ onNavigate, onOpenChat, authSession }) {
   const visibleFriends = dataUserId === authSession?.user?.id ? friends : [];
   const visibleLiveStreams = dataUserId === authSession?.user?.id ? liveStreams : [];
   const visibleEvents = dataUserId === authSession?.user?.id ? events : [];
-  const isLoading = Boolean(authSession?.user?.id) && loading;
+  const isLoading = Boolean(authSession?.user?.id) && (loading || dataUserId !== authSession.user.id);
 
   useEffect(() => {
     let active = true;
@@ -117,7 +117,7 @@ export default function NowPage({ onNavigate, onOpenChat, authSession }) {
       </section>
 
       {isLoading && <p className="now-v2-empty" role="status">Завантажуємо актуальні дані ЯТУТ…</p>}
-      {!isLoading && loadErrors.length > 0 && (
+      {!isLoading && dataUserId === authSession?.user?.id && loadErrors.length > 0 && (
         <p className="now-v2-empty" role="status">Частина даних тимчасово недоступна. Інші розділи завантажено незалежно.</p>
       )}
       {!authSession?.user?.id && !isLoading && (
