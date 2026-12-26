@@ -221,11 +221,7 @@ export default function Friends({
       return;
     }
 
-    const [
-      peopleResult,
-      relationshipsResult,
-      followGraphResult,
-    ] = await Promise.all([
+    const results = await Promise.allSettled([
       searchBackendProfiles(session, ""),
       getBackendRelationships(session),
       getBackendFollowGraph(session),
@@ -236,9 +232,22 @@ export default function Friends({
       return;
     }
 
-    setBackendPeople(peopleResult);
-    setBackendRelationships(relationshipsResult);
-    setBackendFollowGraph(followGraphResult);
+    if (results[0].status === "fulfilled") {
+      setBackendPeople(results[0].value);
+    }
+    if (results[1].status === "fulfilled") {
+      setBackendRelationships(results[1].value);
+    }
+    if (results[2].status === "fulfilled") {
+      setBackendFollowGraph(results[2].value);
+    }
+
+    const failedResult = results.find(
+      (result) => result.status === "rejected"
+    );
+    if (failedResult) {
+      throw failedResult.reason;
+    }
   }
 
   /* =======================================================
