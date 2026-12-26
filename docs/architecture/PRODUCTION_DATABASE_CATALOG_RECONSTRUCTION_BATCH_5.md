@@ -47,6 +47,17 @@ This resolves the earlier question about the two RLS-enabled tables with no poli
 
 `nearby_places` has one authenticated SELECT policy and authenticated has SELECT only. `anon` has no table privileges. The policy permits approved places or rows owned by the current user. This is materially different from the broad table-grant pattern seen on many other public tables.
 
+
+### Critical profile-column permission finding
+
+A direct `has_column_privilege` check found that both `anon` and `authenticated` have SELECT/UPDATE privileges at the column level for all 16 current `profiles` columns. The authenticated RLS policy on profiles is an owner-row policy (`id = auth.uid()` in both USING and WITH CHECK); it does not restrict which columns the owner may update.
+
+The only non-internal trigger on `profiles` is `enforce_active_actor`, which calls `private.enforce_active_actor()`. Its inspected body only rejects writes by accounts that are not active; it does not protect system-managed profile fields.
+
+Consequently, an authenticated user appears able to update their own `verified`, `founder`, `early_user`, and `onboarding_completed_at` fields through the table API, subject to the existing own-row RLS policy. This is a high-priority authorization flaw in the current Production grant/policy combination. The anon role has no matching profile UPDATE policy, so the broad column grant alone does not establish anon row access.
+
+The integration branch already contains candidate migrations to revoke broad UPDATE and re-grant only safe profile columns, but Production has not received them. Do not deploy profile code that assumes those protections are active until a reviewed migration has been separately approved and applied. Keep this finding open for a dedicated remediation/test pass; no Production change was made during this audit.
+
 ### Anonymous grants
 
 The table-grant catalog reports broad `anon` privileges on many public tables, but only two `anon` SELECT policies exist in the public policy inventory (the public PULSE media/comments policies). RLS is enabled on all public tables. Do not infer anonymous row visibility or write capability from table grants alone; verify role membership, policy command coverage, column grants, and API exposure settings.
