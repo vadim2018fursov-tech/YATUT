@@ -9004,8 +9004,7 @@ function App() {
         return (
           <WatchPage
             key={
-              selectedVideoId ||
-              "watch"
+              `${selectedVideoId || "watch"}:${selectedVideoOpenComments ? "comments" : "view"}`
             }
             initialVideoId={
               selectedVideoId
