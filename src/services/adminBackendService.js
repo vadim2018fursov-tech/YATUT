@@ -156,3 +156,59 @@ export async function setUserReportStatus(
     }
   );
 }
+
+
+const PROFILE_BADGE_OPTIONS = [
+  { key: "official", title: "Офіційна сторінка" },
+  { key: "author", title: "Автор" },
+  { key: "expert", title: "Експерт" },
+  { key: "volunteer", title: "Волонтер" },
+  { key: "business", title: "Бізнес-партнер" },
+  { key: "community", title: "Серце спільноти" },
+  { key: "trusted", title: "Надійний друг" },
+  { key: "organizer", title: "Організатор" },
+  { key: "leader", title: "Лідер спільноти" },
+  { key: "top-week", title: "Топ-автор тижня" },
+  { key: "top-month", title: "Топ-автор місяця" },
+];
+
+export { PROFILE_BADGE_OPTIONS };
+
+export async function loadProfileBadgeAdminUsers(
+  session,
+  search = ""
+) {
+  const data = await rpc(
+    session,
+    "get_profile_badge_admin_users",
+    { search_query: String(search || "").trim().slice(0, 80) || null }
+  );
+
+  return Array.isArray(data) ? data : [];
+}
+
+export async function grantProfileBadge(
+  session,
+  userId,
+  badgeKey,
+  reason = ""
+) {
+  return rpc(session, "grant_profile_badge", {
+    target_user_id: userId,
+    badge_key: badgeKey,
+    reason: String(reason || "").trim().slice(0, 300),
+  });
+}
+
+export async function revokeProfileBadge(
+  session,
+  userId,
+  badgeKey,
+  reason = ""
+) {
+  return rpc(session, "revoke_profile_badge", {
+    target_user_id: userId,
+    badge_key: badgeKey,
+    reason: String(reason || "").trim().slice(0, 300),
+  });
+}
