@@ -1053,6 +1053,13 @@ export default function Profile({
     );
 
   const [
+    profileDataUserId,
+    setProfileDataUserId,
+  ] = useState(
+    authSession?.user?.id || null
+  );
+
+  const [
     activeTab,
     setActiveTab,
   ] =
@@ -2013,17 +2020,42 @@ export default function Profile({
   ======================================================= */
 
   useEffect(() => {
+    const nextUserId =
+      authSession?.user?.id || null;
+
+    if (profileDataUserId === nextUserId) {
+      return;
+    }
+
+    // Reset immediately to this account's own local cache before
+    // any persistence effect can write the previous account's data.
+    setProfile(
+      safeLoadProfile(authSession?.user || null)
+    );
+    setProfilePosts(
+      safeLoadProfilePosts(nextUserId)
+    );
+    setProfileDataUserId(nextUserId);
+    setHasActiveStory(false);
+  }, [
+    authSession?.user?.id,
+  ]);
+
+  useEffect(() => {
+    const currentUserId =
+      authSession?.user?.id || null;
+
+    if (profileDataUserId !== currentUserId) {
+      return;
+    }
+
     try {
       localStorage.setItem(
         profileStorageKey(
           PROFILE_STORAGE_KEY,
-          authSession?.user?.id ||
-          null
+          currentUserId
         ),
-
-        JSON.stringify(
-          profile
-        )
+        JSON.stringify(profile)
       );
     } catch (error) {
       console.warn(
@@ -2033,20 +2065,25 @@ export default function Profile({
     }
   }, [
     profile,
+    profileDataUserId,
     authSession?.user?.id,
   ]);
 
   useEffect(() => {
+    const currentUserId =
+      authSession?.user?.id || null;
+
+    if (profileDataUserId !== currentUserId) {
+      return;
+    }
+
     try {
       localStorage.setItem(
         profileStorageKey(
           PROFILE_POSTS_STORAGE_KEY,
-          authSession?.user?.id ||
-          null
+          currentUserId
         ),
-        JSON.stringify(
-          profilePosts
-        )
+        JSON.stringify(profilePosts)
       );
     } catch (error) {
       console.warn(
@@ -2056,234 +2093,169 @@ export default function Profile({
     }
   }, [
     profilePosts,
+    profileDataUserId,
     authSession?.user?.id,
   ]);
 
   useEffect(() => {
     if (
-      !authSession?.user?.id
+      !authSession?.user?.id ||
+      profileDataUserId !== authSession.user.id
     ) {
       return undefined;
     }
 
-    let mounted =
-      true;
+    let mounted = true;
+    const session = authSession;
+    const userId = session.user.id;
 
-    Promise.all([
-      getMyProfile(
-        authSession
-      ),
-      getBackendUserProfile(
-        authSession,
-        authSession.user.id
-      ),
-      loadBackendFeed(
-        authSession
-      ),
-    ])
-      .then(
-        ([
-          remote,
-          socialProfile,
-          feed,
-        ]) => {
-          if (
-            !mounted
-          ) {
+    const profileRequests = Promise.allSettled([
+      getMyProfile(session),
+      getBackendUserProfile(session, userId),
+    ]);
+
+    profileRequests.then((results) => {
+      if (!mounted) {
+        return;
+      }
+
+      const remote =
+        results[0].status === "fulfilled"
+          ? results[0].value
+          : null;
+      const socialProfile =
+        results[1].status === "fulfilled"
+          ? results[1].value
+          : null;
+
+      if (remote || socialProfile) {
+        setProfile((previous) => ({
+          ...previous,
+          name:
+            socialProfile?.name ||
+            remote?.full_name ||
+            previous.name,
+          username:
+            socialProfile?.username ||
+            remote?.username ||
+            previous.username,
+          bio:
+            socialProfile?.bio ??
+            remote?.bio ??
+            previous.bio,
+          city:
+            socialProfile?.city ??
+            remote?.city ??
+            previous.city,
+          country:
+            socialProfile?.country ??
+            remote?.country ??
+            previous.country,
+          status:
+            socialProfile?.status ??
+            remote?.status ??
+            previous.status,
+          statusText:
+            socialProfile?.statusText ??
+            remote?.status_text ??
+            previous.statusText,
+          avatar:
+            socialProfile?.avatar ??
+            remote?.avatar_url ??
+            previous.avatar,
+          cover:
+            socialProfile?.cover ??
+            remote?.cover_url ??
+            previous.cover,
+          verified: Boolean(
+            socialProfile?.verified ??
+            remote?.verified
+          ),
+          founder: Boolean(remote?.founder),
+          earlyUser: Boolean(remote?.early_user),
+          friends: Number(
+            socialProfile?.friendsCount ??
+            previous.friends ??
+            0
+          ),
+          followers: Number(
+            socialProfile?.followersCount ??
+            previous.followers ??
+            0
+          ),
+          following: Number(
+            socialProfile?.followingCount ??
+            previous.following ??
+            0
+          ),
+          posts: Number(
+            socialProfile?.posts?.length ??
+            previous.posts ??
+            0
+          ),
+        }));
+      }
+
+      // Feed failure must not discard a successfully loaded profile.
+      loadBackendFeed(session)
+        .then((feed) => {
+          if (!mounted || !Array.isArray(feed)) {
             return;
           }
 
-          if (
-            remote ||
-            socialProfile
-          ) {
-            setProfile(
-              (previous) => ({
-                ...previous,
-                name:
-                  socialProfile?.name ||
-                  remote?.full_name ||
-                  previous.name,
-                username:
-                  socialProfile?.username ||
-                  remote?.username ||
-                  previous.username,
-                bio:
-                  socialProfile?.bio ??
-                  remote?.bio ??
-                  previous.bio,
-                city:
-                  socialProfile?.city ??
-                  remote?.city ??
-                  previous.city,
-                country:
-                  socialProfile?.country ??
-                  remote?.country ??
-                  previous.country,
-                status:
-                  socialProfile?.status ??
-                  remote?.status ??
-                  previous.status,
-                statusText:
-                  socialProfile?.statusText ??
-                  remote?.status_text ??
-                  previous.statusText,
-                avatar:
-                  socialProfile?.avatar ??
-                  remote?.avatar_url ??
-                  previous.avatar,
-                cover:
-                  socialProfile?.cover ??
-                  remote?.cover_url ??
-                  previous.cover,
-                verified:
-                  Boolean(
-                    socialProfile?.verified ??
-                    remote?.verified
-                  ),
-                founder:
-                  Boolean(
-                    remote?.founder
-                  ),
-                earlyUser:
-                  Boolean(
-                    remote?.early_user
-                  ),
-                friends:
-                  Number(
-                    socialProfile?.friendsCount ??
-                    previous.friends ??
-                    0
-                  ),
-                followers:
-                  Number(
-                    socialProfile?.followersCount ??
-                    previous.followers ??
-                    0
-                  ),
-                following:
-                  Number(
-                    socialProfile?.followingCount ??
-                    previous.following ??
-                    0
-                  ),
-                posts:
-                  Number(
-                    socialProfile?.posts?.length ??
-                    previous.posts ??
-                    0
-                  ),
-              })
-            );
-          }
+          const ownPosts = feed
+            .filter((post) => post.authorId === userId)
+            .map((post) => ({
+              id: post.id,
+              backend: true,
+              type: "own",
+              text: post.text || "",
+              media: post.media || null,
+              mediaType: post.mediaType || null,
+              createdAt: post.createdAt,
+              meta: new Date(post.createdAt).toLocaleDateString(
+                "uk-UA",
+                {
+                  day: "numeric",
+                  month: "short",
+                }
+              ),
+              liked: Boolean(post.liked),
+              likes: Number(post.likes || 0),
+              comments: Array.isArray(post.comments)
+                ? post.comments.length
+                : 0,
+              commentItems: (
+                Array.isArray(post.comments) ? post.comments : []
+              ).map((comment) => ({
+                id: comment.id,
+                author: comment.authorName || "Користувач",
+                text: comment.text || "",
+              })),
+            }));
 
-          const ownPosts =
-            (
-              Array.isArray(
-                feed
-              )
-                ? feed
-                : []
-            )
-              .filter(
-                (
-                  post
-                ) =>
-                  post.authorId ===
-                  authSession.user.id
-              )
-              .map(
-                (
-                  post
-                ) => ({
-                  id:
-                    post.id,
-                  backend:
-                    true,
-                  type:
-                    "own",
-                  text:
-                    post.text ||
-                    "",
-                  media:
-                    post.media ||
-                    null,
-                  mediaType:
-                    post.mediaType ||
-                    null,
-                  createdAt:
-                    post.createdAt,
-                  meta:
-                    new Date(
-                      post.createdAt
-                    ).toLocaleDateString(
-                      "uk-UA",
-                      {
-                        day:
-                          "numeric",
-                        month:
-                          "short",
-                      }
-                    ),
-                  liked:
-                    Boolean(
-                      post.liked
-                    ),
-                  likes:
-                    Number(
-                      post.likes ||
-                      0
-                    ),
-                  comments:
-                    Array.isArray(
-                      post.comments
-                    )
-                      ? post.comments.length
-                      : 0,
-                  commentItems:
-                    (
-                      Array.isArray(
-                        post.comments
-                      )
-                        ? post.comments
-                        : []
-                    ).map(
-                      (
-                        comment
-                      ) => ({
-                        id:
-                          comment.id,
-                        author:
-                          comment.authorName ||
-                          "Користувач",
-                        text:
-                          comment.text ||
-                          "",
-                      })
-                    ),
-                })
-              );
-
-          setProfilePosts(
-            ownPosts
-          );
-        }
-      )
-      .catch(
-        (error) => {
+          setProfilePosts(ownPosts);
+        })
+        .catch((error) => {
           console.warn(
-            "REMOTE PROFILE LOAD ERROR:",
+            "REMOTE PROFILE POSTS LOAD ERROR:",
             error
           );
-        }
+        });
+    }).catch((error) => {
+      console.warn(
+        "REMOTE PROFILE LOAD ERROR:",
+        error
       );
+    });
 
     return () => {
-      mounted =
-        false;
+      mounted = false;
     };
   }, [
-    authSession,
+    authSession?.user?.id,
+    authSession?.access_token,
+    profileDataUserId,
   ]);
 
   /* =======================================================
