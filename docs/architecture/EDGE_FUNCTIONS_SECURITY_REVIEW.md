@@ -13,7 +13,7 @@ This review read deployed source only. No function was deployed or changed, no s
 
 | Function | Production version | JWT gateway | Repository source |
 |---|---:|---|---|
-| `send-web-push` | 3 | Disabled; function performs its own header-secret check | Missing from repository |
+| `send-web-push` | 3 | Disabled; function performs its own header-secret check | Sanitized source added to integration branch |
 | `admin-user-sanctions` | 2 | Enabled; function also validates the caller via Auth and checks `profiles.founder` | Present |
 
 ## Critical finding — `send-web-push`
@@ -31,7 +31,7 @@ Required remediation, in order:
 4. Update the trusted caller that invokes `send-web-push` to use the replacement shared secret.
 5. Deploy the function and update the caller in a coordinated window.
 6. Verify web push delivery, then revoke/remove the old credentials.
-7. Add the sanitized function source to `supabase/functions/send-web-push/index.ts` and a Deno type-check to CI.
+7. Add the sanitized function source to `supabase/functions/send-web-push/index.ts` and a Deno type-check to CI. (Source preparation is now complete; type-check remains pending.)
 
 Do not paste secret values into GitHub, issue comments, chat, logs, or this audit. Do not rotate until the caller path and deployment sequence are ready, because a one-sided change will stop push delivery.
 
@@ -59,13 +59,20 @@ Recommended follow-up:
 - Record and surface partial failures; do not report success when the database and Auth state disagree.
 - Add tests for apply/lift failures between each external and database operation.
 
-## Repository gap
+## Repository status
 
-The deployed `send-web-push` function is absent from `supabase/functions` in the integration branch. The source must be added in sanitized form before DEV can reproduce the production Edge Function set. The deployed function's credentials must never be copied.
+A sanitized copy of the deployed `send-web-push` entrypoint has now been added at `supabase/functions/send-web-push/index.ts` on `integration/yatut-all-changes`. The two hardcoded credentials were replaced with fail-closed environment reads:
+
+- `YATUT_PUSH_SHARED_SECRET`
+- `YATUT_VAPID_PRIVATE_KEY`
+
+The source was checked against the deployed copy in memory: neither original credential remains in the committed file. No credential values were emitted or committed. The deployed function is still unchanged. A Deno type-check has not yet been run.
+
+The database trigger function is still a separate blocker: it also contains the shared secret as a SQL literal. Before any deployment, prepare a DEV-only migration that retrieves the shared secret from an approved secret store (for example, Supabase Vault), and validate its grants and runtime access. Do not hardcode the replacement secret in SQL or migration history.
 
 ## Current gate
 
-**Blocked for deployment.** This is a source/security review, not a remediation. No secrets were rotated and no Edge Function was deployed. Production push behavior remains unchanged. The next safe step is to prepare sanitized source and a coordinated credential-rotation plan, then execute only after explicit approval for Production secret changes and Edge Function deployment.
+**Blocked for deployment.** Sanitized Edge Function source is prepared in GitHub, but the database trigger caller still requires a coordinated, secret-safe update. No secrets were rotated and no Edge Function or database function was deployed. Production push behavior remains unchanged. Next safe work: establish the Vault pattern in the separate DEV project, reconstruct the missing application schema needed to exercise the trigger, and add a Deno type-check. Production changes require fresh explicit approval.
 
 ## Push invocation path — confirmed from Production database
 
