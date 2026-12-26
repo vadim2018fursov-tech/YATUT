@@ -6,6 +6,7 @@ import {
 
 import YatutIcon from "./YatutIcon";
 import AdminUserSanctionsModal from "./AdminUserSanctionsModal";
+import AdminBadgesPanel from "./AdminBadgesPanel";
 
 import {
   loadSystemAdminDashboard,
@@ -49,6 +50,11 @@ const MODULES = [
     id: "nearby",
     title: "Поруч",
     icon: "nearby",
+  },
+  {
+    id: "badges",
+    title: "Відзнаки",
+    icon: "profile",
   },
 ];
 
@@ -1129,6 +1135,10 @@ export default function AdminCenter({
                 )}
               </div>
             </section>
+          )}
+
+          {module === "badges" && (
+            <AdminBadgesPanel authSession={authSession} />
           )}
 
           {module ===
