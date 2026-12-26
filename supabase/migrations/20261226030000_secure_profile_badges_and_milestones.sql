@@ -175,6 +175,10 @@ begin
     raise exception 'Target user not found';
   end if;
 
+  if target_user_id = caller_id then
+    raise exception 'Cannot award badges to yourself';
+  end if;
+
   if badge_key = 'verified' then
     update public.profiles set verified = true where id = target_user_id;
   end if;
