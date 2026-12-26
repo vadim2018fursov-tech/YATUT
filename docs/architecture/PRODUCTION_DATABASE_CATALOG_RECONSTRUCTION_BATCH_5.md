@@ -73,3 +73,18 @@ The table-grant catalog reports broad `anon` privileges on many public tables, b
 ## Safety status
 
 No Production or DEV schema, grants, policies, functions, secrets, or application data were changed. No SQL was applied to DEV or Production.
+
+
+## Profile privilege remediation — regression test prepared
+
+A follow-up catalog query inspected `pg_class.relacl` and `pg_attribute.attacl` for `public.profiles`. It confirms the current Production grants are table-level grants (column ACLs are NULL), not independent per-column grants. Therefore the candidate migration's `REVOKE UPDATE ON TABLE public.profiles` removes the broad table-level UPDATE grant; its subsequent explicit allow-list grants are the intended remaining update surface.
+
+The candidate migration pair was cross-checked against `updateMyProfile()` in the integration branch:
+
+- The profile PATCH payload writes `username`, `full_name`, `avatar_url`, `cover_url`, `bio`, `city`, `country`, `status`, `status_text`, and `updated_at`.
+- It also writes `work`, `education`, and `interests`, which are granted by the subsequent profile-details migration.
+- The proposed test additionally requires `id`, `created_at`, `verified`, `founder`, `early_user`, and `onboarding_completed_at` to remain non-updatable by `authenticated`, and checks that `anon` has no UPDATE on those protected columns.
+
+A read-only regression script has been added at `supabase/tests/profile_system_fields_privileges.sql`. It uses PostgreSQL privilege-inspection functions only and performs no data or schema writes. It is intentionally not run against Production before the migration is approved and applied to an isolated test database.
+
+**Verification status:** SQL test file was fetched back from GitHub and its content matched the committed version. Database execution remains pending; no claim is made that the Production vulnerability is fixed.
