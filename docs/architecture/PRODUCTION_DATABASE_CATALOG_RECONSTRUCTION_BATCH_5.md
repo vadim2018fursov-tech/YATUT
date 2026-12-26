@@ -171,3 +171,17 @@ Commits:
 - `6a78ce1082cdc8aacda6c20304b960de65bc504c` — defer room-finished webhook state transition.
 - `ab4a7aa776c6a762bee60a6b6e0d7b6e6a79027b` — retry orphan LiveKit room cleanup.
 - `03802436e6494baa11a36b0c5f2d6dd99d2beaf2` — preserve disconnect grace timestamp in webhook lookup.
+
+### PULSE LIVE host-disconnect race follow-up — 2026-12-26
+
+A further event-ordering race was identified in `participant_left`: the webhook could inspect the SFU while the host was absent, then the host could reconnect before the webhook persisted `host_disconnected_at`. In that ordering, the later write could leave a stale disconnect marker even though the host was already back.
+
+The integration-branch handler now performs a second LiveKit participant snapshot immediately after writing the marker. If the host is present, it clears only the exact marker timestamp written by that invocation. The timestamp predicate prevents this compensating update from clearing a newer disconnect marker written by another event.
+
+Verification:
+- The updated webhook source was fetched back from GitHub.
+- Confirmed the post-write participant recheck and exact timestamp conditional clear are present.
+- No Deno typecheck, unit/integration test, LiveKit API call, function deployment, or database migration was run.
+- Production and YATUT-DEV remain untouched.
+
+Commit: `40403874bb669db1031f4331d499aa1d42b35b77`.
