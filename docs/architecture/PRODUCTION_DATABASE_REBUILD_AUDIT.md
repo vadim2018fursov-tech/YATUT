@@ -147,6 +147,28 @@ Do not copy the raw body of public.dispatch_yatut_push_notification() into chat 
 - It does not provide restorable function source SQL or a complete runtime dependency graph.
 - No schema, function, grant, secret, or application data was changed in Production or DEV.
 
+
+## Reconstruction progress — catalog batch 4 (constraints, policies, indexes, grants)
+
+A second read-only pass enumerated public constraint definitions, policy expressions, per-table object counts, and table-level grants. The complete 205-row constraint result and 105-row policy result exceed the safe single-response inspection window, so they are not yet treated as a complete restorable export. The output was partially truncated by the retrieval interface; remaining definitions must be fetched in bounded table batches before packaging SQL.
+
+The per-table catalog pass confirms the distribution is spread across the 43 public tables. In particular, two RLS-enabled tables have no policies: nearby_place_history and user_sanctions. This is not automatically a defect: without grants, access may be intentionally restricted to privileged server paths. Their effective role grants and application access paths must be checked before reconstructing.
+
+The role_table_grants catalog shows broad table-level grants in Production, which makes RLS a critical part of the access boundary:
+
+| Grantee | Tables with SELECT grant | Tables with INSERT grant | Tables with UPDATE grant | Tables with DELETE grant |
+|---|---:|---:|---:|---:|
+| anon | 40 | 40 | 40 | 40 |
+| authenticated | 41 | 37 | 35 | 37 |
+| service_role | 43 | 43 | 43 | 43 |
+| postgres | 43 | 43 | 43 | 43 |
+
+These are information_schema table-grant counts, not a statement that every role can read or modify every row. RLS policies, role inheritance, column-level grants, and API exposure settings still determine effective access. In particular, anon has broad table grants on 40 tables but only two anon SELECT policies in the public policy inventory; this is a reason to preserve and test RLS exactly, not to infer that all those tables are anonymously readable. The role_table_grants view does not include inherited grants from PUBLIC, so this is not a complete privilege graph.
+
+Index totals remain 131: 43 primary indexes, 17 additional unique indexes, 12 partial indexes, and 2 expression indexes. Constraint totals remain 205: 43 primary keys, 87 foreign keys, 9 unique constraints, and 66 checks. The policy inventory remains 105, with 103 authenticated policies and 2 anon SELECT policies. Definitions and grants are not yet packaged as SQL.
+
+No Production or DEV schema, grant, policy, function, secret, or application data was changed.
+
 ## Current gate
 
 **Blocked — schema reconstruction is incomplete.** This inventory is not a restorable SQL dump. The counts above are verified catalog facts, not proof that the DEV project is ready. The next implementation step is to extract complete constraint/index/policy/function/trigger definitions and reconcile them against the repository migration history.
