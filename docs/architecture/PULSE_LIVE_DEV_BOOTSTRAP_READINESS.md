@@ -195,3 +195,52 @@ This means the following are known from usage, but are not enough to reconstruct
 Obtain a schema-only export or migration history from the authoritative Supabase project/source repository, with secrets and user data excluded. Alternatively, explicitly approve designing new DEV-only replacement tables after reviewing a written proposal. A replacement proposal must be labeled as a new design, not as recovered original schema, and must specify FKs, delete behavior, uniqueness, indexes, grants, RLS, and compatibility with all social-graph queries/triggers.
 
 Do not apply guessed DDL. No database queries that mutate state, migrations, deployments, or secret changes were performed during this recovery.
+
+
+## Authoritative Production catalog recovery: blocks/follows (read-only, 2026-12-26)
+
+The repository search did not contain the original DDL. To close the source-of-truth gap, the live Production PostgreSQL catalogs were inspected using read-only catalog queries only. No application rows were selected, and no schema/data writes were performed.
+
+### Canonical table structure observed in Production
+
+`public.blocks`
+- Columns: `blocker_id uuid NOT NULL`, `blocked_id uuid NOT NULL`, `created_at timestamptz NOT NULL DEFAULT now()`.
+- Primary key: `(blocker_id, blocked_id)`.
+- Check: `blocker_id <> blocked_id`.
+- Foreign keys: both user columns reference `profiles(id) ON DELETE CASCADE`.
+- Additional index: `blocks_blocked_idx(blocked_id, created_at DESC)`.
+- RLS enabled; not forced.
+- SELECT policy for authenticated: a user may read a row when their `auth.uid()` is either the blocker or blocked user.
+
+`public.follows`
+- Columns: `follower_id uuid NOT NULL`, `following_id uuid NOT NULL`, `created_at timestamptz NOT NULL DEFAULT now()`.
+- Primary key: `(follower_id, following_id)`.
+- Check: `follower_id <> following_id`.
+- Foreign keys: both user columns reference `profiles(id) ON DELETE CASCADE`.
+- Additional index: `follows_following_idx(following_id, created_at DESC)`.
+- RLS enabled; not forced.
+- SELECT policy for authenticated: rows are visible only when neither the viewer-to-follower nor viewer-to-following relationship is blocked, via `private.users_blocked(auth.uid(), ...)`.
+
+### Related Production behavior that must not be silently omitted
+
+- `private.users_blocked(uuid, uuid)` is a SECURITY DEFINER helper with a fixed `public, private` search path. It returns true for a block in either direction.
+- Both tables have a BEFORE INSERT/UPDATE/DELETE trigger calling `private.enforce_active_actor()`, which rejects mutations from a signed-in account that is not active.
+- `follows` additionally has AFTER INSERT notification creation and AFTER DELETE cleanup triggers. These call private notification/profile helpers and modify `public.notifications`.
+- The exact helper/trigger dependencies are part of the full social-graph feature, not required by the PULSE LIVE read-only checks alone. A DEV-only PULSE LIVE bootstrap must not copy triggers without also reviewing and supplying their dependencies.
+- Do not copy broad table grants from a catalog dump blindly. RLS policies, function execution grants, and the intended write path (validated RPCs) must be considered together. The live schema uses a validated-RPC mutation model for social graph writes.
+
+### Migration-history drift discovered
+
+- Production reports 67 applied migration-history entries.
+- The integration branch contains 44 SQL migration files.
+- Matching by migration name after stripping the repository's date prefix leaves 42 Production migration names with no same-named SQL file in the repository. Conversely, 19 repository migration files have no same-named entry in Production migration history.
+- The mismatch includes the original social foundation, follow/block creation and enforcement, and later security hardening migrations. This confirms that the checked-in migration directory is not a complete authoritative replay of Production history.
+- Some files may represent equivalent work under a different name/version; names alone do not prove semantic equivalence. A complete reconciliation needs content-level mapping, not a bulk apply.
+
+### Conclusion and next safe step
+
+The exact structural contract for `blocks` and `follows` is now recovered from Production's system catalogs. This resolves the previous unknown-column/constraint issue, but it does not make the repository migrations replayable as a whole.
+
+Prepare a DEV-only, minimal schema proposal using the recovered table definitions and the exact PULSE LIVE dependencies. Keep social notification/account-state triggers out of that minimal scope unless their helper dependencies are separately reviewed. Then compare the proposal against YATUT-DEV (currently empty) and request explicit approval before applying any DDL.
+
+Production was queried read-only. No Production or DEV schema/data was changed; no functions were deployed and no secrets were modified.
