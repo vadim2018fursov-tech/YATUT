@@ -245,3 +245,23 @@ Verification:
 - Both Edge Function files were fetched back from GitHub after their updates. Source checks confirmed the join-time access check, participant removal, active-room scan, and reconciliation result counters.
 - No Deno typecheck, LiveKit runtime test, Edge Function deployment, scheduler setup, database migration, or data write was performed.
 - Production and YATUT-DEV remain untouched; no paid service was used.
+
+
+### PULSE LIVE reconciliation scheduler — prepared, not activated
+
+A GitHub Actions workflow was added at .github/workflows/pulse-live-viewer-reconciliation.yml:
+- Scheduled cadence: every 5 minutes (the minimum supported GitHub Actions schedule interval).
+- Also supports manual workflow_dispatch.
+- Uses only two GitHub Actions secrets: PULSE_LIVE_RECONCILE_URL and PULSE_LIVE_CRON_SECRET.
+- Calls only the explicitly configured Supabase Edge Function URL; it does not contain a hardcoded project URL or credentials.
+- Uses a bounded HTTP timeout and retries, and fails clearly if secrets are missing.
+
+Activation constraints:
+- GitHub scheduled workflows run only from the repository's default branch. Since this file is currently on integration/yatut-all-changes and the PR is not merged, the schedule is not active yet.
+- The DEV project has not had the reconcile Edge Function deployed and has no configured function secrets. The workflow must not be pointed at Production.
+- Before activation, deploy the function only to YATUT-DEV after separate authorization, configure its required server secrets, and set the two GitHub Actions secrets to the DEV function URL and matching cron secret. Do not put the Supabase service-role key in GitHub Actions.
+- GitHub Actions usage is subject to account/repository minutes and billing limits. This workflow does not itself purchase a plan or enable paid usage; stop if GitHub presents an upgrade or payment prompt.
+
+Verification:
+- Workflow source was fetched back from the integration branch after creation.
+- No workflow was run, no secrets were created or read, no Edge Function was deployed, no scheduler was activated, and no database was modified.
