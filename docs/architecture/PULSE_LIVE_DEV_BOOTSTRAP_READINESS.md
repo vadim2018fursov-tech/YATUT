@@ -244,3 +244,24 @@ The exact structural contract for `blocks` and `follows` is now recovered from P
 Prepare a DEV-only, minimal schema proposal using the recovered table definitions and the exact PULSE LIVE dependencies. Keep social notification/account-state triggers out of that minimal scope unless their helper dependencies are separately reviewed. Then compare the proposal against YATUT-DEV (currently empty) and request explicit approval before applying any DDL.
 
 Production was queried read-only. No Production or DEV schema/data was changed; no functions were deployed and no secrets were modified.
+
+## Additional static review — reconciliation batch ceiling (2026-12-26)
+
+A source review of `supabase/functions/pulse-live-reconcile/index.ts` found that three independent scans are hard-capped at 100 rows per invocation:
+
+- active LIVE streams used for connected-viewer privacy revalidation;
+- disconnected LIVE streams eligible for reconnect-grace evaluation;
+- abandoned `created` streams eligible for expiry.
+
+The active-stream cap is security-relevant: if more than 100 LIVE streams exist, the remaining rooms are not checked during that invocation. Because the query has no cursor or pagination and the scheduled workflow runs repeatedly, the same first result set may be revisited while later streams remain unchecked. The disconnected and abandoned scans can likewise accumulate stale rows beyond the cap.
+
+This is a static code finding, not evidence that the deployment currently has more than 100 streams. No database or runtime data was queried for this finding.
+
+Required remediation before enabling the scheduled reconciler:
+1. Replace each silent fixed-size scan with bounded, deterministic pagination or a durable rotating cursor.
+2. Keep a per-invocation execution budget so a large number of rooms cannot exceed the workflow timeout.
+3. Return scan counts and a `hasMore`/continuation indicator; log incomplete work explicitly.
+4. Add tests with more than one batch of rows and verify that every row is eventually processed across invocations.
+5. Preserve fail-closed viewer removal and per-room/per-participant error isolation.
+
+No code, database, secrets, deployment, or paid service was changed in this review.
