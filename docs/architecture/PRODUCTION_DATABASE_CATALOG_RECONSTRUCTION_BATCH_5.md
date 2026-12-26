@@ -1,0 +1,64 @@
+# ЯТУТ — Production catalog reconstruction: batch 5
+
+Audit date: 2026-12-26  
+Production project: `YATUT` (`yqskwqahmkeiconsrhoy`)  
+Repository branch: `integration/yatut-all-changes`
+
+## Scope
+
+Read-only catalog inspection only. Five bounded queries covered the 43 public application tables in groups of 8, 8, 8, 8, and 11 tables. For each group, the query retrieved catalog definitions for constraints, indexes, RLS policies, and RLS enabled/forced flags. No row data was selected. No schema, grant, policy, function, secret, or project setting was changed.
+
+The results were reviewed in this session, but have not yet been assembled into a restorable SQL export. Do not treat this progress note as a schema dump.
+
+## Confirmed structural state
+
+- All 43 public tables have RLS enabled.
+- RLS is not forced on any of the 43 tables.
+- Catalog totals remain: 205 constraints, 131 indexes, and 105 RLS policies.
+- Policy totals remain 103 policies for `authenticated` and 2 narrowly scoped SELECT policies for `anon`.
+- The five table batches collectively included all 43 public tables, including the social graph, messaging, communities, events, nearby places, notifications, profiles, PULSE, saved items, stories, reports, sanctions, and settings.
+
+## Effective grants: important clarification
+
+A direct `has_table_privilege` check was run for `anon` and `authenticated` on all 43 public tables. It confirms that broad grants in `information_schema.table_privileges` must not be interpreted as effective access to all tables or rows.
+
+### Tables with restricted authenticated table-level privileges
+
+| Table | Authenticated table-level privileges missing |
+|---|---|
+| `community_join_requests` | INSERT, UPDATE, DELETE |
+| `community_posts` | UPDATE |
+| `conversation_members` | UPDATE |
+| `follows` | INSERT, UPDATE, DELETE |
+| `friend_requests` | INSERT, UPDATE, DELETE |
+
+These are table-level grants only; column grants, RLS predicates, and privileged server functions also contribute to the effective access model. Preserve the observed grants exactly during reconstruction rather than replacing them with blanket grants.
+
+### Tables with no anon/authenticated table privileges
+
+| Table | RLS policies | anon | authenticated | service_role |
+|---|---:|---|---|---|
+| `nearby_place_history` | 0 | no table privileges | no table privileges | SELECT/INSERT/UPDATE/DELETE |
+| `user_sanctions` | 0 | no table privileges | no table privileges | SELECT/INSERT/UPDATE/DELETE |
+
+This resolves the earlier question about the two RLS-enabled tables with no policies: current effective table privileges deny both `anon` and `authenticated` access. Their no-policy state is consistent with privileged server-only access. Their server-side callers and service-role use still need to be checked before finalizing the rebuild.
+
+### Nearby places
+
+`nearby_places` has one authenticated SELECT policy and authenticated has SELECT only. `anon` has no table privileges. The policy permits approved places or rows owned by the current user. This is materially different from the broad table-grant pattern seen on many other public tables.
+
+### Anonymous grants
+
+The table-grant catalog reports broad `anon` privileges on many public tables, but only two `anon` SELECT policies exist in the public policy inventory (the public PULSE media/comments policies). RLS is enabled on all public tables. Do not infer anonymous row visibility or write capability from table grants alone; verify role membership, policy command coverage, column grants, and API exposure settings.
+
+## Remaining work
+
+1. Convert the bounded catalog results into reviewed, stable SQL for constraints, indexes, policies, and grants.
+2. Inspect column-level grants for sensitive tables, especially `profiles`, and preserve them separately from table-level grants.
+3. Trace privileged callers for `nearby_place_history` and `user_sanctions`.
+4. Reconcile all definitions with migration history and dependency order.
+5. Only after a reviewed bootstrap is ready, request approval before applying it to DEV. Production remains untouched.
+
+## Safety status
+
+No Production or DEV schema, grants, policies, functions, secrets, or application data were changed. No SQL was applied to DEV or Production.
