@@ -26,6 +26,7 @@ export default function PulseLiveStudio({ authSession, onNavigate }) {
   const [description, setDescription] = useState("");
   const [visibility, setVisibility] = useState("public");
   const [busy, setBusy] = useState(false);
+  const [previewBusy, setPreviewBusy] = useState(false);
   const [live, setLive] = useState(false);
   const [streamId, setStreamId] = useState(null);
   const [localTracks, setLocalTracks] = useState([]);
@@ -78,8 +79,8 @@ export default function PulseLiveStudio({ authSession, onNavigate }) {
   }, []);
 
   async function preparePreview() {
-    if (!authSession?.user?.id || busy || live || tracksRef.current.length) return;
-    setBusy(true);
+    if (!authSession?.user?.id || busy || previewBusy || live || tracksRef.current.length) return;
+    setPreviewBusy(true);
     setError("");
     try {
       const tracks = await createPulseLiveLocalTracks({ audio: true, video: true });
@@ -90,12 +91,17 @@ export default function PulseLiveStudio({ authSession, onNavigate }) {
       setConnectionState("error");
       setError(previewError?.message || "Не вдалося підготувати камеру та мікрофон.");
     } finally {
-      setBusy(false);
+      setPreviewBusy(false);
     }
   }
 
   async function startLive() {
-    if (!authSession?.access_token || busy || live) return;
+    if (busy || previewBusy || live) return;
+    if (!authSession?.access_token || !authSession?.user?.id) {
+      setConnectionState("error");
+      setError("Сесія входу неактивна. Увійдіть у ЯТУТ повторно та спробуйте ще раз.");
+      return;
+    }
     if (title.trim().length > 120 || description.trim().length > 2000) return;
 
     setBusy(true);
@@ -289,12 +295,12 @@ export default function PulseLiveStudio({ authSession, onNavigate }) {
             ) : (
               <>
                 {!localTracks.length && (
-                  <button className="pulse-live-studio__preview-button" type="button" onClick={preparePreview} disabled={busy || !authSession?.user?.id}>
-                    <Camera size={17} /> {busy ? "Перевіряємо пристрої…" : "Перевірити камеру й мікрофон"}
+                  <button className="pulse-live-studio__preview-button" type="button" onClick={preparePreview} disabled={busy || previewBusy || !authSession?.user?.id}>
+                    <Camera size={17} /> {previewBusy ? "Перевіряємо пристрої…" : "Перевірити камеру й мікрофон"}
                   </button>
                 )}
-                <button className="pulse-live-studio__start" type="button" onClick={startLive} disabled={busy || !authSession?.user?.id}>
-                  <Radio size={18} /> {busy ? "Підключаємо…" : "Почати ефір"}
+                <button className="pulse-live-studio__start" type="button" onClick={startLive} disabled={busy || previewBusy || !authSession?.user?.id || !authSession?.access_token}>
+                  <Radio size={18} /> {busy ? "Підключаємо…" : previewBusy ? "Очікуємо доступ до пристроїв…" : "Почати ефір"}
                 </button>
               </>
             )
