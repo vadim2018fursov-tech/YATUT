@@ -113,3 +113,31 @@ Recommended eventual order in an isolated test database:
 6. Only then consider a coordinated production rollout with explicit approval.
 
 No migrations were applied to Production or DEV during this preflight. No user records were modified.
+
+## PULSE LIVE — frontend/backend compatibility inspection
+
+A read-only review of the integration-branch LIVE flow inspected `src/pages/PulseLiveStudio.jsx`, `src/services/pulseLiveService.js`, `src/styles/pulse-live-studio.css`, `supabase/functions/pulse-live-control/index.ts`, and `supabase/migrations/20261201000000_pulse_live_core.sql`.
+
+### What the current client actually renders
+
+- The studio contains a controlled title input (`value={title}`, `onChange={...}`, `maxLength={120}`) and a controlled description textarea.
+- The title input is disabled only while the studio is busy or an active LIVE session is running. Its CSS gives it full width and standard border/background styling; there is no title-specific `display:none` or visibility rule in the inspected stylesheet.
+- The client currently permits an empty title and substitutes `LIVE` before calling the create endpoint. The Edge Function itself requires a title between 1 and 120 characters.
+- The start sequence is: create durable stream row → request start credentials → connect to LiveKit. A failure at any stage attempts to stop the created stream and displays the returned error.
+
+This confirms that the title field is present in the checked integration-branch source. It does **not** prove that it is visible in the deployed site at runtime; that still requires a browser/device check against the correct preview build.
+
+### Confirmed deployment dependencies
+
+The client calls the Supabase Edge Function `pulse-live-control` and reads/writes `pulse_live_streams` and `pulse_live_chat_messages`, including RPC `send_pulse_live_chat_message`. The corresponding migration and Edge Function source exist in the repository, but the Production preflight already found that the two LIVE tables and the control function are absent from Production. The separate `YATUT-DEV` project is active but remains empty and unconfigured.
+
+Therefore, the repository code alone is not sufficient to make LIVE operational. The feature remains blocked on a separately approved, isolated backend setup and configuration of LiveKit secrets. No migration, Edge Function deployment, LiveKit credential change, or Vercel deployment was performed in this inspection.
+
+### Next safe verification sequence
+
+1. Establish a preview environment that points only to the separate DEV project; do not reuse Production credentials.
+2. Obtain explicit approval before creating the required DEV schema or deploying DEV Edge Functions.
+3. Configure LiveKit credentials only after the user confirms that a free account/service path is available; stop if any payment or upgrade is requested.
+4. In the isolated preview, verify that the title input is visible and accepts text, then test create → start → publish → viewer join → chat → end, including cleanup after injected failures.
+
+Until those prerequisites are satisfied, do not claim PULSE LIVE is ready or ask the user to test it against Production.
