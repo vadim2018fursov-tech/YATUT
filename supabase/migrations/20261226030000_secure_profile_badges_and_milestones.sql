@@ -44,10 +44,10 @@ create policy "Public can read active profile badges"
   to anon, authenticated
   using (true);
 
-revoke all on table public.profile_badges from anon, authenticated;
-grant select (user_id, badge_key, source, reason, granted_at)
+revoke all on table public.profile_badges from public, anon, authenticated;
+grant select (user_id, badge_key, source, granted_at)
   on table public.profile_badges to anon, authenticated;
-revoke all on table public.profile_badge_history from anon, authenticated;
+revoke all on table public.profile_badge_history from public, anon, authenticated;
 
 create or replace function public.get_profile_badge_admin_users(search_query text default null)
 returns jsonb
