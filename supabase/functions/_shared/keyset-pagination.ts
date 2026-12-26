@@ -17,12 +17,14 @@ export async function processKeysetPages<T extends { id: string }>(
     if (error) throw error;
 
     const rows = data ?? [];
+    let pageCursor = afterId;
     for (const row of rows) {
-      if (!row.id || (afterId !== null && row.id <= afterId)) {
+      if (!row.id || (pageCursor !== null && row.id <= pageCursor)) {
         throw new Error("Keyset page is not strictly ordered by id");
       }
       await processRow(row);
       processed += 1;
+      pageCursor = row.id;
     }
 
     if (rows.length < pageSize) break;
