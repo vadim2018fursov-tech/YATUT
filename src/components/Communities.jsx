@@ -520,7 +520,10 @@ function CreateCommunityModal({
 
   const communityDialogRef = useRef(null);
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     const dialog = communityDialogRef.current;
@@ -612,7 +615,10 @@ function CreateCommunityModal({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const submittingRef = useRef(false);
-  submittingRef.current = submitting;
+
+  useEffect(() => {
+    submittingRef.current = submitting;
+  }, [submitting]);
 
   const [
     avatar,
@@ -2194,60 +2200,6 @@ function Communities({
      LOAD
   ======================================================= */
 
-  useEffect(() => {
-    const load =
-      async () => {
-        let stored =
-          await getCommunities();
-
-        if (
-          stored.length ===
-          0
-        ) {
-          for (
-            const community of
-            DEMO_COMMUNITIES
-          ) {
-            await saveCommunity(
-              community
-            );
-          }
-
-          stored = [
-            ...DEMO_COMMUNITIES,
-          ];
-        }
-
-        const hydrated =
-          stored.map(
-            hydrateCommunity
-          );
-
-        setCommunities(
-          hydrated
-        );
-
-        /* ENSURE CHATS */
-
-        for (
-          const community of
-          stored
-        ) {
-          if (
-            !community.joined
-          ) {
-            continue;
-          }
-
-          await ensureCommunityChat(
-            community
-          );
-        }
-      };
-
-    load();
-  }, []);
-
   /* =======================================================
      CHAT
   ======================================================= */
@@ -2340,6 +2292,60 @@ function Communities({
 
       return chat;
     };
+
+  useEffect(() => {
+    const load =
+      async () => {
+        let stored =
+          await getCommunities();
+
+        if (
+          stored.length ===
+          0
+        ) {
+          for (
+            const community of
+            DEMO_COMMUNITIES
+          ) {
+            await saveCommunity(
+              community
+            );
+          }
+
+          stored = [
+            ...DEMO_COMMUNITIES,
+          ];
+        }
+
+        const hydrated =
+          stored.map(
+            hydrateCommunity
+          );
+
+        setCommunities(
+          hydrated
+        );
+
+        /* ENSURE CHATS */
+
+        for (
+          const community of
+          stored
+        ) {
+          if (
+            !community.joined
+          ) {
+            continue;
+          }
+
+          await ensureCommunityChat(
+            community
+          );
+        }
+      };
+
+    load();
+  }, []);
 
   const openChat =
     async (
