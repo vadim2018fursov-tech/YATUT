@@ -68,6 +68,46 @@ async function parseResponse(
   return data;
 }
 
+async function countBackendRows(
+  session,
+  table,
+  filters
+) {
+  const url = new URL(
+    `${SUPABASE_URL}/rest/v1/${table}`
+  );
+
+  url.searchParams.set("select", "*");
+
+  Object.entries(filters).forEach(([column, value]) => {
+    url.searchParams.set(column, `eq.${value}`);
+  });
+
+  const response = await fetch(url, {
+    method: "HEAD",
+    headers: headers(session, {
+      Prefer: "count=exact",
+      Range: "0-0",
+    }),
+  });
+
+  if (!response.ok) {
+    const error = new Error(
+      `Could not count rows in ${table}.`
+    );
+    error.status = response.status;
+    throw error;
+  }
+
+  const contentRange =
+    response.headers.get("content-range") || "";
+  const match = contentRange.match(/\\/(\\d+|\\*)$/);
+
+  return match && match[1] !== "*"
+    ? Number(match[1])
+    : null;
+}
+
 function personFromProfile(
   profile
 ) {
@@ -106,9 +146,13 @@ function personFromProfile(
     university:
       "",
     work:
-      "",
+      profile.work || "",
+    education:
+      profile.education || "",
     interests:
-      [],
+      Array.isArray(profile.interests)
+        ? profile.interests
+        : [],
     mutual:
       0,
     reason:
@@ -266,7 +310,7 @@ export async function getBackendUserProfile(
 
   profileUrl.searchParams.set(
     "select",
-    "id,username,full_name,avatar_url,cover_url,bio,city,country,status,status_text,verified,created_at"
+    "id,username,full_name,avatar_url,cover_url,bio,city,country,work,education,interests,status,status_text,verified,created_at"
   );
 
   profileUrl.searchParams.set(
@@ -343,6 +387,21 @@ export async function getBackendUserProfile(
     "limit",
     "20"
   );
+
+  const exactCountsPromise = Promise.allSettled([
+    countBackendRows(session, "friendships", {
+      user_id: personId,
+    }),
+    countBackendRows(session, "follows", {
+      following_id: personId,
+    }),
+    countBackendRows(session, "follows", {
+      follower_id: personId,
+    }),
+    countBackendRows(session, "posts", {
+      author_id: personId,
+    }),
+  ]);
 
   const [
     profileResponse,
@@ -424,6 +483,13 @@ export async function getBackendUserProfile(
       ),
     ]);
 
+  const exactCountResults = await exactCountsPromise;
+  const exactCounts = exactCountResults.map((result) =>
+    result.status === "fulfilled"
+      ? result.value
+      : null
+  );
+
   const profile =
     Array.isArray(
       profileRows
@@ -475,33 +541,36 @@ export async function getBackendUserProfile(
       Number(
         stats?.friendsCount ??
         (
-          Array.isArray(
-            friends
+          exactCounts[0] ??
+          (
+            Array.isArray(friends)
+              ? friends.length
+              : 0
           )
-            ? friends.length
-            : 0
         )
       ),
     followersCount:
       Number(
         stats?.followersCount ??
         (
-          Array.isArray(
-            followers
+          exactCounts[1] ??
+          (
+            Array.isArray(followers)
+              ? followers.length
+              : 0
           )
-            ? followers.length
-            : 0
         )
       ),
     followingCount:
       Number(
         stats?.followingCount ??
         (
-          Array.isArray(
-            following
+          exactCounts[2] ??
+          (
+            Array.isArray(following)
+              ? following.length
+              : 0
           )
-            ? following.length
-            : 0
         )
       ),
     mutual:
@@ -514,11 +583,12 @@ export async function getBackendUserProfile(
       Number(
         stats?.postsCount ??
         (
-          Array.isArray(
-            posts
+          exactCounts[3] ??
+          (
+            Array.isArray(posts)
+              ? posts.length
+              : 0
           )
-            ? posts.length
-            : 0
         )
       ),
     posts:
