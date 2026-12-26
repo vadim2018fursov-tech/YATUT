@@ -2617,14 +2617,14 @@ function Events({
   ] = useState(null);
 
   const [
-    createOpen,
-    setCreateOpen,
-  ] = useState(false);
-
-  const [
     communityContext,
     setCommunityContext,
-  ] = useState(null);
+  ] = useState(() => consumeCommunityEventContext());
+
+  const [
+    createOpen,
+    setCreateOpen,
+  ] = useState(() => Boolean(communityContext));
 
   const [
     search,
@@ -2709,23 +2709,6 @@ function Events({
   /* =======================================================
      COMMUNITY → EVENTS BRIDGE
   ======================================================= */
-
-  useEffect(() => {
-    const context =
-      consumeCommunityEventContext();
-
-    if (!context) {
-      return;
-    }
-
-    setCommunityContext(
-      context
-    );
-
-    setCreateOpen(
-      true
-    );
-  }, []);
 
   /* =======================================================
      NOTIFICATION → EVENT
