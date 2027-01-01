@@ -16,7 +16,6 @@ import {
   cancelFriendRequest,
   declineIncomingFriendRequest,
   getFriendState,
-  getFriendStatus,
   removeFriend,
   sendFriendRequest,
   subscribeFriends,
