@@ -14,11 +14,12 @@ export default function PulseLiveViewerPlayer({ session, stream }) {
   useEffect(() => {
     let cancelled = false;
     let connection = null;
-    setTracks([]);
-    setState("connecting");
-    setError("");
 
     async function connect() {
+      setTracks([]);
+      setState("connecting");
+      setError("");
+      setAudioEnabled(false);
       try {
         const credentials = await joinPulseLiveStream(session, stream.id);
         if (cancelled) return;
