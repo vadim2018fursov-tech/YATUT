@@ -1,6 +1,6 @@
 # PULSE LIVE WebRTC P2P Spike — Architecture Decision
 
-Status: design-only spike; no runtime code, database migration, secret, or deployment has been changed.
+Status: isolated WebRTC media adapter and unit-test source committed to the integration branch. No runtime integration, database migration, secret, or deployment has been changed. Unit tests are committed but have not yet been executed in the repository environment.
 
 ## Goal
 
@@ -80,3 +80,14 @@ Free-plan documented limits: 200 concurrent connections, 100 messages/second, 10
 - Applying a DEV migration, deploying Edge Functions, setting secrets, enabling TURN, or enabling a user-facing feature.
 - Paid plans, paid TURN services, or any operation that can incur charges.
 - Removing or replacing LiveKit code.
+
+
+## Implementation checkpoint (2027-01-01)
+
+Committed on `integration/yatut-all-changes`:
+- `src/services/pulseLiveP2PMediaAdapter.js`: isolated RTCPeerConnection adapter; host offer / viewer answer; trickled ICE; bounded pending ICE queue; stale negotiation filtering; disconnect grace timeout; deterministic close; injected signaling transport.
+- `tests/pulseLiveP2PMediaAdapter.test.js`: Node test cases for invalid roles, host offer/cleanup, and viewer answer handling.
+
+The adapter deliberately has no built-in Supabase transport and is not imported by the existing LIVE UI. It uses a public STUN server only as a best-effort default; no TURN server is configured. It does not authenticate a participant, enforce the one-viewer lease, or authorize channel membership. It must remain unused until a private signaling transport and server-side admission/lease mechanism are implemented and tested.
+
+Verification status: GitHub confirms both files exist on the integration branch. The Node tests have not been run against a checkout of the repository yet. No build, lint, DEV database change, deployment, or end-to-end device test has been performed.
