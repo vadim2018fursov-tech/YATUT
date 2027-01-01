@@ -7,6 +7,7 @@ on:
       - feat/pulse-live-client-sdk
     paths:
       - "src/**"
+      - "tests/pulseLiveP2PMediaAdapter.test.js"
       - "package.json"
       - "package-lock.json"
       - "vite.config.*"
@@ -17,6 +18,7 @@ on:
       - feat/pulse-live-sfu-architecture
     paths:
       - "src/**"
+      - "tests/pulseLiveP2PMediaAdapter.test.js"
       - "package.json"
       - "package-lock.json"
       - "vite.config.*"
@@ -46,6 +48,9 @@ jobs:
 
       - name: Install locked dependencies
         run: npm ci
+
+      - name: PULSE LIVE P2P adapter unit tests
+        run: node --test tests/pulseLiveP2PMediaAdapter.test.js
 
       - name: Production build
         run: npm run build
