@@ -290,20 +290,15 @@ async function uploadObject({
         (
           fallbackMessage
         ) => {
-          let data =
-            null;
-
-          try {
-            data =
-              xhr.responseText
-                ? JSON.parse(
-                    xhr.responseText
-                  )
+          const data = (() => {
+            try {
+              return xhr.responseText
+                ? JSON.parse(xhr.responseText)
                 : null;
-          } catch {
-            data =
-              xhr.responseText;
-          }
+            } catch {
+              return xhr.responseText;
+            }
+          })();
 
           reject(
             new Error(
