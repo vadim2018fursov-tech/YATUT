@@ -123,6 +123,7 @@ export function createPulseLiveP2PSignalingTransport({
       } catch (error) {
         stopRenewal();
         subscribed = false;
+        participantRole = null;
         channel?.close();
         releaseLease();
         try {
@@ -175,6 +176,7 @@ export function createPulseLiveP2PSignalingTransport({
           if (error) {
             channel?.close();
             channel = null;
+            participantRole = null;
             releaseLease();
             reject(error);
             return;
@@ -252,6 +254,7 @@ export function createPulseLiveP2PSignalingTransport({
     if (closed) return;
     closed = true;
     subscribed = false;
+    participantRole = null;
     stopRenewal();
     abortPendingSubscription?.(new Error("P2P signaling transport was closed."));
     abortPendingSubscription = null;
