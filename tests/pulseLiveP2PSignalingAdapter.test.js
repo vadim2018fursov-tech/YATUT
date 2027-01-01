@@ -34,15 +34,18 @@ test("P2P signaling cannot send before private channel authorization", async () 
     session: { access_token: "test-token", user: { id: "user-1" } },
     streamId: "00000000-0000-4000-8000-000000000001",
     subscribeChannel: fake.subscribeChannel,
+    claim: async () => ({ role: "viewer", leaseExpiresAt: "2027-01-01T00:01:30Z" }),
+    renew: async () => ({ role: "viewer", leaseExpiresAt: "2027-01-01T00:02:00Z" }),
+    release: async () => true,
   });
 
   const subscription = transport.subscribeSignals(() => {});
-  assert.equal(transport.sendSignal({ type: "offer" }), false);
+  assert.equal(transport.sendSignal({ type: "answer", fromRole: "viewer" }), false);
 
   fake.emitStatus("connected");
   await subscription;
 
-  assert.equal(transport.sendSignal({ type: "offer" }), true);
+  assert.equal(transport.sendSignal({ type: "answer", fromRole: "viewer" }), true);
   assert.equal(fake.sent.length, 1);
   assert.equal(fake.sent[0].event, "p2p_signal");
 
@@ -58,15 +61,18 @@ test("P2P signaling forwards valid signals and ignores oversized payloads", asyn
     session: { access_token: "test-token", user: { id: "user-1" } },
     streamId: "00000000-0000-4000-8000-000000000001",
     subscribeChannel: fake.subscribeChannel,
+    claim: async () => ({ role: "viewer", leaseExpiresAt: "2027-01-01T00:01:30Z" }),
+    renew: async () => ({ role: "viewer", leaseExpiresAt: "2027-01-01T00:02:00Z" }),
+    release: async () => true,
   });
 
   const subscription = transport.subscribeSignals((signal) => received.push(signal));
   fake.emitStatus("connected");
   await subscription;
 
-  const valid = { type: "offer", negotiationId: "negotiation-1" };
+  const valid = { type: "offer", fromRole: "host", negotiationId: "negotiation-1" };
   fake.emitSignal(valid);
-  fake.emitSignal({ type: "offer", description: { sdp: "x".repeat(20_000) } });
+  fake.emitSignal({ type: "offer", fromRole: "host", description: { sdp: "x".repeat(20_000) } });
 
   assert.deepEqual(received, [valid]);
   transport.close();
@@ -79,6 +85,9 @@ test("closing during channel authorization rejects and releases the pending subs
     session: { access_token: "test-token", user: { id: "user-1" } },
     streamId: "00000000-0000-4000-8000-000000000001",
     subscribeChannel: fake.subscribeChannel,
+    claim: async () => ({ role: "viewer", leaseExpiresAt: "2027-01-01T00:01:30Z" }),
+    renew: async () => ({ role: "viewer", leaseExpiresAt: "2027-01-01T00:02:00Z" }),
+    release: async () => true,
   });
 
   const subscription = transport.subscribeSignals(() => {});
