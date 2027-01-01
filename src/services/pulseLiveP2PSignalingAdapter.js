@@ -157,6 +157,7 @@ export function createPulseLiveP2PSignalingTransport({
       leaseClaimed = true;
 
       if (closed) {
+        participantRole = null;
         releaseLease();
         throw new Error("P2P signaling transport was closed.");
       }
