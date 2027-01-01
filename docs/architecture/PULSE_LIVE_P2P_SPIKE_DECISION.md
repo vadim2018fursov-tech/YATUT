@@ -1,6 +1,6 @@
 # PULSE LIVE WebRTC P2P Spike — Architecture Decision
 
-Status: isolated WebRTC media adapter and unit tests are committed to the integration branch. GitHub Actions has successfully executed the P2P unit tests and production build. No runtime integration, database migration, secret, or deployment has been changed.
+Status: isolated WebRTC media and private signaling adapters with unit tests are committed to the integration branch. GitHub Actions has successfully executed the P2P unit tests and production build. The private channel is not usable until the DEV RLS/admission migration and private-channel project setting are configured. No runtime integration, database migration, secret, or deployment has been changed.
 
 ## Goal
 
@@ -86,8 +86,11 @@ Free-plan documented limits: 200 concurrent connections, 100 messages/second, 10
 
 Committed on `integration/yatut-all-changes`:
 - `src/services/pulseLiveP2PMediaAdapter.js`: isolated RTCPeerConnection adapter; host offer / viewer answer; trickled ICE; bounded pending ICE queue; stale negotiation filtering; disconnect grace timeout; deterministic close; injected signaling transport.
+- `src/services/realtimeService.js`: opt-in `privateChannel` join flag (default remains `false` for all existing channels) and dedicated `subscribePulseLiveP2PSignaling` topic handler.
+- `src/services/pulseLiveP2PSignalingAdapter.js`: isolated private signaling transport; waits for channel authorization before sending; rejects failed/timed-out subscriptions; validates message size; cleans up pending subscriptions.
 - `tests/pulseLiveP2PMediaAdapter.test.js`: Node test cases for invalid roles, host offer/cleanup, and viewer answer handling.
+- `tests/pulseLiveP2PSignalingAdapter.test.js`: Node test cases for pre-authorization send blocking, signal delivery, oversized payload rejection, and cancellation cleanup.
 
 The adapter deliberately has no built-in Supabase transport and is not imported by the existing LIVE UI. It uses a public STUN server only as a best-effort default; no TURN server is configured. It does not authenticate a participant, enforce the one-viewer lease, or authorize channel membership. It must remain unused until a private signaling transport and server-side admission/lease mechanism are implemented and tested.
 
-Verification status (2027-01-01): GitHub Actions run `PULSE LIVE Client Build` passed both `node --test tests/pulseLiveP2PMediaAdapter.test.js` and `npm run build` on commit `bc2a84cae7f74d0450bc0d05f41d046f1b46c119`. The repository-wide Quality Gates workflow still fails at its changed-files ESLint step with 48 errors / 54 warnings across existing project files; the P2P adapter and its test file have no reported lint errors. Unit tests use a mocked RTCPeerConnection and do not establish real network connectivity. No DEV database change, deployment, or end-to-end device test has been performed.
+Verification status (2027-01-01): GitHub Actions run `PULSE LIVE Client Build` passed `node --test tests/pulseLiveP2PMediaAdapter.test.js tests/pulseLiveP2PSignalingAdapter.test.js` and `npm run build` on commit `04178a34212f547f394faf90fda37fe116d614a1`. The general `YATUT Build Check` also passed. The repository-wide Quality Gates workflow still fails at its changed-files ESLint step with 48 errors / 54 warnings in the existing project files; no P2P-specific lint errors were reported. Tests use mocked WebRTC and Realtime transports; they do not establish real device-to-device connectivity. The DEV database currently has no policies on `realtime.messages`, and the DEV project must have public Realtime access disabled before the private channel can be tested. No DEV database change, deployment, or end-to-end device test has been performed.
