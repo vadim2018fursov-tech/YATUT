@@ -1881,7 +1881,7 @@ function EventDetail({
 
   const invitedIds =
     backendMode
-      ? visibleBackendInviteCandidates
+      ? backendInviteCandidates
           .filter(
             (
               person
@@ -1907,7 +1907,7 @@ function EventDetail({
 
   const inviteCandidates =
     backendMode
-      ? visibleBackendInviteCandidates
+      ? backendInviteCandidates
       : Object.values(
           PEOPLE
         ).filter(
@@ -2132,7 +2132,7 @@ function EventDetail({
 
             <div className="event-attendees event-attendees--managed">
               {(backendMode
-                ? visibleBackendParticipants
+                ? backendParticipants
                 : attendees.map(
                     (id) => {
                       const person =
@@ -2981,11 +2981,11 @@ function Events({
     authSession?.access_token,
   ]);
 
-  const visibleBackendInviteCandidates =
+  const backendInviteCandidates =
     authSession?.user?.id && activeEventId
       ? backendInviteCandidates
       : [];
-  const visibleBackendParticipants =
+  const backendParticipants =
     authSession?.user?.id && activeEventId
       ? backendParticipants
       : [];
@@ -3887,10 +3887,10 @@ function Events({
           )
         }
         backendInviteCandidates={
-          visibleBackendInviteCandidates
+          backendInviteCandidates
         }
         backendParticipants={
-          visibleBackendParticipants
+          backendParticipants
         }
       />
     );
