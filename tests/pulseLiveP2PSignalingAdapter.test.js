@@ -40,6 +40,7 @@ test("P2P signaling cannot send before private channel authorization", async () 
   });
 
   const subscription = transport.subscribeSignals(() => {});
+  await Promise.resolve();
   assert.equal(transport.sendSignal({ type: "answer", fromRole: "viewer" }), false);
 
   fake.emitStatus("connected");
@@ -67,6 +68,7 @@ test("P2P signaling forwards valid signals and ignores oversized payloads", asyn
   });
 
   const subscription = transport.subscribeSignals((signal) => received.push(signal));
+  await Promise.resolve();
   fake.emitStatus("connected");
   await subscription;
 
@@ -91,6 +93,7 @@ test("closing during channel authorization rejects and releases the pending subs
   });
 
   const subscription = transport.subscribeSignals(() => {});
+  await Promise.resolve();
   transport.close();
 
   await assert.rejects(subscription, /was closed/);
