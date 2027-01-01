@@ -1,3 +1,4 @@
+/* global __YATUT_DEPLOYMENT_ENV__ */
 const PRODUCTION_SUPABASE_URL = "https://yqskwqahmkeiconsrhoy.supabase.co";
 const PRODUCTION_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_v5dIgaWnA2cHe3d15jsoOQ_ub6gsx4W";
 const DEVELOPMENT_PROJECT_REF = "arsneidymkshhwbhfedg";
