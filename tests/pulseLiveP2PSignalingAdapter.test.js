@@ -52,7 +52,7 @@ test("P2P signaling cannot send before private channel authorization", async () 
 
   transport.close();
   assert.equal(fake.isClosed(), true);
-  assert.deepEqual(transport.getState(), { subscribed: false, closed: true });
+  assert.deepEqual(transport.getState(), { subscribed: false, closed: true, participantRole: null });
 });
 
 test("P2P signaling forwards valid signals and ignores oversized payloads", async () => {
@@ -98,5 +98,5 @@ test("closing during channel authorization rejects and releases the pending subs
 
   await assert.rejects(subscription, /was closed/);
   assert.equal(fake.isClosed(), true);
-  assert.deepEqual(transport.getState(), { subscribed: false, closed: true });
+  assert.deepEqual(transport.getState(), { subscribed: false, closed: true, participantRole: null });
 });
