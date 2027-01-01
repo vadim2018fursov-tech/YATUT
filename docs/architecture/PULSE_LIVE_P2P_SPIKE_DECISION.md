@@ -1,0 +1,82 @@
+# PULSE LIVE WebRTC P2P Spike — Architecture Decision
+
+Status: design-only spike; no runtime code, database migration, secret, or deployment has been changed.
+
+## Goal
+
+Evaluate a zero-additional-provider-cost, one-host/one-viewer WebRTC experiment for YATUT-DEV. This is a connectivity spike, not a replacement for production-scale live streaming.
+
+## Current implementation
+
+- `pulse_live_streams` is the durable control-plane record.
+- `pulse-live-control` owns create/start/join/end and issues LiveKit credentials.
+- `pulseLiveMediaAdapter.js` owns local tracks and LiveKit Room connections.
+- `realtimeService.js` is a custom Phoenix WebSocket client. Its current channel join config sets `private: false`; it must not be reused for private LIVE signaling without an explicit private-channel mode and matching Realtime RLS policies.
+- The current LIVE migration constrains `provider = 'livekit'`. A P2P spike must not silently write P2P sessions into that schema.
+
+## Decision
+
+Do not replace LiveKit or change the existing LIVE provider column yet. Build a separate, opt-in DEV-only spike after its authorization model is approved.
+
+Supabase Realtime Broadcast may carry only signaling messages:
+- SDP offer / answer
+- ICE candidates
+- bounded connection state events
+
+Audio/video media must travel peer-to-peer using RTCPeerConnection, never through Supabase Broadcast.
+
+## Security requirements before implementation
+
+1. Use a private Realtime channel per stream, with a non-guessable topic derived from the stream UUID.
+2. Require authenticated JWTs and explicit RLS policies on the existing `realtime.messages` table. Do not create/alter objects in the locked `realtime` schema.
+3. Authorize both channel read and broadcast insert against a durable server-controlled participant record; do not trust a user-supplied stream ID or a client-side audience selection.
+4. The participant admission operation must be atomic and enforce exactly one viewer for this spike. Presence alone is not a lock and is vulnerable to concurrent joins.
+5. Re-check stream visibility, status, blocks, friendship/follow relationship and host ownership at admission. Existing PULSE LIVE visibility helper can be reused only after verifying it is in the DEV schema and callable with the intended grants.
+6. Realtime RLS authorization is cached for the lifetime of a connection. Removing a friendship/block or revoking a participant does not instantly revoke an already joined channel. The spike must explicitly terminate/expire the participant connection and keep JWT lifetime bounded; this limitation must be documented in the UX.
+7. Never broadcast access tokens, service-role keys, or other secrets.
+8. Validate every signal message shape and size; cap ICE candidate count and message rate; ignore malformed or stale negotiation messages.
+9. Use STUN for initial connectivity testing. TURN is likely required for reliable cross-carrier/mobile NAT traversal; do not claim global connectivity without testing TURN availability. No TURN provider has been selected or approved.
+10. Add deterministic cleanup on hangup, navigation, tab close, failed negotiation, and ICE disconnect. Use a timeout/lease to recover abandoned participant slots.
+
+## Product / scale constraints
+
+- Hard cap: one host + one viewer.
+- No group broadcast, recording, HLS/RTMP, replay, or production audience support.
+- Host upload bandwidth and battery use are material constraints.
+- If TURN is unavailable, some networks will fail to connect. A failed P2P attempt must show a clear error and must not mark the durable stream as successfully live.
+- This spike is not a free scalable livestream architecture. A media relay/SFU is required for larger audiences and more reliable NAT traversal.
+
+## Proposed isolated implementation sequence
+
+1. Add a dedicated `pulseLiveP2PSignalingAdapter.js`; do not modify `pulseLiveMediaAdapter.js` or the existing LIVE UI.
+2. Add a DEV-only participant admission/lease table and narrowly scoped RPC, with RLS and unique constraints enforcing one viewer.
+3. Add private Realtime read/insert policies tied to the participant lease and stream visibility.
+4. Extend the custom Phoenix client only through an explicit private-channel option; default behavior for existing channels must remain unchanged.
+5. Add a standalone developer test page or harness, not reachable from the public create flow.
+6. Test two browsers/devices on the same LAN, then different networks; record ICE state, connection success, disconnect recovery and resource cleanup.
+7. Only after tests, decide whether a user-facing DEV toggle is justified.
+
+## Required tests
+
+- Unauthorized user cannot join, read, or send signals.
+- Viewer cannot join a followers/friends/private stream without meeting its access rule.
+- A blocked user cannot obtain a participant lease.
+- Two simultaneous viewer admissions result in exactly one accepted lease.
+- A viewer cannot impersonate the host or send an offer as the host.
+- Stale ICE candidates and messages from a previous negotiation are ignored.
+- Disconnect, navigation and lease expiry release the viewer slot.
+- Missing STUN/TURN or failed ICE does not leave the stream marked live.
+- Existing LiveKit host/viewer flows and existing Realtime chat/presence channels remain unchanged.
+
+## Current Supabase Realtime constraints verified
+
+As of 2027-01-01, Supabase documents private-channel authorization through RLS policies on `realtime.messages`, using `realtime.topic()`, `auth.uid()`, and `realtime.messages.extension`. The channel client must set `private: true`; private access must be enforced in Realtime settings. The `realtime` schema is locked against DDL; policies on `realtime.messages` are supported. Realtime caches authorization for the connection, so revocations do not apply to an already-connected socket until policy refresh / JWT refresh / disconnect.
+
+Free-plan documented limits: 200 concurrent connections, 100 messages/second, 100 channel joins/second, 100 channels per connection, 256 KB broadcast payload. A broadcast fan-out counts deliveries to recipients as events. These are service limits, not a guarantee of suitable media transport or a monthly 2-million-message allowance.
+
+## Explicitly out of scope
+
+- Any change to Production Supabase, `main`, Production Vercel, or the public live site.
+- Applying a DEV migration, deploying Edge Functions, setting secrets, enabling TURN, or enabling a user-facing feature.
+- Paid plans, paid TURN services, or any operation that can incur charges.
+- Removing or replacing LiveKit code.
