@@ -8,6 +8,7 @@ on:
     paths:
       - "src/**"
       - "tests/pulseLiveP2PMediaAdapter.test.js"
+      - "tests/pulseLiveP2PSignalingAdapter.test.js"
       - "package.json"
       - "package-lock.json"
       - "vite.config.*"
@@ -19,6 +20,7 @@ on:
     paths:
       - "src/**"
       - "tests/pulseLiveP2PMediaAdapter.test.js"
+      - "tests/pulseLiveP2PSignalingAdapter.test.js"
       - "package.json"
       - "package-lock.json"
       - "vite.config.*"
@@ -49,8 +51,8 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      - name: PULSE LIVE P2P adapter unit tests
-        run: node --test tests/pulseLiveP2PMediaAdapter.test.js
+      - name: PULSE LIVE P2P unit tests
+        run: node --test tests/pulseLiveP2PMediaAdapter.test.js tests/pulseLiveP2PSignalingAdapter.test.js
 
       - name: Production build
         run: npm run build
