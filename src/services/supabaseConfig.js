@@ -7,7 +7,7 @@ const deploymentEnvironment = typeof __YATUT_DEPLOYMENT_ENV__ === "string"
   ? __YATUT_DEPLOYMENT_ENV__
   : "local";
 
-const configuredUrl = String(import.meta.env.VITE_SUPABASE_URL || "").trim().replace(/\\/+$/, "");
+const configuredUrl = String(import.meta.env.VITE_SUPABASE_URL || "").trim().replace(/\/+$/, "");
 const configuredKey = String(
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
   import.meta.env.VITE_SUPABASE_ANON_KEY ||
