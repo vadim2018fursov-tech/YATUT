@@ -1,6 +1,6 @@
 # PULSE LIVE WebRTC P2P Spike — Architecture Decision
 
-Status: isolated WebRTC media adapter and unit-test source committed to the integration branch. No runtime integration, database migration, secret, or deployment has been changed. Unit tests are committed but have not yet been executed in the repository environment.
+Status: isolated WebRTC media adapter and unit tests are committed to the integration branch. GitHub Actions has successfully executed the P2P unit tests and production build. No runtime integration, database migration, secret, or deployment has been changed.
 
 ## Goal
 
@@ -90,4 +90,4 @@ Committed on `integration/yatut-all-changes`:
 
 The adapter deliberately has no built-in Supabase transport and is not imported by the existing LIVE UI. It uses a public STUN server only as a best-effort default; no TURN server is configured. It does not authenticate a participant, enforce the one-viewer lease, or authorize channel membership. It must remain unused until a private signaling transport and server-side admission/lease mechanism are implemented and tested.
 
-Verification status: GitHub confirms both files exist on the integration branch. The Node tests have not been run against a checkout of the repository yet. No build, lint, DEV database change, deployment, or end-to-end device test has been performed.
+Verification status (2027-01-01): GitHub Actions run `PULSE LIVE Client Build` passed both `node --test tests/pulseLiveP2PMediaAdapter.test.js` and `npm run build` on commit `bc2a84cae7f74d0450bc0d05f41d046f1b46c119`. The repository-wide Quality Gates workflow still fails at its changed-files ESLint step with 48 errors / 54 warnings across existing project files; the P2P adapter and its test file have no reported lint errors. Unit tests use a mocked RTCPeerConnection and do not establish real network connectivity. No DEV database change, deployment, or end-to-end device test has been performed.
