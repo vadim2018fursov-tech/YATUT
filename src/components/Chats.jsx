@@ -624,11 +624,8 @@ function voiceFileExtension(
 function cleanMessage(
   message
 ) {
-  const {
-    fileUrl,
-    ...rest
-  } = message;
-
+  const rest = { ...message };
+  delete rest.fileUrl;
   return rest;
 }
 
@@ -3631,7 +3628,7 @@ function Chats({
     );
 
   const [
-    otherReadAt,
+    ,
     setOtherReadAt,
   ] =
     useState(
