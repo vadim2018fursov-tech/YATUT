@@ -1,19 +1,20 @@
-const SUPABASE_URL =
-  String(
-    import.meta.env.VITE_SUPABASE_URL ||
-      "https://yqskwqahmkeiconsrhoy.supabase.co"
-  ).trim().replace(/\/+$/, "");
+const SUPABASE_URL = String(import.meta.env.VITE_SUPABASE_URL || "").trim().replace(/\/+$/, "");
+const SUPABASE_KEY = String(
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+    import.meta.env.VITE_SUPABASE_ANON_KEY ||
+    ""
+).trim();
 
-const SUPABASE_KEY =
-  String(
-    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-      import.meta.env.VITE_SUPABASE_ANON_KEY ||
-      "sb_publishable_v5dIgaWnA2cHe3d15jsoOQ_ub6gsx4W"
-  ).trim();
+function requireSupabaseConfig() {
+  if (!SUPABASE_URL || !SUPABASE_KEY) {
+    throw new Error("PULSE LIVE не налаштований: перевірте VITE_SUPABASE_URL та VITE_SUPABASE_PUBLISHABLE_KEY.");
+  }
+}
 
 import { subscribePulseLiveRealtime } from "./realtimeService";
 
 function authHeaders(session, extra = {}) {
+  requireSupabaseConfig();
   if (!session?.access_token || !session?.user?.id) {
     throw new Error("Потрібно увійти в акаунт.");
   }
@@ -62,6 +63,7 @@ async function invokeControl(session, payload) {
 }
 
 export async function loadPulseLiveStreams(session, { limit = 30 } = {}) {
+  requireSupabaseConfig();
   const url = new URL(`${SUPABASE_URL}/rest/v1/pulse_live_streams`);
   url.searchParams.set(
     "select",
@@ -80,6 +82,7 @@ export async function loadPulseLiveStreams(session, { limit = 30 } = {}) {
 
 export async function loadPulseLiveChatMessages(session, streamId, { limit = 100 } = {}) {
   if (!streamId) return [];
+  requireSupabaseConfig();
 
   const url = new URL(`${SUPABASE_URL}/rest/v1/pulse_live_chat_messages`);
   url.searchParams.set(
