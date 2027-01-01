@@ -59,7 +59,6 @@ test("rejects an invalid role before opening a peer connection", async () => {
 
 test("host publishes an offer and releases signaling and peer resources", async () => {
   globalThis.RTCPeerConnection = FakePeerConnection;
-  let receive;
   let unsubscribed = false;
   const sent = [];
 
@@ -69,8 +68,7 @@ test("host publishes an offer and releases signaling and peer resources", async 
       negotiationId: "negotiation-123",
       localStream: { getTracks: () => [{ readyState: "live" }] },
       sendSignal: async (message) => { sent.push(message); return true; },
-      subscribeSignals: async (handler) => {
-        receive = handler;
+      subscribeSignals: async () => {
         return () => { unsubscribed = true; };
       },
     });
@@ -116,7 +114,7 @@ test("viewer answers only a matching host offer", async () => {
       negotiationId: "negotiation-123",
       description: { type: "offer", sdp: "valid" },
     });
-    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => setTimeout(resolve, 0));
 
     assert.equal(sent.length, 1);
     assert.equal(sent[0].type, "answer");
