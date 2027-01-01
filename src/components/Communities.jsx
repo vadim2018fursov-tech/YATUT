@@ -432,11 +432,9 @@ function createId(prefix) {
 function cleanCommunity(
   community
 ) {
-  const {
-    avatarUrl,
-    coverUrl,
-    ...rest
-  } = community;
+  const rest = { ...community };
+  delete rest.avatarUrl;
+  delete rest.coverUrl;
 
   return {
     ...rest,
@@ -444,11 +442,8 @@ function cleanCommunity(
     posts:
       (rest.posts || []).map(
         (post) => {
-          const {
-            mediaUrl,
-            ...cleanPost
-          } = post;
-
+          const cleanPost = { ...post };
+          delete cleanPost.mediaUrl;
           return cleanPost;
         }
       ),
