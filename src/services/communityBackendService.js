@@ -844,14 +844,8 @@ export async function saveBackendCommunity(
       null;
   }
 
-  let response =
-    null;
-
-  if (
-    backendId
-  ) {
-    response =
-      await fetch(
+  const response = backendId
+    ? await fetch(
         `${SUPABASE_URL}/rest/v1/communities?id=eq.${encodeURIComponent(
           backendId
         )}`,
@@ -871,10 +865,8 @@ export async function saveBackendCommunity(
               body
             ),
         }
-      );
-  } else {
-    response =
-      await fetch(
+      )
+    : await fetch(
         `${SUPABASE_URL}/rest/v1/communities`,
         {
           method:
@@ -893,7 +885,6 @@ export async function saveBackendCommunity(
             ),
         }
       );
-  }
 
   const rows =
     await parseResponse(
