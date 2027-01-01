@@ -2981,11 +2981,11 @@ function Events({
     authSession?.access_token,
   ]);
 
-  const backendInviteCandidates =
+  const visibleBackendInviteCandidates =
     authSession?.user?.id && activeEventId
       ? backendInviteCandidates
       : [];
-  const backendParticipants =
+  const visibleBackendParticipants =
     authSession?.user?.id && activeEventId
       ? backendParticipants
       : [];
@@ -3887,10 +3887,10 @@ function Events({
           )
         }
         backendInviteCandidates={
-          backendInviteCandidates
+          visibleBackendInviteCandidates
         }
         backendParticipants={
-          backendParticipants
+          visibleBackendParticipants
         }
       />
     );
