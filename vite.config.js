@@ -7,4 +7,7 @@ export default defineConfig({
   define: {
     __YATUT_DEPLOYMENT_ENV__: JSON.stringify(process.env.VERCEL_ENV || 'local'),
   },
+  define: {
+    __YATUT_DEPLOYMENT_ENV__: JSON.stringify(process.env.VERCEL_ENV || 'local'),
+  },
 })
