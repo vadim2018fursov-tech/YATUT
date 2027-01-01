@@ -676,7 +676,7 @@ function CreateEventModal({
     function handleKeyDown(event) {
       if (event.key === "Escape") {
         event.preventDefault();
-        if (!submittingRef.current) onCloseRef.current?.();
+        if (!submitting) onCloseRef.current?.();
         return;
       }
       if (event.key !== "Tab") return;
@@ -768,7 +768,6 @@ function CreateEventModal({
   ] = useState(false);
 
   const [submitError, setSubmitError] = useState("");
-  const submittingRef = useRef(false);
 
   const selectedCategory =
     CATEGORIES.find(
@@ -852,7 +851,6 @@ function CreateEventModal({
 
     try {
       setSubmitError("");
-      submittingRef.current = true;
       setSubmitting(
         true
       );
@@ -926,7 +924,6 @@ function CreateEventModal({
         error?.message || "Не вдалося створити подію. Перевірте з’єднання та спробуйте ще раз."
       );
     } finally {
-      submittingRef.current = false;
       setSubmitting(
         false
       );
@@ -937,7 +934,7 @@ function CreateEventModal({
     <div
       className="event-modal-backdrop"
       onMouseDown={() => {
-        if (!submittingRef.current) onCloseRef.current?.();
+        if (!submitting) onCloseRef.current?.();
       }}
     >
       <section
