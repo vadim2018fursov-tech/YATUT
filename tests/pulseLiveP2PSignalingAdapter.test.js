@@ -71,3 +71,20 @@ test("P2P signaling forwards valid signals and ignores oversized payloads", asyn
   assert.deepEqual(received, [valid]);
   transport.close();
 });
+
+
+test("closing during channel authorization rejects and releases the pending subscription", async () => {
+  const fake = createFakeChannelHarness();
+  const transport = createPulseLiveP2PSignalingTransport({
+    session: { access_token: "test-token", user: { id: "user-1" } },
+    streamId: "00000000-0000-4000-8000-000000000001",
+    subscribeChannel: fake.subscribeChannel,
+  });
+
+  const subscription = transport.subscribeSignals(() => {});
+  transport.close();
+
+  await assert.rejects(subscription, /was closed/);
+  assert.equal(fake.isClosed(), true);
+  assert.deepEqual(transport.getState(), { subscribed: false, closed: true });
+});
