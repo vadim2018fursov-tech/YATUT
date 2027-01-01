@@ -2,11 +2,8 @@ import {
   uploadEventCover,
 } from "./storageService";
 
-const SUPABASE_URL =
-  "https://yqskwqahmkeiconsrhoy.supabase.co";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY as SUPABASE_KEY } from "./supabaseConfig.js";
 
-const SUPABASE_KEY =
-  "sb_publishable_v5dIgaWnA2cHe3d15jsoOQ_ub6gsx4W";
 
 function headers(
   session
