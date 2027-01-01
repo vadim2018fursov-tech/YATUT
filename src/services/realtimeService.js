@@ -1,13 +1,27 @@
-const SUPABASE_PROJECT_REF =
-  "yqskwqahmkeiconsrhoy";
+function getRealtimeUrl() {
+  const supabaseUrl = String(import.meta.env.VITE_SUPABASE_URL || "").trim().replace(/\\/+$/, "");
+  const supabaseKey = String(
+    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+      import.meta.env.VITE_SUPABASE_ANON_KEY ||
+      ""
+  ).trim();
 
-const SUPABASE_KEY =
-  "sb_publishable_v5dIgaWnA2cHe3d15jsoOQ_ub6gsx4W";
+  if (!supabaseUrl || !supabaseKey) {
+    throw new Error("Realtime не налаштований: перевірте змінні Supabase у середовищі.");
+  }
 
-const REALTIME_URL =
-  `wss://${SUPABASE_PROJECT_REF}.supabase.co/realtime/v1/websocket?apikey=${encodeURIComponent(
-    SUPABASE_KEY
-  )}&vsn=1.0.0`;
+  const endpoint = new URL(supabaseUrl);
+  if (endpoint.protocol !== "https:" && endpoint.protocol !== "http:") {
+    throw new Error("Некоректна адреса Supabase для Realtime.");
+  }
+
+  endpoint.protocol = endpoint.protocol === "https:" ? "wss:" : "ws:";
+  endpoint.pathname = "/realtime/v1/websocket";
+  endpoint.search = "";
+  endpoint.searchParams.set("apikey", supabaseKey);
+  endpoint.searchParams.set("vsn", "1.0.0");
+  return endpoint.toString();
+}
 
 const RECONNECT_DELAYS = [
   1000,
@@ -59,6 +73,18 @@ function createRealtimeChannel({
 
   const channelTopic =
     `realtime:${topic}`;
+
+  let realtimeUrl;
+  try {
+    realtimeUrl = getRealtimeUrl();
+  } catch (configError) {
+    onStatus?.("error", { message: configError.message });
+    return {
+      broadcast: () => false,
+      updateAccessToken: () => {},
+      close: () => {},
+    };
+  }
 
   function nextRef() {
     ref +=
@@ -365,7 +391,7 @@ function createRealtimeChannel({
 
     socket =
       new WebSocket(
-        REALTIME_URL
+        realtimeUrl
       );
 
     const connectingSocket = socket;
