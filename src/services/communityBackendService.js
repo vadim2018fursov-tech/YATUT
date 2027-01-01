@@ -2,11 +2,8 @@ import {
   uploadCommunityImage,
 } from "./storageService";
 
-const SUPABASE_URL =
-  "https://yqskwqahmkeiconsrhoy.supabase.co";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY as SUPABASE_KEY } from "./supabaseConfig.js";
 
-const SUPABASE_KEY =
-  "sb_publishable_v5dIgaWnA2cHe3d15jsoOQ_ub6gsx4W";
 
 function headers(
   session,
@@ -32,20 +29,13 @@ async function parseResponse(
   const text =
     await response.text();
 
-  let data =
-    null;
-
-  try {
-    data =
-      text
-        ? JSON.parse(
-            text
-          )
-        : null;
-  } catch {
-    data =
-      text;
-  }
+  const data = (() => {
+    try {
+      return text ? JSON.parse(text) : null;
+    } catch {
+      return text;
+    }
+  })();
 
   if (
     !response.ok
@@ -854,14 +844,8 @@ export async function saveBackendCommunity(
       null;
   }
 
-  let response =
-    null;
-
-  if (
-    backendId
-  ) {
-    response =
-      await fetch(
+  const response = backendId
+    ? await fetch(
         `${SUPABASE_URL}/rest/v1/communities?id=eq.${encodeURIComponent(
           backendId
         )}`,
@@ -881,10 +865,8 @@ export async function saveBackendCommunity(
               body
             ),
         }
-      );
-  } else {
-    response =
-      await fetch(
+      )
+    : await fetch(
         `${SUPABASE_URL}/rest/v1/communities`,
         {
           method:
@@ -903,7 +885,6 @@ export async function saveBackendCommunity(
             ),
         }
       );
-  }
 
   const rows =
     await parseResponse(

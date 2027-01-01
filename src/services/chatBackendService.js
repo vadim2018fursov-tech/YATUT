@@ -2,11 +2,8 @@ import {
   createChatMediaSignedUrl,
 } from "./storageService";
 
-const SUPABASE_URL =
-  "https://yqskwqahmkeiconsrhoy.supabase.co";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY as SUPABASE_KEY } from "./supabaseConfig.js";
 
-const SUPABASE_KEY =
-  "sb_publishable_v5dIgaWnA2cHe3d15jsoOQ_ub6gsx4W";
 
 function headers(
   session,
@@ -32,19 +29,12 @@ async function parseResponse(
   const text =
     await response.text();
 
-  let data =
-    null;
+  let data;
 
   try {
-    data =
-      text
-        ? JSON.parse(
-            text
-          )
-        : null;
+    data = text ? JSON.parse(text) : null;
   } catch {
-    data =
-      text;
+    data = text;
   }
 
   if (
@@ -618,59 +608,6 @@ async function chatFromConversation(
         latest
       ),
   };
-}
-
-async function getMyConversationState(
-  session
-) {
-  const response =
-    await fetch(
-      `${SUPABASE_URL}/rest/v1/rpc/get_my_conversation_state`,
-      {
-        method:
-          "POST",
-        headers:
-          headers(
-            session
-          ),
-        body:
-          "{}",
-      }
-    );
-
-  const rows =
-    await parseResponse(
-      response
-    );
-
-  return new Map(
-    (
-      Array.isArray(
-        rows
-      )
-        ? rows
-        : []
-    ).map(
-      (
-        row
-      ) => [
-        row.conversation_id,
-        {
-          unread:
-            Number(
-              row.unread_count ||
-              0
-            ),
-          lastReadAt:
-            row.last_read_at
-              ? Date.parse(
-                  row.last_read_at
-                )
-              : null,
-        },
-      ]
-    )
-  );
 }
 
 export async function listBackendChats(
@@ -1370,11 +1307,34 @@ export async function loadBackendMessages(
 
 const CHAT_SEND_RETRY_WINDOW_MS =
   30000;
+const CHAT_SEND_ATTEMPT_LIMIT =
+  200;
 
 const chatSendAttempts =
   new Map();
 
-function createClientMessageUuid() {
+function pruneChatSendAttempts(now = Date.now()) {
+  for (const [key, attempt] of chatSendAttempts) {
+    if (
+      !attempt.promise &&
+      now - attempt.updatedAt > CHAT_SEND_RETRY_WINDOW_MS
+    ) {
+      chatSendAttempts.delete(key);
+    }
+  }
+
+  while (chatSendAttempts.size > CHAT_SEND_ATTEMPT_LIMIT) {
+    const oldestKey = chatSendAttempts.keys().next().value;
+    if (oldestKey === undefined) break;
+
+    const oldest = chatSendAttempts.get(oldestKey);
+    if (oldest?.promise) break;
+
+    chatSendAttempts.delete(oldestKey);
+  }
+}
+
+export function createChatClientMessageId() {
   const cryptoApi =
     globalThis.crypto;
 
@@ -1493,6 +1453,7 @@ function messageSendFingerprint(
 
 async function fetchMessageByClientId(
   session,
+  conversationId,
   clientMessageId
 ) {
   const url =
@@ -1503,6 +1464,11 @@ async function fetchMessageByClientId(
   url.searchParams.set(
     "sender_id",
     `eq.${session.user.id}`
+  );
+
+  url.searchParams.set(
+    "conversation_id",
+    `eq.${conversationId}`
   );
 
   url.searchParams.set(
@@ -1668,6 +1634,8 @@ export async function sendBackendMessage(
   const now =
     Date.now();
 
+  pruneChatSendAttempts(now);
+
   let attempt =
     chatSendAttempts.get(
       fingerprint
@@ -1697,7 +1665,7 @@ export async function sendBackendMessage(
     attempt = {
       clientMessageId:
         clientMessageId ||
-        createClientMessageUuid(),
+        createChatClientMessageId(),
       updatedAt:
         now,
       promise:
@@ -1783,13 +1751,18 @@ export async function sendBackendMessage(
         row =
           await fetchMessageByClientId(
             session,
+            conversationId,
             attempt.clientMessageId
           );
       }
 
-      if (!row) {
+      if (
+        !row ||
+        row.sender_id !== session.user.id ||
+        row.conversation_id !== conversationId
+      ) {
         throw new Error(
-          "Повідомлення не вдалося підтвердити."
+          "Повідомлення не вдалося підтвердити у потрібному чаті."
         );
       }
 
@@ -1841,9 +1814,9 @@ export async function editBackendMessage(
 ) {
   const response =
     await fetch(
-      `${SUPABASE_URL}/rest/v1/messages?id=eq.${encodeURIComponent(
-        messageId
-      )}`,
+      SUPABASE_URL +
+        "/rest/v1/messages?id=eq." +
+        encodeURIComponent(messageId),
       {
         method:
           "PATCH",
@@ -1865,9 +1838,19 @@ export async function editBackendMessage(
       }
     );
 
-  return parseResponse(
-    response
-  );
+  const rows =
+    await parseResponse(response);
+
+  if (
+    !Array.isArray(rows) ||
+    !rows.some((row) => row.id === messageId)
+  ) {
+    throw new Error(
+      "Повідомлення не вдалося оновити. Перевірте доступ до нього."
+    );
+  }
+
+  return rows[0];
 }
 
 export async function deleteBackendMessage(
@@ -1876,15 +1859,19 @@ export async function deleteBackendMessage(
 ) {
   const response =
     await fetch(
-      `${SUPABASE_URL}/rest/v1/messages?id=eq.${encodeURIComponent(
-        messageId
-      )}`,
+      SUPABASE_URL +
+        "/rest/v1/messages?id=eq." +
+        encodeURIComponent(messageId),
       {
         method:
           "PATCH",
         headers:
           headers(
-            session
+            session,
+            {
+              Prefer:
+                "return=representation",
+            }
           ),
         body:
           JSON.stringify({
@@ -1894,7 +1881,17 @@ export async function deleteBackendMessage(
       }
     );
 
-  return parseResponse(
-    response
-  );
+  const rows =
+    await parseResponse(response);
+
+  if (
+    !Array.isArray(rows) ||
+    !rows.some((row) => row.id === messageId)
+  ) {
+    throw new Error(
+      "Повідомлення не вдалося видалити. Перевірте доступ до нього."
+    );
+  }
+
+  return rows[0];
 }

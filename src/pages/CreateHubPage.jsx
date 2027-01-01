@@ -207,10 +207,10 @@ export default function CreateHubPage({
       "live"
     ) {
       onNavigate?.(
-        "live",
+        "createMedia",
         {
-          startLive:
-            true,
+          type:
+            "live",
           source:
             "createHub",
         }

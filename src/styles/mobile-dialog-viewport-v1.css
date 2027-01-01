@@ -1,0 +1,36 @@
+/* YATUT mobile dialog viewport support
+   Keep create dialogs inside the visible area when the on-screen keyboard opens.
+   The visual viewport variables are maintained by src/main.jsx.
+*/
+@media (max-width: 767px) {
+  html.yatut-keyboard-open .event-modal-backdrop,
+  html.yatut-keyboard-open .community-modal-backdrop {
+    top: var(--yatut-visual-viewport-top, 0px);
+    bottom: auto;
+    height: var(--yatut-visual-viewport-height, 100dvh);
+    min-height: 0;
+    padding: 8px;
+    place-items: start center;
+    overflow: hidden;
+  }
+
+  html.yatut-keyboard-open .event-create-modal,
+  html.yatut-keyboard-open .community-create-modal {
+    max-height: calc(var(--yatut-visual-viewport-height, 100dvh) - 16px);
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-padding-block: 16px;
+  }
+
+  html.yatut-keyboard-open .event-create-modal input,
+  html.yatut-keyboard-open .event-create-modal select,
+  html.yatut-keyboard-open .event-create-modal textarea,
+  html.yatut-keyboard-open .community-create-modal input,
+  html.yatut-keyboard-open .community-create-modal select,
+  html.yatut-keyboard-open .community-create-modal textarea {
+    scroll-margin-block: 16px;
+  }
+}

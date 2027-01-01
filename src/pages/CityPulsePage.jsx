@@ -1,3 +1,4 @@
+import "../styles/pulse-city.css";
 import {
   ArrowLeft,
   CalendarDays,

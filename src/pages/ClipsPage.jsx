@@ -1,3 +1,4 @@
+import "../styles/pulse-clips.css";
 import {
   Bookmark,
   ChevronLeft,

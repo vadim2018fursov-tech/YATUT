@@ -1,8 +1,5 @@
-const SUPABASE_URL =
-  "https://yqskwqahmkeiconsrhoy.supabase.co";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY as SUPABASE_KEY } from "./supabaseConfig.js";
 
-const SUPABASE_KEY =
-  "sb_publishable_v5dIgaWnA2cHe3d15jsoOQ_ub6gsx4W";
 
 function encodeStoragePath(
   path
@@ -164,20 +161,13 @@ async function parseResponse(
   const text =
     await response.text();
 
-  let data =
-    null;
-
-  try {
-    data =
-      text
-        ? JSON.parse(
-            text
-          )
-        : null;
-  } catch {
-    data =
-      text;
-  }
+  const data = (() => {
+    try {
+      return text ? JSON.parse(text) : null;
+    } catch {
+      return text;
+    }
+  })();
 
   if (
     !response.ok
@@ -300,20 +290,15 @@ async function uploadObject({
         (
           fallbackMessage
         ) => {
-          let data =
-            null;
-
-          try {
-            data =
-              xhr.responseText
-                ? JSON.parse(
-                    xhr.responseText
-                  )
+          const data = (() => {
+            try {
+              return xhr.responseText
+                ? JSON.parse(xhr.responseText)
                 : null;
-          } catch {
-            data =
-              xhr.responseText;
-          }
+            } catch {
+              return xhr.responseText;
+            }
+          })();
 
           reject(
             new Error(

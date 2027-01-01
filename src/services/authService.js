@@ -1,29 +1,14 @@
-const DEFAULT_SUPABASE_URL =
-  "https://yqskwqahmkeiconsrhoy.supabase.co";
+import {
+  normalizeUsername,
+  isValidUsername,
+} from "../utils/username.js";
 
-const DEFAULT_SUPABASE_PUBLISHABLE_KEY =
-  "sb_publishable_v5dIgaWnA2cHe3d15jsoOQ_ub6gsx4W";
+export {
+  normalizeUsername,
+  isValidUsername,
+};
 
-const SUPABASE_URL =
-  String(
-    import.meta.env
-      .VITE_SUPABASE_URL ||
-      DEFAULT_SUPABASE_URL
-  )
-    .trim()
-    .replace(
-      /\/+$/,
-      ""
-    );
-
-const SUPABASE_ANON_KEY =
-  String(
-    import.meta.env
-      .VITE_SUPABASE_PUBLISHABLE_KEY ||
-      import.meta.env
-        .VITE_SUPABASE_ANON_KEY ||
-      DEFAULT_SUPABASE_PUBLISHABLE_KEY
-  ).trim();
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabaseConfig.js";
 
 const SESSION_KEY =
   "yatut-auth-session-v1";
@@ -42,9 +27,12 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
     });
   } catch (error) {
     if (error?.name === "AbortError") {
-      throw new Error(
-        "Сервер авторизації не відповідає. Перевірте інтернет і спробуйте ще раз."
+      const timeoutError = new Error(
+        "Сервер не відповідає понад 15 секунд. Перевірте інтернет-зʼєднання та спробуйте ще раз.",
+        { cause: error }
       );
+      timeoutError.code = "AUTH_REQUEST_TIMEOUT";
+      throw timeoutError;
     }
 
     throw error;
@@ -57,31 +45,6 @@ export function isAuthBackendConfigured() {
   return Boolean(
     SUPABASE_URL &&
       SUPABASE_ANON_KEY
-  );
-}
-
-export function normalizeUsername(
-  value
-) {
-  return String(
-    value ||
-    ""
-  )
-    .trim()
-    .replace(
-      /^@/,
-      ""
-    )
-    .toLowerCase();
-}
-
-export function isValidUsername(
-  value
-) {
-  return /^[a-z0-9._]{3,30}$/.test(
-    normalizeUsername(
-      value
-    )
   );
 }
 
@@ -283,20 +246,15 @@ async function parseResponse(
   const text =
     await response.text();
 
-  let data =
-    null;
-
-  try {
-    data =
-      text
-        ? JSON.parse(
-            text
-          )
+  const data = (() => {
+    try {
+      return text
+        ? JSON.parse(text)
         : null;
-  } catch {
-    data =
-      text;
-  }
+    } catch {
+      return text;
+    }
+  })();
 
   if (
     !response.ok
@@ -952,6 +910,17 @@ export async function updateMyProfile(
     country:
       profile?.country ||
       null,
+    work:
+      String(profile?.work || "").trim().slice(0, 120),
+    education:
+      String(profile?.education || "").trim().slice(0, 120),
+    interests:
+      Array.isArray(profile?.interests)
+        ? profile.interests
+            .map((item) => String(item || "").trim())
+            .filter(Boolean)
+            .slice(0, 20)
+        : [],
     status:
       profile?.status ||
       "Я тут",
@@ -996,12 +965,13 @@ export async function updateMyProfile(
       response
     );
 
-  return Array.isArray(
-    rows
-  )
-    ? rows[0] ||
-        null
-    : null;
+  if (!Array.isArray(rows) || !rows[0]) {
+    throw new Error(
+      "Сервер не підтвердив збереження профілю."
+    );
+  }
+
+  return rows[0];
 }
 
 export async function getMyProfile(

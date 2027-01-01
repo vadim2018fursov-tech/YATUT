@@ -208,7 +208,7 @@ export default function UnifiedProfilePage({
           TABS
       =============================================== */}
 
-      <nav className="unified-profile-tabs">
+      <nav className="unified-profile-tabs" aria-label="Розділи профілю">
         {tabs.map(
           (tab) => {
             const Icon =
@@ -226,6 +226,7 @@ export default function UnifiedProfilePage({
                     ? "is-active"
                     : ""
                 }
+                aria-pressed={activeTab === tab.id}
                 onClick={() =>
                   setActiveTab(
                     tab.id

@@ -1,0 +1,39 @@
+/* YATUT navigation UX v1
+   Keep the approved wet-glass shell; remove per-item active pills,
+   movement and decorative WebGL glow. Active state is color-only.
+*/
+@media (max-width: 767px) {
+  #yatut-global-mobile-nav .mobile-nav-3d {
+    display: none !important;
+  }
+
+  #yatut-global-mobile-nav .mobile-nav-item,
+  #yatut-global-mobile-nav .mobile-nav-item.active {
+    transform: none !important;
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  #yatut-global-mobile-nav .mobile-nav-item::before,
+  #yatut-global-mobile-nav .mobile-nav-item.active::before {
+    opacity: 0 !important;
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  #yatut-global-mobile-nav .mobile-nav-item.active .mobile-nav-icon,
+  #yatut-global-mobile-nav .mobile-nav-item.active small {
+    transform: none !important;
+    filter: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #yatut-global-mobile-nav .mobile-nav-item,
+  #yatut-global-mobile-nav .mobile-nav-icon {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -1,13 +1,27 @@
-const SUPABASE_PROJECT_REF =
-  "yqskwqahmkeiconsrhoy";
+function getRealtimeUrl() {
+  const supabaseUrl = String(import.meta.env.VITE_SUPABASE_URL || "").trim().replace(/\/+$/, "");
+  const supabaseKey = String(
+    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+      import.meta.env.VITE_SUPABASE_ANON_KEY ||
+      ""
+  ).trim();
 
-const SUPABASE_KEY =
-  "sb_publishable_v5dIgaWnA2cHe3d15jsoOQ_ub6gsx4W";
+  if (!supabaseUrl || !supabaseKey) {
+    throw new Error("Realtime не налаштований: перевірте змінні Supabase у середовищі.");
+  }
 
-const REALTIME_URL =
-  `wss://${SUPABASE_PROJECT_REF}.supabase.co/realtime/v1/websocket?apikey=${encodeURIComponent(
-    SUPABASE_KEY
-  )}&vsn=1.0.0`;
+  const endpoint = new URL(supabaseUrl);
+  if (endpoint.protocol !== "https:" && endpoint.protocol !== "http:") {
+    throw new Error("Некоректна адреса Supabase для Realtime.");
+  }
+
+  endpoint.protocol = endpoint.protocol === "https:" ? "wss:" : "ws:";
+  endpoint.pathname = "/realtime/v1/websocket";
+  endpoint.search = "";
+  endpoint.searchParams.set("apikey", supabaseKey);
+  endpoint.searchParams.set("vsn", "1.0.0");
+  return endpoint.toString();
+}
 
 const RECONNECT_DELAYS = [
   1000,
@@ -22,11 +36,11 @@ function createRealtimeChannel({
   changes = [],
   presence = false,
   trackPresence = presence,
+  privateChannel = false,
   onPostgresChange,
   onBroadcast,
   onPresence,
   onStatus,
-  sharePresence = true,
 }) {
   let socket =
     null;
@@ -35,6 +49,9 @@ function createRealtimeChannel({
     null;
 
   let reconnectTimer =
+    null;
+
+  let connectionTimer =
     null;
 
   let ref =
@@ -57,6 +74,18 @@ function createRealtimeChannel({
 
   const channelTopic =
     `realtime:${topic}`;
+
+  let realtimeUrl;
+  try {
+    realtimeUrl = getRealtimeUrl();
+  } catch (configError) {
+    onStatus?.("error", { message: configError.message });
+    return {
+      broadcast: () => false,
+      updateAccessToken: () => {},
+      close: () => {},
+    };
+  }
 
   function nextRef() {
     ref +=
@@ -130,6 +159,17 @@ function createRealtimeChannel({
       reconnectTimer =
         null;
     }
+
+    if (
+      connectionTimer
+    ) {
+      window.clearTimeout(
+        connectionTimer
+      );
+
+      connectionTimer =
+        null;
+    }
   }
 
   function scheduleReconnect() {
@@ -171,14 +211,10 @@ function createRealtimeChannel({
   function handleMessage(
     event
   ) {
-    let message =
-      null;
+    let message;
 
     try {
-      message =
-        JSON.parse(
-          event.data
-        );
+      message = JSON.parse(event.data);
     } catch {
       return;
     }
@@ -250,6 +286,14 @@ function createRealtimeChannel({
             ?.response ||
             null
         );
+
+        if (message.ref === joinRef) {
+          try {
+            socket?.close();
+          } catch {
+            scheduleReconnect();
+          }
+        }
       }
 
       return;
@@ -348,12 +392,36 @@ function createRealtimeChannel({
 
     socket =
       new WebSocket(
-        REALTIME_URL
+        realtimeUrl
       );
 
-    socket.addEventListener(
+    const connectingSocket = socket;
+
+    connectionTimer =
+      window.setTimeout(
+        () => {
+          connectionTimer = null;
+
+          if (
+            !closed &&
+            connectingSocket.readyState ===
+              WebSocket.CONNECTING
+          ) {
+            onStatus?.("timeout");
+            connectingSocket.close();
+          }
+        },
+        15000
+      );
+
+    connectingSocket.addEventListener(
       "open",
       () => {
+        if (connectionTimer) {
+          window.clearTimeout(connectionTimer);
+          connectionTimer = null;
+        }
+
         lastSocketActivityAt =
           Date.now();
 
@@ -390,7 +458,7 @@ function createRealtimeChannel({
                 postgres_changes:
                   changes,
                 private:
-                  false,
+                  privateChannel,
               },
               access_token:
                 session
@@ -439,23 +507,34 @@ function createRealtimeChannel({
       }
     );
 
-    socket.addEventListener(
+    connectingSocket.addEventListener(
       "message",
       handleMessage
     );
 
-    socket.addEventListener(
+    connectingSocket.addEventListener(
       "error",
       () => {
         onStatus?.(
           "error"
         );
+
+        try {
+          connectingSocket.close();
+        } catch {
+          scheduleReconnect();
+        }
       }
     );
 
-    socket.addEventListener(
+    connectingSocket.addEventListener(
       "close",
       () => {
+        if (connectionTimer) {
+          window.clearTimeout(connectionTimer);
+          connectionTimer = null;
+        }
+
         if (
           heartbeat
         ) {
@@ -1431,6 +1510,84 @@ export function subscribeEventsRealtime({
     ],
     onPostgresChange:
       onChange,
+    onStatus,
+  });
+}
+
+
+/**
+ * Private, isolated signaling channel for the DEV P2P spike.
+ * A matching server-side lease + realtime.messages RLS policy is required
+ * before this function can be used. Never use it as a substitute for admission.
+ */
+export function subscribePulseLiveP2PSignaling({
+  session,
+  streamId,
+  onSignal,
+  onStatus,
+}) {
+  if (
+    !session?.access_token ||
+    !session?.user?.id ||
+    typeof streamId !== "string" ||
+    !/^[0-9a-f-]{36}$/i.test(streamId) ||
+    typeof onSignal !== "function"
+  ) {
+    return {
+      broadcast: () => false,
+      close: () => {},
+    };
+  }
+
+  return createRealtimeChannel({
+    session,
+    topic: `pulse-live-p2p:${streamId}`,
+    privateChannel: true,
+    onBroadcast: (message) => {
+      if (
+        message?.event !== "p2p_signal" ||
+        !message?.payload ||
+        typeof message.payload !== "object"
+      ) {
+        return;
+      }
+      onSignal(message.payload);
+    },
+    onStatus,
+  });
+}
+
+export function subscribePulseLiveRealtime({
+  session,
+  streamId,
+  onChange,
+  onStatus,
+}) {
+  if (!session?.access_token || !streamId) {
+    return {
+      updateAccessToken: () => {},
+      close: () => {},
+    };
+  }
+
+  return createRealtimeChannel({
+    session,
+    topic: `pulse-live:${streamId}`,
+    changes: [
+      {
+        event: "*",
+        schema: "public",
+        table: "pulse_live_streams",
+        filter: `id=eq.${streamId}`,
+      },
+      {
+        event: "*",
+        schema: "public",
+        table: "pulse_live_chat_messages",
+        filter: `stream_id=eq.${streamId}`,
+      },
+    ],
+    onPostgresChange: onChange,
     onStatus,
   });
 }

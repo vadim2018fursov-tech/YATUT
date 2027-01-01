@@ -455,12 +455,18 @@ function resolveAchievement(
     const target =
       item.target || 1;
 
-    const earned =
-      current >= target;
+    const earned = Boolean(
+      profile?.badgeKeys?.includes(item.id)
+    );
+
+    const badge = (profile?.badges || []).find(
+      (entry) => entry.badgeKey === item.id
+    );
 
     return {
       ...item,
       earned,
+      grantedAt: badge?.grantedAt || null,
       current,
       target,
       progress:
@@ -478,6 +484,7 @@ function resolveAchievement(
   }
 
   const earned =
+    Boolean(profile?.badgeKeys?.includes(item.id)) ||
     (
       item.flags ||
       []
@@ -492,9 +499,14 @@ function resolveAchievement(
         )
     );
 
+  const badge = (profile?.badges || []).find(
+    (entry) => entry.badgeKey === item.id
+  );
+
   return {
     ...item,
     earned,
+    grantedAt: badge?.grantedAt || null,
     progress:
       earned
         ? 100
@@ -616,8 +628,10 @@ function profileDefaultsForUser(
     verified: false,
     founder: false,
     earlyUser: false,
-    online: true,
+    online: false,
     interests: [],
+    badgeKeys: [],
+    badges: [],
   };
 }
 
@@ -644,9 +658,13 @@ function safeLoadProfilePosts(
 
     return Array.isArray(parsed)
       ? parsed
-      : DEFAULT_PROFILE_POSTS;
+      : userId
+        ? []
+        : DEFAULT_PROFILE_POSTS;
   } catch {
-    return DEFAULT_PROFILE_POSTS;
+    return userId
+      ? []
+      : DEFAULT_PROFILE_POSTS;
   }
 }
 
@@ -674,9 +692,42 @@ function safeLoadProfile(
     const parsed =
       JSON.parse(raw);
 
+    const authenticatedAuthorityDefaults = user?.id
+      ? {
+          followers: 0,
+          following: 0,
+          friends: 0,
+          posts: 0,
+          pulseReach: 0,
+          online: false,
+          verified: false,
+          founder: false,
+          earlyUser: false,
+          officialAccount: false,
+          official: false,
+          authorBadge: false,
+          creator: false,
+          expertBadge: false,
+          expert: false,
+          volunteerBadge: false,
+          volunteer: false,
+          businessPartner: false,
+          business: false,
+          communityHeart: false,
+          trustedFriend: false,
+          organizer: false,
+          communityLeader: false,
+          topAuthorWeek: false,
+          topAuthorMonth: false,
+          badgeKeys: [],
+          badges: [],
+        }
+      : {};
+
     return {
       ...defaults,
       ...(parsed || {}),
+      ...authenticatedAuthorityDefaults,
 
       interests:
         Array.isArray(
@@ -691,7 +742,7 @@ function safeLoadProfile(
       error
     );
 
-    return DEFAULT_PROFILE;
+    return defaults;
   }
 }
 
@@ -1033,7 +1084,6 @@ async function cropProfileImage(
 
 export default function Profile({
   onNavigate,
-  onOpenChat,
   authSession = null,
 }) {
   const [
@@ -1111,7 +1161,7 @@ export default function Profile({
     useState({});
 
   const [
-    savedVersion,
+    ,
     setSavedVersion,
   ] =
     useState(0);
@@ -1457,9 +1507,7 @@ export default function Profile({
               1,
               1
             );
-          } catch (
-            error
-          ) {
+          } catch {
             setFallbackTones();
 
             return;
@@ -1487,10 +1535,6 @@ export default function Profile({
 
           const renderedWidth =
             image.naturalWidth *
-            scale;
-
-          const renderedHeight =
-            image.naturalHeight *
             scale;
 
           const offsetX =
@@ -1849,10 +1893,6 @@ export default function Profile({
       if (
         !authSession?.user?.id
       ) {
-        setHasActiveStory(
-          false
-        );
-
         return undefined;
       }
 
@@ -2009,17 +2049,16 @@ export default function Profile({
   ======================================================= */
 
   useEffect(() => {
+    const currentUserId =
+      authSession?.user?.id || null;
+
     try {
       localStorage.setItem(
         profileStorageKey(
           PROFILE_STORAGE_KEY,
-          authSession?.user?.id ||
-          null
+          currentUserId
         ),
-
-        JSON.stringify(
-          profile
-        )
+        JSON.stringify(profile)
       );
     } catch (error) {
       console.warn(
@@ -2033,16 +2072,16 @@ export default function Profile({
   ]);
 
   useEffect(() => {
+    const currentUserId =
+      authSession?.user?.id || null;
+
     try {
       localStorage.setItem(
         profileStorageKey(
           PROFILE_POSTS_STORAGE_KEY,
-          authSession?.user?.id ||
-          null
+          currentUserId
         ),
-        JSON.stringify(
-          profilePosts
-        )
+        JSON.stringify(profilePosts)
       );
     } catch (error) {
       console.warn(
@@ -2062,224 +2101,189 @@ export default function Profile({
       return undefined;
     }
 
-    let mounted =
-      true;
+    let mounted = true;
+    const session = authSession;
+    const userId = session.user.id;
 
-    Promise.all([
-      getMyProfile(
-        authSession
-      ),
-      getBackendUserProfile(
-        authSession,
-        authSession.user.id
-      ),
-      loadBackendFeed(
-        authSession
-      ),
-    ])
-      .then(
-        ([
-          remote,
-          socialProfile,
-          feed,
-        ]) => {
-          if (
-            !mounted
-          ) {
+    const profileRequests = Promise.allSettled([
+      getMyProfile(session),
+      getBackendUserProfile(session, userId),
+    ]);
+
+    profileRequests.then((results) => {
+      if (!mounted) {
+        return;
+      }
+
+      const remote =
+        results[0].status === "fulfilled"
+          ? results[0].value
+          : null;
+      const socialProfile =
+        results[1].status === "fulfilled"
+          ? results[1].value
+          : null;
+
+      if (remote || socialProfile) {
+        setProfile((previous) => ({
+          ...previous,
+          name:
+            socialProfile?.name ||
+            remote?.full_name ||
+            previous.name,
+          username:
+            socialProfile?.username ||
+            remote?.username ||
+            previous.username,
+          bio:
+            socialProfile?.bio ??
+            remote?.bio ??
+            previous.bio,
+          city:
+            socialProfile?.city ??
+            remote?.city ??
+            previous.city,
+          country:
+            socialProfile?.country ??
+            remote?.country ??
+            previous.country,
+          work:
+            socialProfile?.work ??
+            remote?.work ??
+            previous.work,
+          education:
+            socialProfile?.education ??
+            remote?.education ??
+            previous.education,
+          interests:
+            Array.isArray(socialProfile?.interests)
+              ? socialProfile.interests
+              : Array.isArray(remote?.interests)
+                ? remote.interests
+                : previous.interests,
+          status:
+            socialProfile?.status ??
+            remote?.status ??
+            previous.status,
+          statusText:
+            socialProfile?.statusText ??
+            remote?.status_text ??
+            previous.statusText,
+          avatar:
+            socialProfile?.avatar ??
+            remote?.avatar_url ??
+            previous.avatar,
+          cover:
+            socialProfile?.cover ??
+            remote?.cover_url ??
+            previous.cover,
+          // Privileged profile badges are server-authoritative.
+          verified: Boolean(
+            socialProfile?.verified ??
+            remote?.verified
+          ),
+          founder: Boolean(remote?.founder),
+          earlyUser: Boolean(remote?.early_user),
+          badgeKeys: Array.isArray(socialProfile?.badgeKeys) ? socialProfile.badgeKeys : [],
+          badges: Array.isArray(socialProfile?.badges) ? socialProfile.badges : [],
+          officialAccount: false,
+          official: false,
+          authorBadge: false,
+          creator: false,
+          expertBadge: false,
+          expert: false,
+          volunteerBadge: false,
+          volunteer: false,
+          businessPartner: false,
+          business: false,
+          communityHeart: false,
+          trustedFriend: false,
+          organizer: false,
+          communityLeader: false,
+          topAuthorWeek: false,
+          topAuthorMonth: false,
+          friends: Number(
+            socialProfile?.friendsCount ??
+            previous.friends ??
+            0
+          ),
+          followers: Number(
+            socialProfile?.followersCount ??
+            previous.followers ??
+            0
+          ),
+          following: Number(
+            socialProfile?.followingCount ??
+            previous.following ??
+            0
+          ),
+          posts: Number(
+            socialProfile?.postsCount ??
+            socialProfile?.posts?.length ??
+            0
+          ),
+        }));
+      }
+
+      // Feed failure must not discard a successfully loaded profile.
+      loadBackendFeed(session)
+        .then((feed) => {
+          if (!mounted || !Array.isArray(feed)) {
             return;
           }
 
-          if (
-            remote ||
-            socialProfile
-          ) {
-            setProfile(
-              (previous) => ({
-                ...previous,
-                name:
-                  socialProfile?.name ||
-                  remote?.full_name ||
-                  previous.name,
-                username:
-                  socialProfile?.username ||
-                  remote?.username ||
-                  previous.username,
-                bio:
-                  socialProfile?.bio ??
-                  remote?.bio ??
-                  previous.bio,
-                city:
-                  socialProfile?.city ??
-                  remote?.city ??
-                  previous.city,
-                country:
-                  socialProfile?.country ??
-                  remote?.country ??
-                  previous.country,
-                status:
-                  socialProfile?.status ??
-                  remote?.status ??
-                  previous.status,
-                statusText:
-                  socialProfile?.statusText ??
-                  remote?.status_text ??
-                  previous.statusText,
-                avatar:
-                  socialProfile?.avatar ??
-                  remote?.avatar_url ??
-                  previous.avatar,
-                cover:
-                  socialProfile?.cover ??
-                  remote?.cover_url ??
-                  previous.cover,
-                verified:
-                  Boolean(
-                    socialProfile?.verified ??
-                    remote?.verified
-                  ),
-                founder:
-                  Boolean(
-                    remote?.founder
-                  ),
-                earlyUser:
-                  Boolean(
-                    remote?.early_user
-                  ),
-                friends:
-                  Number(
-                    socialProfile?.friendsCount ??
-                    previous.friends ??
-                    0
-                  ),
-                followers:
-                  Number(
-                    socialProfile?.followersCount ??
-                    previous.followers ??
-                    0
-                  ),
-                following:
-                  Number(
-                    socialProfile?.followingCount ??
-                    previous.following ??
-                    0
-                  ),
-                posts:
-                  Number(
-                    socialProfile?.posts?.length ??
-                    previous.posts ??
-                    0
-                  ),
-              })
-            );
-          }
+          const ownPosts = feed
+            .filter((post) => post.authorId === userId)
+            .map((post) => ({
+              id: post.id,
+              backend: true,
+              type: "own",
+              text: post.text || "",
+              media: post.media || null,
+              mediaType: post.mediaType || null,
+              createdAt: post.createdAt,
+              meta: new Date(post.createdAt).toLocaleDateString(
+                "uk-UA",
+                {
+                  day: "numeric",
+                  month: "short",
+                }
+              ),
+              liked: Boolean(post.liked),
+              likes: Number(post.likes || 0),
+              comments: Array.isArray(post.comments)
+                ? post.comments.length
+                : 0,
+              commentItems: (
+                Array.isArray(post.comments) ? post.comments : []
+              ).map((comment) => ({
+                id: comment.id,
+                author: comment.authorName || "Користувач",
+                text: comment.text || "",
+              })),
+            }));
 
-          const ownPosts =
-            (
-              Array.isArray(
-                feed
-              )
-                ? feed
-                : []
-            )
-              .filter(
-                (
-                  post
-                ) =>
-                  post.authorId ===
-                  authSession.user.id
-              )
-              .map(
-                (
-                  post
-                ) => ({
-                  id:
-                    post.id,
-                  backend:
-                    true,
-                  type:
-                    "own",
-                  text:
-                    post.text ||
-                    "",
-                  media:
-                    post.media ||
-                    null,
-                  mediaType:
-                    post.mediaType ||
-                    null,
-                  createdAt:
-                    post.createdAt,
-                  meta:
-                    new Date(
-                      post.createdAt
-                    ).toLocaleDateString(
-                      "uk-UA",
-                      {
-                        day:
-                          "numeric",
-                        month:
-                          "short",
-                      }
-                    ),
-                  liked:
-                    Boolean(
-                      post.liked
-                    ),
-                  likes:
-                    Number(
-                      post.likes ||
-                      0
-                    ),
-                  comments:
-                    Array.isArray(
-                      post.comments
-                    )
-                      ? post.comments.length
-                      : 0,
-                  commentItems:
-                    (
-                      Array.isArray(
-                        post.comments
-                      )
-                        ? post.comments
-                        : []
-                    ).map(
-                      (
-                        comment
-                      ) => ({
-                        id:
-                          comment.id,
-                        author:
-                          comment.authorName ||
-                          "Користувач",
-                        text:
-                          comment.text ||
-                          "",
-                      })
-                    ),
-                })
-              );
-
-          setProfilePosts(
-            ownPosts
-          );
-        }
-      )
-      .catch(
-        (error) => {
+          setProfilePosts(ownPosts);
+        })
+        .catch((error) => {
           console.warn(
-            "REMOTE PROFILE LOAD ERROR:",
+            "REMOTE PROFILE POSTS LOAD ERROR:",
             error
           );
-        }
+        });
+    }).catch((error) => {
+      console.warn(
+        "REMOTE PROFILE LOAD ERROR:",
+        error
       );
+    });
 
     return () => {
-      mounted =
-        false;
+      mounted = false;
     };
   }, [
-    authSession,
+    authSession?.user?.id,
+    authSession?.access_token,
   ]);
 
   /* =======================================================
@@ -2626,41 +2630,36 @@ export default function Profile({
       statusText,
     };
 
-    setProfile(
-      nextProfile
-    );
-
-    setStatusOpen(
-      false
-    );
-
-    window.dispatchEvent(
-      new CustomEvent(
-        "yatut:profile-updated",
-        {
-          detail:
-            nextProfile,
-        }
-      )
-    );
-
-    if (
-      authSession?.user?.id
-    ) {
+    if (authSession?.user?.id) {
       try {
         await updateMyProfile(
           authSession,
           nextProfile
         );
-      } catch (
-        error
-      ) {
+      } catch (error) {
         console.warn(
           "PROFILE STATUS SAVE ERROR:",
           error
         );
+        window.alert(
+          error?.message ||
+          "Не вдалося зберегти статус профілю."
+        );
+        return;
       }
     }
+
+    setProfile(nextProfile);
+    setStatusOpen(false);
+
+    window.dispatchEvent(
+      new CustomEvent(
+        "yatut:profile-updated",
+        {
+          detail: nextProfile,
+        }
+      )
+    );
   }
 
   async function publishProfilePost() {
@@ -5647,6 +5646,14 @@ function Achievement({
           }
         </span>
 
+        <small>
+          {item.earned
+            ? item.grantedAt
+              ? `Отримано ${new Date(item.grantedAt).toLocaleDateString("uk-UA")}`
+              : "Відзнака активна"
+            : "Ще не отримано"}
+        </small>
+
       </section>
 
     </article>
@@ -6609,15 +6616,6 @@ function ProfileImageCropper({
         value
       )
     );
-  }
-
-  function patchCrop(
-    patch
-  ) {
-    onCropChange?.({
-      ...crop,
-      ...patch,
-    });
   }
 
   function distance(

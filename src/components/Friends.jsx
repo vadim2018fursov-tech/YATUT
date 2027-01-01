@@ -1,6 +1,7 @@
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -15,7 +16,6 @@ import {
   cancelFriendRequest,
   declineIncomingFriendRequest,
   getFriendState,
-  getFriendStatus,
   removeFriend,
   sendFriendRequest,
   subscribeFriends,
@@ -41,307 +41,6 @@ import {
 /* =========================================================
    YATUT FRIENDS V2
 ========================================================= */
-
-const PEOPLE = [
-  {
-    id: "maria",
-
-    name:
-      "Марія Коваль",
-
-    username:
-      "maria.koval",
-
-    initial: "М",
-
-    city:
-      "Київ",
-
-    online:
-      true,
-
-    nearby:
-      true,
-
-    distance:
-      "1,2 км",
-
-    mutual:
-      18,
-
-    verified:
-      true,
-
-    relation:
-      "Через школу та 18 спільних друзів",
-
-    common: [
-      "Навчалися в одній школі",
-
-      "18 спільних друзів",
-
-      "Обидва живете у Києві",
-
-      "Перетинаєтесь у спільноті «Київ сьогодні»",
-    ],
-  },
-
-  {
-    id:
-      "oleksandr",
-
-    name:
-      "Олександр Бондар",
-
-    username:
-      "bondar",
-
-    initial: "О",
-
-    city:
-      "Київ",
-
-    online:
-      true,
-
-    nearby:
-      false,
-
-    distance:
-      null,
-
-    mutual:
-      12,
-
-    verified:
-      false,
-
-    relation:
-      "12 спільних друзів та спільна робота",
-
-    common: [
-      "12 спільних друзів",
-
-      "Працювали в одній сфері",
-
-      "Обидва у Києві",
-
-      "Маєте спільні професійні контакти",
-    ],
-  },
-
-  {
-    id:
-      "anastasia",
-
-    name:
-      "Анастасія Мельник",
-
-    username:
-      "nastia",
-
-    initial: "А",
-
-    city:
-      "Київ",
-
-    online:
-      false,
-
-    nearby:
-      true,
-
-    distance:
-      "2,4 км",
-
-    mutual:
-      7,
-
-    verified:
-      true,
-
-    relation:
-      "7 спільних знайомих та схожі інтереси",
-
-    common: [
-      "7 спільних знайомих",
-
-      "Живете в одному місті",
-
-      "Цікавитеся творчістю",
-
-      "Були на схожих подіях у Києві",
-    ],
-  },
-
-  {
-    id: "max",
-
-    name:
-      "Максим Шевченко",
-
-    username:
-      "max.sh",
-
-    initial: "М",
-
-    city:
-      "Бровари",
-
-    online:
-      false,
-
-    nearby:
-      false,
-
-    distance:
-      null,
-
-    mutual:
-      9,
-
-    verified:
-      false,
-
-    relation:
-      "Через 9 спільних друзів",
-
-    common: [
-      "9 спільних друзів",
-
-      "Є спільні робочі контакти",
-
-      "Підписані на схожі спільноти",
-    ],
-  },
-
-  {
-    id: "sofia",
-
-    name:
-      "Софія Романенко",
-
-    username:
-      "sofia.r",
-
-    initial: "С",
-
-    city:
-      "Київ",
-
-    online:
-      true,
-
-    nearby:
-      true,
-
-    distance:
-      "850 м",
-
-    mutual:
-      21,
-
-    verified:
-      true,
-
-    relation:
-      "21 спільний друг та часто буваєте поруч",
-
-    common: [
-      "21 спільний друг",
-
-      "Часто буваєте в одному районі",
-
-      "Схожі події та місця",
-
-      "Спільні друзі зі школи",
-    ],
-  },
-
-  {
-    id: "vlad",
-
-    name:
-      "Владислав Мороз",
-
-    username:
-      "vlad.moroz",
-
-    initial: "В",
-
-    city:
-      "Київ",
-
-    online:
-      false,
-
-    nearby:
-      false,
-
-    distance:
-      null,
-
-    mutual:
-      5,
-
-    verified:
-      false,
-
-    relation:
-      "Через роботу та 5 спільних друзів",
-
-    common: [
-      "5 спільних друзів",
-
-      "Спільна професійна сфера",
-
-      "Живете у Києві",
-    ],
-  },
-
-  {
-    id: "yulia",
-
-    name:
-      "Юлія Савченко",
-
-    username:
-      "yulia.s",
-
-    initial: "Ю",
-
-    city:
-      "Київ",
-
-    online:
-      true,
-
-    nearby:
-      false,
-
-    distance:
-      null,
-
-    mutual:
-      14,
-
-    verified:
-      false,
-
-    relation:
-      "14 спільних друзів",
-
-    common: [
-      "14 спільних друзів",
-
-      "Спільні інтереси",
-
-      "Відвідуєте схожі події",
-
-      "Живете в одному місті",
-    ],
-  },
-];
 
 /* =========================================================
    TABS
@@ -468,6 +167,10 @@ export default function Friends({
   ] =
     useState(null);
 
+  const activeBackendUserIdRef = useRef(
+    authSession?.user?.id || null
+  );
+
   const [
     backendPeople,
     setBackendPeople,
@@ -499,42 +202,51 @@ export default function Friends({
       )
     );
 
+  const [
+    backendError,
+    setBackendError,
+  ] = useState("");
+
+  const [
+    backendRetryCount,
+    setBackendRetryCount,
+  ] = useState(0);
+
   async function refreshBackendPeople() {
-    if (
-      !authSession?.user?.id
-    ) {
+    const session = authSession;
+    const userId = session?.user?.id;
+
+    if (!userId) {
       return;
     }
 
-    const [
-      peopleResult,
-      relationshipsResult,
-      followGraphResult,
-    ] =
-      await Promise.all([
-        searchBackendProfiles(
-          authSession,
-          ""
-        ),
-        getBackendRelationships(
-          authSession
-        ),
-        getBackendFollowGraph(
-          authSession
-        ),
-      ]);
+    const results = await Promise.allSettled([
+      searchBackendProfiles(session, ""),
+      getBackendRelationships(session),
+      getBackendFollowGraph(session),
+    ]);
 
-    setBackendPeople(
-      peopleResult
-    );
+    // Ignore responses belonging to an account that has since changed.
+    if (activeBackendUserIdRef.current !== userId) {
+      return;
+    }
 
-    setBackendRelationships(
-      relationshipsResult
-    );
+    if (results[0].status === "fulfilled") {
+      setBackendPeople(results[0].value);
+    }
+    if (results[1].status === "fulfilled") {
+      setBackendRelationships(results[1].value);
+    }
+    if (results[2].status === "fulfilled") {
+      setBackendFollowGraph(results[2].value);
+    }
 
-    setBackendFollowGraph(
-      followGraphResult
+    const failedResult = results.find(
+      (result) => result.status === "rejected"
     );
+    if (failedResult) {
+      throw failedResult.reason;
+    }
   }
 
   /* =======================================================
@@ -549,115 +261,80 @@ export default function Friends({
   ======================================================= */
 
   useEffect(() => {
-    if (
-      !authSession?.user?.id
-    ) {
+    const userId = authSession?.user?.id || null;
+    activeBackendUserIdRef.current = userId;
+
+    if (!userId) {
       return undefined;
     }
 
-    let active =
-      true;
+    let active = true;
+    let refreshTimer = null;
 
-    let refreshTimer =
-      null;
-
-    const refresh =
-      async () => {
-        try {
-          await refreshBackendPeople();
-        } catch (
-          error
-        ) {
-          console.warn(
-            "FRIENDS BACKEND REFRESH ERROR:",
-            error
-          );
-        } finally {
-          if (
-            active
-          ) {
-            setBackendLoading(
-              false
-            );
-          }
+    const refresh = async () => {
+      try {
+        await refreshBackendPeople();
+        if (active) {
+          setBackendError("");
         }
-      };
-
-    setBackendLoading(
-      true
-    );
+      } catch (error) {
+        console.warn(
+          "FRIENDS BACKEND REFRESH ERROR:",
+          error
+        );
+        if (active) {
+          setBackendError(
+            "Не вдалося завантажити список людей. Перевір з’єднання та спробуй ще раз."
+          );
+        }
+      } finally {
+        if (active) {
+          setBackendLoading(false);
+        }
+      }
+    };
 
     refresh();
 
-    const channel =
-      subscribeSocialGraphRealtime({
-        session:
-          authSession,
-        onChange:
-          () => {
-            if (
-              refreshTimer
-            ) {
-              window.clearTimeout(
-                refreshTimer
-              );
-            }
+    const channel = subscribeSocialGraphRealtime({
+      session: authSession,
+      onChange: () => {
+        if (refreshTimer) {
+          window.clearTimeout(refreshTimer);
+        }
 
-            refreshTimer =
-              window.setTimeout(
-                refresh,
-                90
-              );
-          },
-        onStatus:
-          (
-            status
-          ) => {
-            if (
-              status ===
-              "error"
-            ) {
-              console.warn(
-                "FRIENDS REALTIME DEGRADED"
-              );
-            }
-          },
-      });
+        refreshTimer = window.setTimeout(refresh, 90);
+      },
+      onStatus: (status) => {
+        if (status === "error") {
+          console.warn("FRIENDS REALTIME DEGRADED");
+        }
+      },
+    });
 
-    const fallbackTimer =
-      window.setInterval(
-        refresh,
-        60000
-      );
+    const fallbackTimer = window.setInterval(refresh, 60000);
 
     return () => {
-      active =
-        false;
+      active = false;
 
-      if (
-        refreshTimer
-      ) {
-        window.clearTimeout(
-          refreshTimer
-        );
+      if (activeBackendUserIdRef.current === userId) {
+        activeBackendUserIdRef.current = null;
       }
 
-      window.clearInterval(
-        fallbackTimer
-      );
+      if (refreshTimer) {
+        window.clearTimeout(refreshTimer);
+      }
 
+      window.clearInterval(fallbackTimer);
       channel.close();
     };
   }, [
     authSession?.user?.id,
     authSession?.access_token,
+    backendRetryCount,
   ]);
 
   useEffect(() => {
-    setFriendState(
-      getFriendState()
-    );
-
     const unsubscribe =
       subscribeFriends(
         (
@@ -795,10 +472,7 @@ export default function Friends({
   const people =
     useMemo(
       () => {
-        const source =
-          authSession?.user?.id
-            ? backendPeople
-            : PEOPLE;
+        const source = backendPeople;
 
         return source.map(
           (
@@ -2082,6 +1756,7 @@ export default function Friends({
               )
             }
             placeholder="Пошук людей у ЯТУТ"
+            aria-label="Пошук людей у ЯТУТ"
           />
 
           {search && (
@@ -2284,6 +1959,23 @@ export default function Friends({
               }
             </b>
           </header>
+
+          {backendError &&
+            authSession?.user?.id && (
+            <div className="friends-v2-empty" role="alert" aria-live="assertive">
+              <p>{backendError}</p>
+              <button
+                type="button"
+                className="friends-v2-find-button"
+                onClick={() => {
+                  setBackendLoading(true);
+                  setBackendRetryCount((count) => count + 1);
+                }}
+              >
+                Спробувати ще раз
+              </button>
+            </div>
+          )}
 
           {backendLoading &&
             authSession?.user?.id && (
@@ -3280,212 +2972,6 @@ function Intersection({
 /* =========================================================
    PERSON PREVIEW
 ========================================================= */
-
-function PersonPreview({
-  person,
-  onClose,
-  onRelation,
-  onFriend,
-  onDecline,
-  onMessage,
-}) {
-  const friendButton =
-    getFriendButton(
-      person.friendStatus
-    );
-
-  return (
-    <div
-      className="friends-v2-modal-backdrop"
-      onClick={
-        onClose
-      }
-    >
-      <section
-        className="friends-v2-preview"
-        onClick={(
-          event
-        ) =>
-          event.stopPropagation()
-        }
-      >
-        <div className="friends-v2-preview-cover">
-          <button
-            className="friends-v2-preview-close"
-            type="button"
-            onClick={
-              onClose
-            }
-            aria-label="Закрити"
-          >
-            <YatutIcon
-              name="close"
-              size={19}
-            />
-          </button>
-        </div>
-
-        <div className="friends-v2-preview-content">
-          <div className="friends-v2-preview-avatar">
-            {person.avatar ? (
-              <img
-                src={
-                  person.avatar
-                }
-                alt={
-                  person.name
-                }
-              />
-            ) : (
-              person.initial
-            )}
-
-            {person.online && (
-              <i />
-            )}
-          </div>
-
-          <div className="friends-v2-preview-name">
-            <h2>
-              {
-                person.name
-              }
-            </h2>
-
-            {person.verified && (
-              <span title="ЯТУТ Перевірено">
-                Я
-              </span>
-            )}
-          </div>
-
-          <p>
-            @
-            {
-              person.username
-            }
-          </p>
-
-          <div className="friends-v2-preview-meta">
-            <span>
-              <YatutIcon
-                name="nearby"
-                size={15}
-              />
-
-              {
-                person.city
-              }
-            </span>
-
-            <span>
-              <YatutIcon
-                name="friends"
-                size={15}
-              />
-
-              {
-                person.mutual
-              }{" "}
-              спільних друзів
-            </span>
-          </div>
-
-          <button
-            className="friends-v2-preview-relation"
-            type="button"
-            onClick={
-              onRelation
-            }
-          >
-            <div>
-              <span>
-                ЧОМУ МИ ЗНАЙОМІ?
-              </span>
-
-              <strong>
-                {
-                  person.relation
-                }
-              </strong>
-            </div>
-
-            <YatutIcon
-              name="chevronRight"
-              size={17}
-            />
-          </button>
-
-          <div
-            className={`friends-v2-preview-actions status-${person.friendStatus}`}
-          >
-            <button
-              className={`primary ${
-                friendButton.active
-                  ? "active"
-                  : ""
-              }`}
-              type="button"
-              onClick={
-                onFriend
-              }
-            >
-              <YatutIcon
-                name={
-                  friendButton.icon
-                }
-                size={17}
-              />
-
-              <span>
-                {
-                  friendButton.label
-                }
-              </span>
-            </button>
-
-            {person.friendStatus ===
-              FRIEND_STATUSES.INCOMING && (
-              <button
-                className="decline"
-                type="button"
-                onClick={
-                  onDecline
-                }
-              >
-                <YatutIcon
-                  name="close"
-                  size={16}
-                />
-
-                <span>
-                  Відхилити
-                </span>
-              </button>
-            )}
-
-            <button
-              className="message"
-              type="button"
-              onClick={
-                onMessage
-              }
-            >
-              <YatutIcon
-                name="message"
-                size={17}
-              />
-
-              <span>
-                Написати
-              </span>
-            </button>
-          </div>
-        </div>
-      </section>
-    </div>
-  );
-}
 
 /* =========================================================
    REMOVE FRIEND MODAL

@@ -333,10 +333,6 @@ function EventCard({
   onToggleGoing,
   onShare,
 }) {
-  const cancelled =
-    event.status ===
-    "cancelled";
-
   const going =
     event.attendees?.includes(
       "me"
@@ -649,6 +645,60 @@ function CreateEventModal({
   const imageInputRef =
     useRef(null);
 
+  const eventDialogRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    const dialog = eventDialogRef.current;
+    const previousFocus = document.activeElement;
+    const selector = 'button:not([disabled]), input:not([type="hidden"]):not([disabled]):not([hidden]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+    const getFocusable = () => Array.from(dialog?.querySelectorAll(selector) || [])
+      .filter((element) =>
+        element.getAttribute("aria-hidden") !== "true" &&
+        !element.closest('[aria-hidden="true"], [inert]') &&
+        element.getClientRects().length > 0
+      );
+    const focusable = getFocusable();
+    const firstInput = focusable.find((element) =>
+      element.matches('input:not([type="hidden"]), textarea, select')
+    );
+    (firstInput || focusable[0] || dialog)?.focus();
+
+    function keepFocusInside(event) {
+      if (dialog?.contains(event.target)) return;
+      (getFocusable()[0] || dialog)?.focus();
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        if (!submitting) onCloseRef.current?.();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = getFocusable();
+      if (!items.length) { event.preventDefault(); dialog?.focus(); return; }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog?.contains(document.activeElement))) {
+        event.preventDefault(); last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog?.contains(document.activeElement))) {
+        event.preventDefault(); first.focus();
+      }
+    }
+    dialog?.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("focusin", keepFocusInside);
+    return () => {
+      dialog?.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("focusin", keepFocusInside);
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
+    };
+  }, []);
+
   const [
     title,
     setTitle,
@@ -716,6 +766,8 @@ function CreateEventModal({
     submitting,
     setSubmitting,
   ] = useState(false);
+
+  const [submitError, setSubmitError] = useState("");
 
   const selectedCategory =
     CATEGORIES.find(
@@ -798,6 +850,7 @@ function CreateEventModal({
     }
 
     try {
+      setSubmitError("");
       setSubmitting(
         true
       );
@@ -866,6 +919,10 @@ function CreateEventModal({
               : null,
         }
       );
+    } catch (error) {
+      setSubmitError(
+        error?.message || "Не вдалося створити подію. Перевірте з’єднання та спробуйте ще раз."
+      );
     } finally {
       setSubmitting(
         false
@@ -876,12 +933,18 @@ function CreateEventModal({
   return (
     <div
       className="event-modal-backdrop"
-      onMouseDown={
-        onClose
-      }
+      onMouseDown={() => {
+        if (!submitting) onCloseRef.current?.();
+      }}
     >
       <section
         className="event-create-modal"
+        ref={eventDialogRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-busy={submitting}
+        aria-modal="true"
+        aria-labelledby="event-create-title"
         onMouseDown={(
           event
         ) =>
@@ -894,13 +957,15 @@ function CreateEventModal({
               ЯТУТ ПОДІЇ
             </span>
 
-            <h2>
+            <h2 id="event-create-title">
               Створити подію
             </h2>
           </div>
 
           <button
             type="button"
+            aria-label="Закрити вікно створення події"
+            disabled={submitting}
             onClick={
               onClose
             }
@@ -998,6 +1063,7 @@ function CreateEventModal({
                 imageInputRef
               }
               type="file"
+              aria-label="Файл обкладинки події"
               accept="image/*"
               hidden
               onChange={
@@ -1012,6 +1078,8 @@ function CreateEventModal({
             </span>
 
             <input
+              required
+              aria-required="true"
               value={
                 title
               }
@@ -1120,6 +1188,8 @@ function CreateEventModal({
 
               <input
                 type="date"
+                required
+                aria-required="true"
                 value={
                   date
                 }
@@ -1302,6 +1372,12 @@ function CreateEventModal({
             </button>
           )}
         </div>
+
+        {submitError && (
+          <p className="event-create-error" role="alert" aria-live="assertive">
+            {submitError}
+          </p>
+        )}
 
         <footer className="event-create-footer">
           <button
@@ -2532,14 +2608,14 @@ function Events({
   ] = useState(null);
 
   const [
-    createOpen,
-    setCreateOpen,
-  ] = useState(false);
-
-  const [
     communityContext,
     setCommunityContext,
   ] = useState(null);
+
+  const [
+    createOpen,
+    setCreateOpen,
+  ] = useState(false);
 
   const [
     search,
@@ -2594,61 +2670,53 @@ function Events({
     );
 
   useEffect(() => {
-    if (
-      !authSession?.user?.id
-    ) {
-      setEventPlaceOptions(
-        []
-      );
-
-      return;
+    if (!authSession?.user?.id) {
+      return undefined;
     }
 
-    loadEventPlaceOptions(
-      authSession,
-      null
-    )
-      .then(
-        setEventPlaceOptions
-      )
-      .catch(
-        (
-          error
-        ) => {
-          console.warn(
-            "EVENT PLACE OPTIONS ERROR:",
-            error
-          );
+    let active = true;
 
-          setEventPlaceOptions(
-            []
-          );
-        }
-      );
+    loadEventPlaceOptions(authSession, null)
+      .then((options) => {
+        if (active) setEventPlaceOptions(options);
+      })
+      .catch((error) => {
+        console.warn("EVENT PLACE OPTIONS ERROR:", error);
+        if (active) setEventPlaceOptions([]);
+      });
+
+    return () => {
+      active = false;
+    };
   }, [
     authSession?.user?.id,
     authSession?.access_token,
   ]);
+
+  const visibleEventPlaceOptions = authSession?.user?.id
+    ? eventPlaceOptions
+    : [];
 
   /* =======================================================
      COMMUNITY → EVENTS BRIDGE
   ======================================================= */
 
   useEffect(() => {
-    const context =
-      consumeCommunityEventContext();
+    let active = true;
 
-    if (!context) {
-      return;
-    }
+    Promise.resolve().then(() => {
+      if (!active) return;
 
-    setCommunityContext(
-      context
-    );
+      const context = consumeCommunityEventContext();
+      if (!context) return;
 
-    setCreateOpen(
-      true
-    );
+      setCommunityContext(context);
+      setCreateOpen(true);
+    });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   /* =======================================================
@@ -2886,43 +2954,32 @@ function Events({
     null;
 
   useEffect(() => {
-    if (
-      !authSession?.user?.id ||
-      !activeEventId
-    ) {
-      setBackendInviteCandidates(
-        []
-      );
-
-      setBackendParticipants(
-        []
-      );
-
-      return;
+    if (!authSession?.user?.id || !activeEventId) {
+      return undefined;
     }
 
     Promise.all([
-      refreshInviteCandidates(
-        activeEventId
-      ),
-      refreshParticipants(
-        activeEventId
-      ),
-    ]).catch(
-      (
-        error
-      ) => {
-        console.warn(
-          "EVENT DETAIL DATA ERROR:",
-          error
-        );
-      }
-    );
+      refreshInviteCandidates(activeEventId),
+      refreshParticipants(activeEventId),
+    ]).catch((error) => {
+      console.warn("EVENT DETAIL DATA ERROR:", error);
+    });
+
+    return undefined;
   }, [
     activeEventId,
     authSession?.user?.id,
     authSession?.access_token,
   ]);
+
+  const visibleBackendInviteCandidates =
+    authSession?.user?.id && activeEventId
+      ? backendInviteCandidates
+      : [];
+  const visibleBackendParticipants =
+    authSession?.user?.id && activeEventId
+      ? backendParticipants
+      : [];
 
   const filteredEvents =
     useMemo(() => {
@@ -3357,10 +3414,7 @@ function Events({
           error
         );
 
-        window.alert(
-          error?.message ||
-          "Не вдалося створити подію."
-        );
+        throw error;
       }
 
       return;
@@ -3824,10 +3878,10 @@ function Events({
           )
         }
         backendInviteCandidates={
-          backendInviteCandidates
+          visibleBackendInviteCandidates
         }
         backendParticipants={
-          backendParticipants
+          visibleBackendParticipants
         }
       />
     );
@@ -4213,7 +4267,7 @@ function Events({
             saveEventChanges
           }
           nearbyPlaces={
-            eventPlaceOptions
+            visibleEventPlaceOptions
           }
         />
       )}
@@ -4235,7 +4289,7 @@ function Events({
             )
           }
           nearbyPlaces={
-            eventPlaceOptions
+            visibleEventPlaceOptions
           }
         />
       )}

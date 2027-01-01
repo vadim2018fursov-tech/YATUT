@@ -136,8 +136,7 @@ function formatCompact(
 function getFeed(
   tab,
   externalVideos = [],
-  forYouVideos = [],
-  followingVideos = []
+  forYouVideos = []
 ) {
   const all =
     uniqueVideos(
@@ -2934,8 +2933,8 @@ export default function PulseMobileImmersive({
             onNavigate?.(
               "createMedia",
               {
-                type:
-                  "live",
+                type: "live",
+                source: "pulse",
               }
             )
           }
@@ -2950,8 +2949,8 @@ export default function PulseMobileImmersive({
             onNavigate?.(
               "createMedia",
               {
-                type:
-                  "moment",
+                type: "moment",
+                source: "pulse",
               }
             )
           }
@@ -3127,7 +3126,16 @@ export default function PulseMobileImmersive({
               type="button"
               onClick={() =>
                 onNavigate?.(
-                  "create"
+                  "createMedia",
+                  {
+                    type:
+                      activeTab === "live"
+                        ? "live"
+                        : activeTab === "nearby"
+                          ? "moment"
+                          : "clip",
+                    source: "pulse",
+                  }
                 )
               }
             >
@@ -3135,7 +3143,11 @@ export default function PulseMobileImmersive({
                 size={17}
               />
 
-              Створити
+              {activeTab === "live"
+                ? "Створити ефір"
+                : activeTab === "nearby"
+                  ? "Записати момент"
+                  : "Створити відео"}
             </button>
           </div>
         )}

@@ -16,8 +16,6 @@ import "./styles/spaces-premium.css";
 import "./styles/community-events.css";
 import "./styles/events-community-link.css";
 import "./styles/events-premium.css";
-import "./styles/events-pulse.css";
-import "./styles/now-page-v2.css";
 import "./styles/pulse-tokens.css";
 import "./styles/pulse-page.css";
 import "./styles/pulse-map.css";
@@ -25,12 +23,7 @@ import "./styles/pulse-video.css";
 import "./styles/pulse-wave.css";
 import "./styles/pulse-mobile.css";
 import "./styles/pulse-immersive-mobile.css";
-import "./styles/pulse-clips.css";
-import "./styles/pulse-city.css";
-import "./styles/pulse-watch.css";
 import "./styles/pulse-player.css";
-import "./styles/pulse-live-page.css";
-import "./styles/pulse-studio.css";
 import "./styles/pulse-motion.css";
 import "./styles/pulse-responsive.css";
 import "./styles/pulse-clips-layout-fix.css";
@@ -41,53 +34,46 @@ import "./styles/mobile-more-menu.css";
 import "./styles/pulse-final-polish.css";
 import "./styles/final-ui-polish.css";
 import "./styles/dark-theme-v2.css";
+import "./styles/route-loading.css";
 
-import Stories from "./components/Stories";
-import Profile from "./components/Profile";
-import Friends from "./components/Friends";
 import FriendsErrorBoundary from "./components/FriendsErrorBoundary";
-import Search from "./components/Search";
-import Chats from "./components/Chats";
-import Spaces from "./components/Spaces";
-
-import Nearby from "./components/Nearby";
-import Business from "./components/Business";
-import Saved from "./components/Saved";
-import Settings from "./components/Settings";
-import Notifications from "./components/Notifications";
 import MobileMoreMenu from "./components/MobileMoreMenu";
-import AuthPage from "./components/AuthPage";
 import Onboarding from "./components/Onboarding";
 import DevicePermissions from "./components/DevicePermissions";
-import AdminCenter from "./components/AdminCenter";
 import AccountRestriction from "./components/AccountRestriction";
 
-import NowPage from "./pages/NowPage";
-import PulsePage from "./pages/PulsePage";
-import ClipsPage from "./pages/ClipsPage";
-import WatchPage from "./pages/WatchPage";
-import LivePage from "./pages/LivePage";
-import CityPulsePage from "./pages/CityPulsePage";
-import EventsPulsePage from "./pages/EventsPulsePage";
-import CreatorStudioPage from "./pages/CreatorStudioPage";
-import CreatorProfilePage from "./pages/CreatorProfilePage";
-import CreateHubPage from "./pages/CreateHubPage";
-import CreatePostPage from "./pages/CreatePostPage";
-import CreateStoryPage from "./pages/CreateStoryPage";
-import CreateMediaPage from "./pages/CreateMediaPage";
+const Stories = lazy(() => import("./components/Stories"));
+const Profile = lazy(() => import("./components/Profile"));
+const Friends = lazy(() => import("./components/Friends"));
+const Search = lazy(() => import("./components/Search"));
+const Chats = lazy(() => import("./components/Chats"));
+const Spaces = lazy(() => import("./components/Spaces"));
+const Nearby = lazy(() => import("./components/Nearby"));
+const Business = lazy(() => import("./components/Business"));
+const Saved = lazy(() => import("./components/Saved"));
+const Settings = lazy(() => import("./components/Settings"));
+const Notifications = lazy(() => import("./components/Notifications"));
+const AuthPage = lazy(() => import("./components/AuthPage"));
+
+const NowPage = lazy(() => import("./pages/NowPage"));
+const PulsePage = lazy(() => import("./pages/PulsePage"));
+const ClipsPage = lazy(() => import("./pages/ClipsPage"));
+const WatchPage = lazy(() => import("./pages/WatchPage"));
+const LivePage = lazy(() => import("./pages/LivePage"));
+const CityPulsePage = lazy(() => import("./pages/CityPulsePage"));
+const EventsPulsePage = lazy(() => import("./pages/EventsPulsePage"));
+const CreatorStudioPage = lazy(() => import("./pages/CreatorStudioPage"));
+const CreatorProfilePage = lazy(() => import("./pages/CreatorProfilePage"));
+const CreateHubPage = lazy(() => import("./pages/CreateHubPage"));
+const CreatePostPage = lazy(() => import("./pages/CreatePostPage"));
+const CreateStoryPage = lazy(() => import("./pages/CreateStoryPage"));
+const CreateMediaPage = lazy(() => import("./pages/CreateMediaPage"));
 
 import YatutIcon from "./components/YatutIcon";
 import AnimatedPageSwitch from "./components/AnimatedPageSwitch";
 import YatutBootScreen from "./components/YatutBootScreen";
 import YatutMediaViewer from "./components/ui/YatutMediaViewer";
 import useYatutAutoAnimate from "./hooks/useYatutAutoAnimate";
-
-const MobileNav3DGlow = lazy(
-  () =>
-    import(
-      "./components/MobileNav3DGlow"
-    )
-);
 
 import {
   shareYatutItem,
@@ -1508,6 +1494,7 @@ function PostComposer({
             )
           }
           placeholder="Що у вас нового?"
+          aria-label="Текст допису"
           maxLength={
             4000
           }
@@ -1536,6 +1523,7 @@ function PostComposer({
 
           <button
             type="button"
+            aria-label="Прибрати медіафайл"
             onClick={() => {
               setMedia(
                 null
@@ -1570,6 +1558,7 @@ function PostComposer({
               )
             }
             placeholder="Наприклад: Поділ, Київ"
+            aria-label="Місце до допису"
             autoFocus
           />
 
@@ -1621,6 +1610,7 @@ function PostComposer({
               )
             }
             placeholder="Ваше запитання"
+            aria-label="Запитання опитування"
           />
 
           {pollOptions.map(
@@ -1658,6 +1648,7 @@ function PostComposer({
                     )
                   }
                   placeholder={`Варіант ${index + 1}`}
+                  aria-label={`Варіант опитування ${index + 1}`}
                 />
 
                 {pollOptions.length >
@@ -1938,6 +1929,7 @@ function PostComposer({
         className="hidden-file-input"
         type="file"
         accept="image/*"
+        aria-label="Вибрати фото для допису"
         onChange={(
           event
         ) =>
@@ -1955,6 +1947,7 @@ function PostComposer({
         className="hidden-file-input"
         type="file"
         accept="video/*"
+        aria-label="Вибрати відео для допису"
         onChange={(
           event
         ) =>
@@ -2034,6 +2027,7 @@ function CommentItem({
                   comment.id
                 )
               }
+              aria-pressed={Boolean(comment.liked)}
             >
               Подобається
               {Number(
@@ -2062,7 +2056,7 @@ function CommentItem({
           ) &&
             comment.replies.length >
               0 && (
-              <div className="comment-replies">
+              <div className="comment-replies" aria-label={`Відповіді до коментаря ${comment.authorName || "користувача"}`}>
                 {comment.replies.map(
                   (
                     reply
@@ -2122,6 +2116,7 @@ function CommentItem({
                                 reply.id
                               )
                             }
+                            aria-pressed={Boolean(reply.liked)}
                           >
                             Подобається
                             {Number(
@@ -2195,7 +2190,7 @@ function PostComments({
   }
 
   return (
-    <section className="comments-section">
+    <section className="comments-section" aria-label="Коментарі до допису">
       {post.comments
         ?.length ? (
         <div>
@@ -2298,6 +2293,11 @@ function PostComments({
                 ? `Відповісти ${replyTarget.authorName}...`
                 : "Написати коментар..."
             }
+            aria-label={
+              replyTarget
+                ? `Відповідь для ${replyTarget.authorName}`
+                : "Написати коментар до допису"
+            }
             onKeyDown={(
               event
             ) => {
@@ -2316,6 +2316,7 @@ function PostComments({
           <button
             className="send-comment"
             type="button"
+            aria-label={replyTarget ? "Надіслати відповідь" : "Надіслати коментар"}
             disabled={
               !draft.trim()
             }
@@ -2891,7 +2892,7 @@ function PostCard({
       )}
 
       {post.poll && (
-        <section className="post-poll">
+        <section className="post-poll" aria-label="Опитування">
           <h4>
             {
               post.poll.question
@@ -2921,6 +2922,7 @@ function PostCard({
                       option.id
                     )
                   }
+                  aria-pressed={selected}
                 >
                   <span>
                     {
@@ -2990,6 +2992,7 @@ function PostCard({
               post.id
             );
           }}
+          aria-pressed={Boolean(post.liked)}
         >
           <motion.span
             className="post-action-motion-icon"
@@ -3036,6 +3039,8 @@ function PostCard({
               post.id
             )
           }
+          aria-expanded={Boolean(commentsOpen)}
+          aria-label={commentsOpen ? "Згорнути коментарі" : "Показати коментарі"}
         >
           <YatutIcon
             name="chats"
@@ -3077,6 +3082,8 @@ function PostCard({
           onClick={
             onToggleSaved
           }
+          aria-pressed={Boolean(saved)}
+          aria-label={saved ? "Прибрати допис зі збережених" : "Зберегти допис"}
         >
           <motion.span
             className="post-action-motion-icon"
@@ -3650,28 +3657,28 @@ function Home({
         return undefined;
       }
 
-      setFeedTab(
-        "for-you"
-      );
-
-      if (
-        shouldOpenComments
-      ) {
-        setOpenComments(
-          (
-            previous
-          ) => ({
-            ...previous,
-
-            [postId]:
-              true,
-          })
-        );
-      }
-
       timer =
         window.setTimeout(
           () => {
+            setFeedTab(
+              "for-you"
+            );
+
+            if (
+              shouldOpenComments
+            ) {
+              setOpenComments(
+                (
+                  previous
+                ) => ({
+                  ...previous,
+
+                  [postId]:
+                    true,
+                })
+              );
+            }
+
             if (
               commentId
             ) {
@@ -6127,6 +6134,25 @@ function TopBar({
             />
           </button>
 
+          {/* MOBILE SEARCH */}
+
+          <button
+            className="mobile-search-action"
+            type="button"
+            onClick={() =>
+              onNavigate(
+                "search"
+              )
+            }
+            aria-label="Пошук у ЯТУТ"
+            title="Пошук"
+          >
+            <YatutIcon
+              name="search"
+              size={19}
+            />
+          </button>
+
           {/* DESKTOP NOTIFICATIONS */}
 
           <button
@@ -6420,37 +6446,14 @@ function MobileNavigation({
   currentPage,
   onNavigate,
   unreadChatMessages,
-  notificationOpen,
   unreadNotifications,
-  onToggleNotifications,
-  viewerProfile = null,
 }) {
-  const active3DIndex =
-    MOBILE_NAV.findIndex(
-      (
-        item
-      ) =>
-        item.id ===
-        currentPage
-    );
-
   return (
     <nav
       className="mobile-nav"
       id="yatut-global-mobile-nav"
       aria-label="Головна навігація"
     >
-      <Suspense
-        fallback={
-          null
-        }
-      >
-        <MobileNav3DGlow
-          activeIndex={
-            active3DIndex
-          }
-        />
-      </Suspense>
       {MOBILE_NAV.map(
         (
           item
@@ -6596,6 +6599,12 @@ function App() {
     setSelectedCreateType,
   ] =
     useState("video");
+
+  const [
+    selectedCreateSource,
+    setSelectedCreateSource,
+  ] =
+    useState("create");
 
   const [
     selectedCreatorId,
@@ -8653,11 +8662,13 @@ function App() {
     }
 
     if (
-      page === "createMedia" &&
-      payload?.type
+      page === "createMedia"
     ) {
       setSelectedCreateType(
-        payload.type
+        payload?.type || "video"
+      );
+      setSelectedCreateSource(
+        payload?.source || "create"
       );
     }
 
@@ -8950,6 +8961,9 @@ function App() {
             onOpenChat={
               openPersonChat
             }
+            authSession={
+              authSession
+            }
           />
         );
 
@@ -8991,8 +9005,7 @@ function App() {
         return (
           <WatchPage
             key={
-              selectedVideoId ||
-              "watch"
+              `${selectedVideoId || "watch"}:${selectedVideoOpenComments ? "comments" : "view"}`
             }
             initialVideoId={
               selectedVideoId
@@ -9018,6 +9031,9 @@ function App() {
             }
             initialVideoId={
               selectedLiveVideoId
+            }
+            authSession={
+              authSession
             }
             onNavigate={
               goToPage
@@ -9076,6 +9092,9 @@ function App() {
             type={
               selectedCreateType
             }
+            source={
+              selectedCreateSource
+            }
             onNavigate={
               goToPage
             }
@@ -9126,6 +9145,7 @@ function App() {
             }
           >
             <Friends
+              key={authSession?.user?.id || "guest"}
               onNavigate={
                 goToPage
               }
@@ -9222,6 +9242,7 @@ function App() {
       case "profile":
         return (
           <Profile
+            key={authSession?.user?.id || "guest"}
             onNavigate={
               goToPage
             }
@@ -9566,18 +9587,26 @@ function App() {
           onNavigate={
             goToPage
           }
-          viewerProfile={
-            shellProfile
-          }
         />
 
         <main className="main-content">
           <AnimatedPageSwitch
             pageKey={`${currentPage}-${routeRevision}`}
           >
-            {
-              renderPage()
-            }
+            <Suspense
+              fallback={
+                <div
+                  className="yatut-route-loading"
+                  role="status"
+                  aria-label="Завантаження сторінки"
+                  aria-busy="true"
+                />
+              }
+            >
+              {
+                renderPage()
+              }
+            </Suspense>
           </AnimatedPageSwitch>
         </main>
 
@@ -9607,24 +9636,12 @@ function App() {
           unreadChatMessages={
             unreadChatMessages
           }
-          notificationOpen={
-            notificationsOpen
-          }
           unreadNotifications={
             unreadNotifications
           }
           viewerProfile={
             shellProfile
           }
-          onToggleNotifications={() => {
-            setMobileMenuOpen(
-              false
-            );
-
-            goToPage(
-              "notifications"
-            );
-          }}
         />
       )}
     </div>
