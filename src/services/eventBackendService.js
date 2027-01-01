@@ -24,18 +24,13 @@ async function parseResponse(
   const text =
     await response.text();
 
-  let data =
-    null;
-
-  try {
-    data =
-      text
-        ? JSON.parse(text)
-        : null;
-  } catch {
-    data =
-      text;
-  }
+  const data = (() => {
+    try {
+      return text ? JSON.parse(text) : null;
+    } catch {
+      return text;
+    }
+  })();
 
   if (!response.ok) {
     throw new Error(
