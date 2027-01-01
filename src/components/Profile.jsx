@@ -1084,7 +1084,6 @@ async function cropProfileImage(
 
 export default function Profile({
   onNavigate,
-  onOpenChat,
   authSession = null,
 }) {
   const [
@@ -1162,7 +1161,7 @@ export default function Profile({
     useState({});
 
   const [
-    savedVersion,
+    ,
     setSavedVersion,
   ] =
     useState(0);
@@ -1538,10 +1537,6 @@ export default function Profile({
 
           const renderedWidth =
             image.naturalWidth *
-            scale;
-
-          const renderedHeight =
-            image.naturalHeight *
             scale;
 
           const offsetX =
@@ -6623,15 +6618,6 @@ function ProfileImageCropper({
         value
       )
     );
-  }
-
-  function patchCrop(
-    patch
-  ) {
-    onCropChange?.({
-      ...crop,
-      ...patch,
-    });
   }
 
   function distance(
