@@ -1507,9 +1507,7 @@ export default function Profile({
               1,
               1
             );
-          } catch (
-            error
-          ) {
+          } catch {
             setFallbackTones();
 
             return;
