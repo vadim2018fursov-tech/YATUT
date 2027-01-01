@@ -611,10 +611,6 @@ function CreateCommunityModal({
   const [submitError, setSubmitError] = useState("");
   const submittingRef = useRef(false);
 
-  useEffect(() => {
-    submittingRef.current = submitting;
-  }, [submitting]);
-
   const [
     avatar,
     setAvatar,
@@ -1058,6 +1054,7 @@ function CreateCommunityModal({
             onClick={async () => {
               if (!canCreate || submitting) return;
               setSubmitError("");
+              submittingRef.current = true;
               setSubmitting(true);
               try {
                 await onCreate({
@@ -1098,6 +1095,7 @@ function CreateCommunityModal({
               } catch (error) {
                 setSubmitError(error?.message || "Не вдалося створити спільноту. Спробуйте ще раз.");
               } finally {
+                submittingRef.current = false;
                 setSubmitting(false);
               }
             }}
