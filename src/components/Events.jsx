@@ -770,10 +770,6 @@ function CreateEventModal({
   const [submitError, setSubmitError] = useState("");
   const submittingRef = useRef(false);
 
-  useEffect(() => {
-    submittingRef.current = submitting;
-  }, [submitting]);
-
   const selectedCategory =
     CATEGORIES.find(
       (item) =>
@@ -856,6 +852,7 @@ function CreateEventModal({
 
     try {
       setSubmitError("");
+      submittingRef.current = true;
       setSubmitting(
         true
       );
@@ -929,6 +926,7 @@ function CreateEventModal({
         error?.message || "Не вдалося створити подію. Перевірте з’єднання та спробуйте ще раз."
       );
     } finally {
+      submittingRef.current = false;
       setSubmitting(
         false
       );
