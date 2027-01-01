@@ -333,10 +333,6 @@ function EventCard({
   onToggleGoing,
   onShare,
 }) {
-  const cancelled =
-    event.status ===
-    "cancelled";
-
   const going =
     event.attendees?.includes(
       "me"
