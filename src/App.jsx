@@ -6446,10 +6446,7 @@ function MobileNavigation({
   currentPage,
   onNavigate,
   unreadChatMessages,
-  notificationOpen,
   unreadNotifications,
-  onToggleNotifications,
-  viewerProfile = null,
 }) {
   return (
     <nav
@@ -9590,9 +9587,6 @@ function App() {
           onNavigate={
             goToPage
           }
-          viewerProfile={
-            shellProfile
-          }
         />
 
         <main className="main-content">
@@ -9642,24 +9636,12 @@ function App() {
           unreadChatMessages={
             unreadChatMessages
           }
-          notificationOpen={
-            notificationsOpen
-          }
           unreadNotifications={
             unreadNotifications
           }
           viewerProfile={
             shellProfile
           }
-          onToggleNotifications={() => {
-            setMobileMenuOpen(
-              false
-            );
-
-            goToPage(
-              "notifications"
-            );
-          }}
         />
       )}
     </div>
