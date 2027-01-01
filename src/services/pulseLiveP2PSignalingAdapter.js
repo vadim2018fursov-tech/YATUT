@@ -27,6 +27,7 @@ export function createPulseLiveP2PSignalingTransport({
   let closed = false;
   let subscribePromise = null;
   let cleanup = null;
+  let abortPendingSubscription = null;
 
   async function subscribeSignals(onSignal) {
     if (closed) {
@@ -42,23 +43,22 @@ export function createPulseLiveP2PSignalingTransport({
     subscribePromise = new Promise((resolve, reject) => {
       let settled = false;
       const timeout = setTimeout(() => {
-        if (settled) return;
-        settled = true;
-        channel?.close();
-        channel = null;
-        reject(new Error("Private P2P signaling channel timed out."));
+        finish(new Error("Private P2P signaling channel timed out."));
       }, CHANNEL_READY_TIMEOUT_MS);
 
       const finish = (error) => {
         if (settled) return;
         settled = true;
         clearTimeout(timeout);
+        abortPendingSubscription = null;
+
         if (error) {
           channel?.close();
           channel = null;
           reject(error);
           return;
         }
+
         subscribed = true;
         cleanup = () => {
           subscribed = false;
@@ -68,19 +68,29 @@ export function createPulseLiveP2PSignalingTransport({
         resolve(cleanup);
       };
 
+      abortPendingSubscription = finish;
+
       try {
         channel = subscribeChannel({
           session,
           streamId,
           onSignal: (signal) => {
-            if (closed || !subscribed && !settled) return;
+            if (closed || !subscribed) return;
             if (!signal || typeof signal !== "object" || getSignalSize(signal) > MAX_SIGNAL_BYTES) {
               return;
             }
-            onSignal(signal);
+            try {
+              onSignal(signal);
+            } catch {
+              // A consumer callback must not break the Realtime socket.
+            }
           },
           onStatus: (status, detail) => {
-            onStatus(status, detail);
+            try {
+              onStatus(status, detail);
+            } catch {
+              // UI status callbacks must not break transport setup.
+            }
             if (status === "connected") finish();
             else if (status === "error" && !settled) {
               finish(new Error(detail?.message || "Private P2P signaling authorization failed."));
@@ -107,6 +117,8 @@ export function createPulseLiveP2PSignalingTransport({
     if (closed) return;
     closed = true;
     subscribed = false;
+    abortPendingSubscription?.(new Error("P2P signaling transport was closed."));
+    abortPendingSubscription = null;
     cleanup?.();
     cleanup = null;
     if (channel) {
