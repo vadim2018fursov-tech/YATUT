@@ -36,6 +36,7 @@ function createRealtimeChannel({
   changes = [],
   presence = false,
   trackPresence = presence,
+  privateChannel = false,
   onPostgresChange,
   onBroadcast,
   onPresence,
@@ -457,7 +458,7 @@ function createRealtimeChannel({
                 postgres_changes:
                   changes,
                 private:
-                  false,
+                  privateChannel,
               },
               access_token:
                 session
@@ -1513,6 +1514,48 @@ export function subscribeEventsRealtime({
   });
 }
 
+
+/**
+ * Private, isolated signaling channel for the DEV P2P spike.
+ * A matching server-side lease + realtime.messages RLS policy is required
+ * before this function can be used. Never use it as a substitute for admission.
+ */
+export function subscribePulseLiveP2PSignaling({
+  session,
+  streamId,
+  onSignal,
+  onStatus,
+}) {
+  if (
+    !session?.access_token ||
+    !session?.user?.id ||
+    typeof streamId !== "string" ||
+    !/^[0-9a-f-]{36}$/i.test(streamId) ||
+    typeof onSignal !== "function"
+  ) {
+    return {
+      broadcast: () => false,
+      close: () => {},
+    };
+  }
+
+  return createRealtimeChannel({
+    session,
+    topic: `pulse-live-p2p:${streamId}`,
+    privateChannel: true,
+    onBroadcast: (message) => {
+      if (
+        message?.event !== "p2p_signal" ||
+        !message?.payload ||
+        typeof message.payload !== "object"
+      ) {
+        return;
+      }
+      onSignal(message.payload);
+    },
+    onStatus,
+  });
+}
 
 export function subscribePulseLiveRealtime({
   session,
