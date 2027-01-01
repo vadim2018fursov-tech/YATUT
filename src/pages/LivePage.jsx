@@ -109,6 +109,7 @@ export default function LivePage({
       if (!authSession?.access_token || !authSession?.user?.id) {
         if (mounted) {
           setStreams([]);
+          setActiveStreamId(null);
           setLoading(false);
           setError("Увійдіть до ЯТУТ, щоб переглядати прямі ефіри.");
         }
@@ -148,8 +149,6 @@ export default function LivePage({
 
   useEffect(() => {
     if (!authSession?.access_token || !activeStreamId) {
-      setChat([]);
-      setChatLoading(false);
       return undefined;
     }
 
@@ -177,6 +176,7 @@ export default function LivePage({
         const nextStreams = rows.map(normalizeStream);
         setStreams(nextStreams);
         if (!nextStreams.some((stream) => stream.id === activeStreamId)) {
+          setChat([]);
           setActiveStreamId(nextStreams[0]?.id || null);
         }
       } catch {
@@ -201,6 +201,7 @@ export default function LivePage({
   }, [authSession?.access_token, authSession?.user?.id, activeStreamId]);
 
   function openLive(streamId) {
+    setChat([]);
     setActiveStreamId(streamId);
     setChatError("");
     setMessage("");
